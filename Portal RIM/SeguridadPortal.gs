@@ -199,5 +199,3 @@ function cerrarSesionPortal(token) {
   return true;
 }
 function portalEscape_(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-
-
