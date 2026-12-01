@@ -24,6 +24,7 @@ var PAM_HOJAS_ = {
 };
 
 function doGet(e) {
+  if(e && e.parameter && e.parameter.rim_ticket)return rimPortalRender_('PAM',e);
   if(e && e.parameter && e.parameter.state)return pamAuthCallbackOAuth_(e);
   return HtmlService.createHtmlOutputFromFile('PAM')
     .setTitle('Proceso PAM · Rodaindustria Maracay')

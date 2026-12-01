@@ -8,6 +8,7 @@ function obtenerLibroCentral_() {
 }
 
 function doGet(e) {
+  if(e && e.parameter && e.parameter.rim_ticket)return rimPortalRender_('Index',e);
   if (e && e.parameter && (e.parameter.state || e.parameter.code || e.parameter.error)) return rimCallbackOAuth_(e);
   return HtmlService.createTemplateFromFile('Index').evaluate()
     .setTitle('Maestro de Productos · Rodaindustria Maracay')

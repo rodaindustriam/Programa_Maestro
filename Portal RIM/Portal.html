@@ -1,3 +1,5 @@
+<!doctype html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Portal RIM</title></head><body>
 <div id="rim-portal-mockup">
   <style>
     #rim-portal-mockup{color-scheme:light dark;--rim-bg:light-dark(#eef3f6,#17262f);--rim-surface:light-dark(#ffffff,#21343e);--rim-soft:light-dark(#f6f9fb,#1b2f39);--rim-ink:light-dark(#193548,#e1edf3);--rim-muted:light-dark(#60798a,#a3bac8);--rim-line:light-dark(#dce6ed,#3a505d);--rim-brand:#176b8b;--rim-icon-radius:19px;--rim-header:light-dark(#193745,#142b37);--rim-on-header:#edf7fc;--rim-shadow:light-dark(#1937450b,#0000001f);font-family:Inter,Arial,sans-serif;color:var(--rim-ink);font-size:14px}
@@ -114,94 +116,123 @@
     #rim-portal-mockup .rim-popover{top:78px}
     #rim-portal-mockup .rim-module-id .rim-app-icon{background:var(--rim-surface)}
     @media(max-width:700px){#rim-portal-mockup .rim-window{min-height:740px}#rim-portal-mockup .rim-topbar{padding:17px 17px;gap:8px}#rim-portal-mockup .rim-brand{gap:9px}#rim-portal-mockup .rim-logo{width:47px;height:35px;padding-right:9px;font-size:24px}#rim-portal-mockup .rim-logo:after{width:32px}#rim-portal-mockup .rim-wordmark{font-size:12px}#rim-portal-mockup .rim-top-actions{gap:1px}#rim-portal-mockup .rim-profile{padding-left:8px;gap:5px}#rim-portal-mockup .rim-profile>svg{display:none}#rim-portal-mockup .rim-avatar{width:32px;height:32px}#rim-portal-mockup .rim-demo-line{padding:13px 18px 4px;gap:8px;font-size:10px}#rim-portal-mockup .rim-content{padding:31px 16px 28px}#rim-portal-mockup .rim-home-title{margin:3px 0 24px}#rim-portal-mockup h1{font-size:29px;max-width:280px;margin:auto}#rim-portal-mockup .rim-overline{font-size:9px;letter-spacing:.17em}#rim-portal-mockup .rim-home-title p{font-size:12px;margin-top:14px}#rim-portal-mockup .rim-app-grid{gap:12px;max-width:400px}#rim-portal-mockup .rim-app{min-height:170px}#rim-portal-mockup .rim-app-icon{width:81px;height:81px}#rim-portal-mockup .rim-app strong{font-size:12px}#rim-portal-mockup .rim-app-state{font-size:10px}#rim-portal-mockup .rim-home-foot{margin-top:24px;gap:10px}#rim-portal-mockup .rim-home-foot span:first-child{font-size:9px;letter-spacing:.06em}#rim-portal-mockup .rim-popover{top:74px}}
+
+html,body{margin:0;background:#edf1f5}#rim-portal-mockup{color-scheme:light;font-size:16px}#rim-portal-mockup button{cursor:pointer}#rim-portal-mockup button:disabled{cursor:default;opacity:.6}
+#rim-portal-mockup .rim-window{border:0;border-radius:0;min-height:100dvh}#rim-portal-mockup .rim-topbar{padding-right:30px}#rim-portal-mockup .rim-content{min-height:calc(100dvh - 120px)}
+#rim-portal-mockup .rim-app p{font-size:14px}#rim-portal-mockup .rim-app strong{font-size:16px}#rim-portal-mockup .rim-profile-text small{font-size:12px}
+#rim-portal-workspace{padding:0 16px 16px}#rim-portal-workspace .rim-work-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 6px 14px;color:#536676;font-size:14px}#rim-portal-workspace .rim-work-toolbar strong{margin-right:auto}
+.rim-work-frame{width:100%;height:calc(100dvh - 172px);min-height:500px;border:1px solid #dae3ea;border-radius:12px;background:#fff;display:block}
+#rim-portal-login{position:fixed;inset:0;background:radial-gradient(ellipse at 40% 20%,#fff,transparent 65%),linear-gradient(135deg,#d9e6f4,#edf1f5,#dde2ee);z-index:20;display:grid;place-items:center;padding:22px}#rim-portal-login form{background:#ffffffeb;border:1px solid #fff;border-radius:22px;padding:34px;width:min(440px,100%);box-shadow:0 20px 70px #253d5b1c;display:grid;gap:16px;color:#27323c}#rim-portal-login input{padding:12px;border:1px solid #cbd8e3;border-radius:10px;width:100%;font-size:16px}#rim-portal-login h1{font-size:30px;letter-spacing:-1px}#rim-portal-login p{font-size:14px;color:#627281;line-height:1.6}#rim-portal-login .rim-login-primary{background:#155ba2;color:#fff;padding:12px;border:0;border-radius:10px;font-size:15px}#rim-portal-login label{font-size:14px}
+#rim-portal-toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#293440;color:#fff;border-radius:12px;padding:13px 20px;font-size:14px;max-width:90%;z-index:30;box-shadow:0 10px 30px #0002}
+#rim-portal-message{padding:20px;color:#536676;font-size:14px}#rim-portal-mockup .rim-small-btn{font-size:14px;padding:9px 12px}#rim-portal-mockup .rim-app-state{font-size:12px}
+@media(max-width:700px){#rim-portal-mockup .rim-topbar{padding:16px}#rim-portal-workspace{padding:0 6px 6px}.rim-work-frame{height:calc(100dvh - 180px);border-radius:8px}#rim-portal-mockup .rim-profile-text{display:none}#rim-portal-mockup .rim-app p{font-size:13px}#rim-portal-mockup .rim-app strong{font-size:14px}}
+
   </style>
   <div class="rim-window">
     <header class="rim-topbar">
       <button class="rim-brand" type="button" data-home aria-label="Portal RIM, inicio"><span class="rim-logo">RIM</span><span class="rim-wordmark">Portal RIM<small>Rodaindustria Maracay</small></span></button>
       <div class="rim-top-actions">
         <button type="button" class="rim-icon-button" data-popover="apps" aria-label="Cambiar de aplicación" aria-expanded="false"><i data-lucide="grid-2x2" aria-hidden="true"></i></button>
-        <button type="button" class="rim-icon-button" data-popover="notifications" aria-label="Notificaciones" aria-expanded="false"><i data-lucide="bell" aria-hidden="true"></i></button>
-        <button type="button" class="rim-profile" data-popover="profile" aria-label="Perfil de ejemplo y permisos" aria-expanded="false"><span class="rim-avatar" id="rim-portal-avatar">KG</span><span class="rim-profile-text"><strong id="rim-portal-person">Kelvin</strong><small id="rim-portal-role-label">Administrador</small></span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+        <button type="button" class="rim-profile" data-popover="profile" aria-label="Mi perfil" aria-expanded="false"><span class="rim-avatar" id="rim-portal-avatar">RIM</span><span class="rim-profile-text"><strong id="rim-portal-person"></strong><small id="rim-portal-role-label"></small></span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
       </div>
     </header>
-    <div class="rim-demo-line"><span id="rim-portal-breadcrumb">Portal / Aplicaciones</span><span><span class="rim-demo-dot" aria-hidden="true"></span>Maqueta · Sesión de ejemplo</span></div>
+    <div class="rim-demo-line"><span id="rim-portal-breadcrumb">Portal / Aplicaciones</span><span><span class="rim-demo-dot" aria-hidden="true"></span>Sesión central</span></div>
     <div class="rim-popover" id="rim-portal-popover" hidden></div>
-    <main class="rim-content" id="rim-portal-main"></main>
+    <main class="rim-content" id="rim-portal-main" hidden></main>
+    <section id="rim-portal-workspace" hidden aria-label="Aplicación abierta"><div class="rim-work-toolbar"><strong id="rim-portal-app-title"></strong><button class="rim-small-btn" data-home type="button">Aplicaciones</button><button class="rim-small-btn" id="rim-portal-reload" type="button">Reabrir</button><button class="rim-small-btn" id="rim-portal-newtab" type="button">Abrir en pestaña</button></div><p id="rim-portal-message" role="status" hidden></p><div id="rim-portal-frames"></div></section>
+    <section id="rim-portal-login"><form id="rim-login-form"><span style="color:#155ba2;font-weight:bold;letter-spacing:2px">RIM</span><h1>Tu espacio de trabajo</h1><p>Un solo acceso para tus aplicaciones.</p><label for="rim-login-email">Correo de trabajo</label><input id="rim-login-email" type="email" autocomplete="email" required disabled><button class="rim-login-primary" id="rim-login-button" type="submit" disabled>Continuar con Google</button><button class="rim-small-btn" id="rim-login-native" type="button" disabled>Continuar con sesión activa</button><p id="rim-login-status" role="status">Verificando sesión…</p><button class="rim-small-btn" id="rim-login-cancel" type="button" hidden>Cancelar acceso</button></form></section>
+    <div id="rim-portal-toast" role="status" hidden></div>
   </div>
-  <script>
-    (function(){
-      const root=document.getElementById('rim-portal-mockup');
-      const content=root.querySelector('#rim-portal-main');
-      const popover=root.querySelector('#rim-portal-popover');
-      const apps=[
-        {id:'ventas',name:'Maestro de Ventas',short:'Ventas',icon:'shopping-cart',color:'rim-sales',description:'Catálogo, cotizaciones y pedidos',status:'Operativo'},
-        {id:'compras',name:'Maestro de Compras',short:'Compras',icon:'package-search',color:'rim-buy',description:'Proveedores y reabastecimiento',status:'Operativo'},
-        {id:'pam',name:'Proceso PAM',short:'Proceso PAM',icon:'workflow',color:'rim-pam',description:'D.R.D., Procura y Data',status:'En desarrollo'},
-        {id:'logistica',name:'Logística e Inventario',short:'Logística',icon:'warehouse',color:'rim-logistics',description:'Recepción, almacenes y despachos',status:'En preparación'}
-      ];
-      const roles={administrador:{label:'Administrador',name:'Kelvin',initials:'KG',apps:['ventas','compras','pam','logistica']},supervision:{label:'Supervisión',name:'Supervisión',initials:'SP',apps:['ventas','compras','pam','logistica']},ventas:{label:'Ventas',name:'Ventas',initials:'VT',apps:['ventas','pam']},procura:{label:'Procura',name:'Procura',initials:'PR',apps:['compras','pam']},data:{label:'Data',name:'Data',initials:'DT',apps:['pam']},logistica:{label:'Logística',name:'Logística',initials:'LG',apps:['logistica']}};
-      const state={role:'administrador',app:null,tab:'Catálogo',recent:[]};
-      const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-      const available=()=>apps.filter(a=>roles[state.role].apps.includes(a.id));
-      const icon=(name)=>'<i data-lucide="'+name+'" aria-hidden="true"></i>';
-      function icons(){if(globalThis.lucide)lucide.createIcons({attrs:{width:16,height:16}});}
-      function save(){if(window.openai&&window.openai.setWidgetState)window.openai.setWidgetState({modelContent:{perfil:roles[state.role].label,aplicacion:state.app||'Inicio'},privateContent:{role:state.role,app:state.app,tab:state.tab,recent:state.recent}}).catch(()=>{});}
-      function closePopover(){popover.hidden=true;root.querySelectorAll('[data-popover]').forEach(b=>b.setAttribute('aria-expanded','false'));}
-      function render(){
-        const profile=roles[state.role];
-        root.querySelector('#rim-portal-person').textContent=profile.name;
-        root.querySelector('#rim-portal-role-label').textContent=profile.label;
-        root.querySelector('#rim-portal-avatar').textContent=profile.initials;
-        if(state.app&&!profile.apps.includes(state.app))state.app=null;
-        const app=apps.find(a=>a.id===state.app);
-        root.querySelector('#rim-portal-breadcrumb').textContent='Portal / '+(app?app.name:'Aplicaciones');
-        if(!app){
-          content.innerHTML='<div class="rim-home-title"><div><div class="rim-overline">Portal de aplicaciones</div><h1>Todo RIM, <span>en un solo lugar.</span></h1><p>Elige una aplicación para comenzar.</p></div><span class="rim-workspace-pill">'+icon('building-2')+' Rodaindustria Maracay</span></div><div class="rim-app-grid">'+available().map(a=>'<button type="button" class="rim-app" data-app="'+a.id+'"><span class="rim-app-icon '+a.color+'">'+icon(a.icon)+'</span><strong>'+a.name+'</strong><p>'+a.description+'</p><span class="rim-app-state"'+(a.id==='logistica'?' style="--app-dot:#8292ad"':a.id==='pam'?' style="--app-dot:#b68436"':'')+'>'+a.status+'</span></button>').join('')+'</div>'+(state.recent.some(id=>profile.apps.includes(id))?'<div class="rim-recent"><span>Abiertas recientemente</span>'+state.recent.filter(id=>profile.apps.includes(id)).map(id=>'<button type="button" class="rim-small-btn" data-app="'+id+'">'+apps.find(a=>a.id===id).short+'</button>').join('')+'</div>':'')+'<div class="rim-home-foot"><span>Impulsando el desarrollo industrial</span><span>Accesos según el perfil · '+profile.label+'</span></div>';
-        }else{
-          content.innerHTML='<div class="rim-module-header"><div class="rim-module-id"><span class="rim-app-icon '+app.color+'">'+icon(app.icon)+'</span><div><h2>'+app.name+'</h2><p>Vista de ejemplo · '+profile.label+'</p></div></div><button type="button" class="rim-small-btn" data-home>← Aplicaciones</button></div>'+moduleContent(app);
-        }
-        icons();
-      }
-      function tabs(names){if(!names.includes(state.tab))state.tab=names[0];return '<div class="rim-module-nav">'+names.map(n=>'<button type="button" data-tab="'+n+'" aria-pressed="'+(state.tab===n)+'">'+n+'</button>').join('')+'</div>';}
-      function kanban(stages){return '<div class="rim-kanban">'+stages.map((s,i)=>'<section class="rim-stage" style="--stage-color:'+['#bd8b33','#3084b0','#2b9878'][i]+'"><h3>'+s.name+'</h3><div class="rim-stage-content">'+(s.title?'<div class="rim-ticket"><small>'+s.code+'</small><strong>'+s.title+'</strong><p>'+s.detail+'</p></div>':'<p class="rim-empty">Sin registros en este ejemplo.</p>')+'</div></section>').join('')+'</div>';}
-      function moduleContent(app){
-        if(app.id==='ventas'){
-          let navigation=tabs(['Catálogo','Cotizaciones','Seguimiento']);
-          if(state.tab==='Seguimiento')return navigation+kanban([{name:'Pendiente',code:'TCK-00046',title:'Repuestos solicitados',detail:'2 productos · Cliente industrial'},{name:'En tránsito',code:'TCK-00038',title:'Rodamientos SKF',detail:'Entrega en Maracay'},{name:'Recibido',code:'TCK-00037',title:'Sello mecánico',detail:'Listo para continuar el despacho'}]);
-          if(state.tab==='Cotizaciones')return navigation+'<div class="rim-example"><div class="rim-example-heading">Cotizaciones<small>Datos ilustrativos</small></div><div class="rim-product-row"><div><strong>Cotización 905</strong><p>Cliente industrial · Emitida</p></div><span class="rim-stock">Vigente</span><span class="rim-amount">$90,00</span></div><div class="rim-product-row"><div><strong>Cotización 906</strong><p>Mantenimiento preventivo</p></div><span class="rim-stock">Vigente</span><span class="rim-amount">$45,00</span></div></div>';
-          return navigation+'<div class="rim-example"><div class="rim-example-heading">Productos · Maracay<small>Datos ilustrativos</small></div><div class="rim-product-row"><div><strong>605-ZZR FAG</strong><p>Rodamiento rígido de bolas</p></div><span class="rim-stock">Disponible</span><span class="rim-amount">$3,83</span></div><div class="rim-product-row"><div><strong>604-2RS1/C3 SKF</strong><p>Rodamiento para motor eléctrico</p></div><span class="rim-stock">Disponible</span><span class="rim-amount">$2,28</span></div><div class="rim-product-row"><div><strong>T21 2″ BREMEN</strong><p>Sello mecánico</p></div><span class="rim-stock">Por encargo</span><span class="rim-amount">$45,00</span></div></div>';
-        }
-        if(app.id==='compras')return kanban([{name:'Pendiente',code:'TCK-00046',title:'Acople de goma Omega',detail:'Solicitud de Ventas · 2 unidades'},{name:'Emitiendo O.C.',code:'TCK-00042',title:'Rodamiento 6205 SKF',detail:'Proveedor asignado'},{name:'En tránsito',code:'TCK-00038',title:'Sello mecánico',detail:'Seguimiento de recepción'}]);
-        if(app.id==='pam'){
-          const restricted=state.role==='ventas';
-          const navigation=restricted?'':tabs(['D.R.D.','Procura y Data']);
-          if(restricted||state.tab==='D.R.D.')return navigation+kanban([{name:'PAM',code:'Cliente industrial · Lead de ejemplo',title:'Repuesto fuera de catálogo',detail:'Pendiente de gestión de Procura'},{name:'Procesando',code:'Cliente de ejemplo',title:'Sello mecánico T21',detail:'Cotización en revisión por Data'},{name:'Ya disponible',code:'Cliente de ejemplo',title:'6205-ZZ SKF',detail:'Producto preparado para cotizar'}]);
-          return navigation+kanban([{name:'Procura',code:'PAM de ejemplo',title:'Ubicar proveedor y costo',detail:'Cotización y plazos por sede'},{name:'Data',code:'PAM de ejemplo',title:'Preparar ficha de producto',detail:'Precios mayor BCV y divisa'},{name:'Publicación',code:'PAM de ejemplo',title:'Validar disponibilidad',detail:'Confirmación del pase del cliente'}]);
-        }
-        return '<section class="rim-preparing"><span class="rim-app-icon rim-logistics">'+icon('warehouse')+'</span><h3>Logística e Inventario</h3><p>Este espacio está reservado para la recepción, el control de almacenes y los despachos. El módulo está en preparación.</p><button type="button" class="rim-small-btn" data-home>Volver a las aplicaciones</button></section>';
-      }
-      function openApp(id){if(!roles[state.role].apps.includes(id))return;state.app=id;state.tab=id==='pam'?'D.R.D.':'Catálogo';state.recent=[id].concat(state.recent.filter(x=>x!==id)).slice(0,4);closePopover();render();save();}
-      root.addEventListener('click',event=>{
-        const app=event.target.closest('[data-app]');if(app){openApp(app.dataset.app);return;}
-        if(event.target.closest('[data-home]')){state.app=null;closePopover();render();save();return;}
-        const tab=event.target.closest('[data-tab]');if(tab){state.tab=tab.dataset.tab;render();save();return;}
-        const button=event.target.closest('[data-popover]');
-        if(button){
-          const type=button.dataset.popover;const wasOpen=!popover.hidden&&popover.dataset.panel===type;closePopover();if(wasOpen)return;
-          popover.dataset.panel=type;
-          if(type==='apps')popover.innerHTML='<h3>Aplicaciones</h3><div class="rim-app-switch">'+available().map(a=>'<button type="button" data-app="'+a.id+'">'+a.short+'</button>').join('')+'</div>';
-          if(type==='notifications')popover.innerHTML='<h3>Avisos</h3><p>El portal reunirá los mensajes y cambios de estado de tus aplicaciones.</p>';
-          if(type==='profile')popover.innerHTML='<h3>Perfil de ejemplo</h3><label for="rim-portal-profile-select">Vista de perfil</label><select id="rim-portal-profile-select">'+Object.entries(roles).map(([id,r])=>'<option value="'+id+'"'+(state.role===id?' selected':'')+'>'+r.label+'</option>').join('')+'</select><p>Simulación de accesos para explorar la propuesta.</p>';
-          popover.hidden=false;button.setAttribute('aria-expanded','true');return;
-        }
-        if(!event.target.closest('.rim-popover'))closePopover();
-      });
-      root.addEventListener('change',event=>{if(event.target.id==='rim-portal-profile-select'){state.role=event.target.value;closePopover();render();save();}});
-      root.addEventListener('keydown',event=>{if(event.key==='Escape')closePopover();});
-      function restore(snapshot){const p=snapshot&&snapshot.privateContent;if(!p||!roles[p.role])return;state.role=p.role;state.app=apps.some(a=>a.id===p.app)?p.app:null;state.tab=typeof p.tab==='string'?p.tab:'Catálogo';state.recent=Array.isArray(p.recent)?p.recent.filter(id=>apps.some(a=>a.id===id)).slice(0,4):[];render();}
-      render();restore(window.openai&&window.openai.widgetState);
-      window.addEventListener('openai:set_globals',event=>restore(event.detail&&event.detail.globals&&event.detail.globals.widgetState));
-      if(globalThis.Tweak){const options={radius:19,accent:'#176b8b'};const apply=()=>{root.style.setProperty('--rim-brand',options.accent);root.style.setProperty('--rim-icon-radius',options.radius+'px');};const tweak=new Tweak({container:root,onChange:apply});tweak.addSlider(options,'radius',{label:'Forma de los iconos',min:12,max:25,unit:'px'});tweak.addColorPicker(options,'accent',{label:'Acento de interacción',reference:'--rim-brand'});}
-    })();
-  </script>
-</div>
+<script>
+
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id),root=$('rim-portal-mockup'),frames=new Map(),opening=new Map();
+ let token='',profile=null,apps=[],active=null,epoch=0,loginRevision=0,loginTimer,popup,toastTimer,logoutPending=false;
+ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const paths={'shopping-cart':'M3 3h2l3 12h11l3-8H6 M9 21h.01 M19 21h.01','package-search':'M12 3 3 8v9l9 5 9-5V8z M3 8l9 5 9-5 M12 13v9 M8 5l9 5','workflow':'M4 4h6v6H4z M14 14h6v6h-6z M7 10v7h7 M10 7h7v7','warehouse':'M3 21V8l9-5 9 5v13 M7 21V11h10v10 M7 15h10 M7 18h10','grid-2x2':'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','chevron-down':'m6 9 6 6 6-6'};
+ const icon=name=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(paths[name]||paths['grid-2x2'])+'"/></svg>';
+ root.querySelectorAll('[data-lucide]').forEach(n=>n.outerHTML=icon(n.dataset.lucide));
+ function storage(value){try{if(arguments.length){if(value)localStorage.setItem('RIM_PORTAL_TOKEN_V1',value);else localStorage.removeItem('RIM_PORTAL_TOKEN_V1');}else return localStorage.getItem('RIM_PORTAL_TOKEN_V1')||'';}catch(e){}return '';}
+ function rpc(name,args=[]){return new Promise((resolve,reject)=>{if(!window.google || !google.script){reject(new Error('Abre el Portal desde su implementación de Apps Script.'));return;}google.script.run.withSuccessHandler(resolve).withFailureHandler(e=>reject(new Error(e.message||String(e))))[name](...args);});}
+ function toast(text){$('rim-portal-toast').textContent=text;$('rim-portal-toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('rim-portal-toast').hidden=true,6500);}
+ function popoverClose(){$('rim-portal-popover').hidden=true;root.querySelectorAll('[data-popover]').forEach(b=>b.setAttribute('aria-expanded','false'));}
+ function frameClear(){frames.forEach(f=>{f.src='about:blank';f.remove();});frames.clear();opening.clear();active=null;}
+ function loginShow(message=''){
+ epoch++;token='';profile=null;apps=[];storage(null);cancelLogin();frameClear();popoverClose();
+ $('rim-portal-main').replaceChildren();$('rim-portal-main').hidden=true;$('rim-portal-workspace').hidden=true;$('rim-portal-login').hidden=false;$('rim-login-status').textContent=message;
+ $('rim-portal-person').textContent='';$('rim-portal-role-label').textContent='';$('rim-portal-avatar').textContent='RIM';$('rim-portal-breadcrumb').textContent='Portal / Acceso';
+ }
+ async function activate(credentials){
+ const revision=++epoch;token=credentials.token;storage(token);
+ const data=await rpc('obtenerPortal',[token]);if(revision!==epoch)return;
+ profile=data.usuario;apps=data.apps;$('rim-portal-login').hidden=true;
+ $('rim-portal-person').textContent=profile.nombre;$('rim-portal-role-label').textContent=profile.rol;$('rim-portal-avatar').textContent=profile.nombre.split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase();
+ renderHome();
+ }
+ function renderHome(){
+ active=null;frames.forEach(f=>f.hidden=true);$('rim-portal-workspace').hidden=true;$('rim-portal-main').hidden=false;popoverClose();$('rim-portal-breadcrumb').textContent='Portal / Aplicaciones';
+ $('rim-portal-main').innerHTML='<div class="rim-home-title"><div><div class="rim-overline">Portal de aplicaciones</div><h1>Todo RIM, <span>en un solo lugar.</span></h1><p>Elige una aplicación para comenzar.</p></div></div><div class="rim-app-grid">'+apps.map(a=>'<button class="rim-app" type="button" data-app="'+esc(a.id)+'"'+(a.disponible?'':' disabled')+'><span class="rim-app-icon '+esc(a.color)+'">'+icon(a.icono)+'</span><strong>'+esc(a.nombre)+'</strong><p>'+esc(a.descripcion)+'</p><span class="rim-app-state">'+esc(a.estado)+'</span></button>').join('')+'</div><div class="rim-home-foot"><span>Impulsando el desarrollo industrial</span><span>'+esc(profile.rol)+'</span></div>';
+ }
+ function workspace(id){
+ active=id;const app=apps.find(a=>a.id===id);$('rim-portal-main').hidden=true;$('rim-portal-workspace').hidden=false;$('rim-portal-app-title').textContent=app.nombre;$('rim-portal-breadcrumb').textContent='Portal / '+app.nombre;
+ frames.forEach((f,key)=>f.hidden=key!==id);popoverClose();$('rim-portal-message').hidden=frames.has(id);$('rim-portal-message').textContent='Abriendo '+app.nombre+'…';
+ }
+ async function openApp(id,reload=false,newTab=false){
+ const app=apps.find(a=>a.id===id);if(!profile || !app || !app.disponible)return;
+ if(!newTab)workspace(id);
+ if(!reload && !newTab && (frames.has(id)||opening.has(id)))return;
+ const revision=epoch;
+ const external=newTab?window.open('about:blank','_blank'):null;
+ if(newTab && !external){toast('Permite las ventanas emergentes para abrir la aplicación.');return;}
+ if(external)external.document.body.textContent='Abriendo '+app.nombre+'…';
+ if(!newTab)opening.set(id,true);
+ try{
+ const res=await rpc('abrirAplicacionPortal',[id,token]);if(revision!==epoch){if(external)external.close();return;}
+ if(!/^https:\/\/script\.google\.com\/macros\/s\/[^/?#]+\/exec\?rim_ticket=[A-Za-z0-9_-]{64,128}$/.test(res.url) || res.app!==id)throw new Error('La dirección de la aplicación no es válida.');
+ if(newTab){external.opener=null;external.location.href=res.url;return;}
+ if(frames.has(id)){frames.get(id).src='about:blank';frames.get(id).remove();}
+ const frame=document.createElement('iframe');frame.className='rim-work-frame';frame.title=app.nombre;frame.referrerPolicy='no-referrer';frame.allow='clipboard-write';frame.hidden=active!==id;
+ frame.addEventListener('load',()=>{if(revision===epoch && active===id)$('rim-portal-message').hidden=true;});
+ frame.src=res.url;frames.set(id,frame);$('rim-portal-frames').append(frame);
+ }catch(error){if(external)external.close();if(revision!==epoch)return;if(/SESION_REQUERIDA/.test(error.message)){loginShow('Tu sesión venció. Ingresa nuevamente.');return;}toast(error.message);if(active===id){$('rim-portal-message').textContent='No se pudo abrir la aplicación. Pulsa Reabrir para intentar de nuevo.';$('rim-portal-message').hidden=false;}}
+ finally{if(revision===epoch && !newTab)opening.delete(id);}
+ }
+ function cancelLogin(){loginRevision++;clearTimeout(loginTimer);if(popup && !popup.closed)popup.close();popup=null;$('rim-login-email').disabled=false;$('rim-login-button').disabled=false;$('rim-login-native').disabled=false;$('rim-login-cancel').hidden=true;}
+ async function startLogin(event){
+ event.preventDefault();const email=$('rim-login-email').value.trim();if(!email)return;cancelLogin();const revision=loginRevision;
+ popup=window.open('about:blank','rim_portal_google','width=520,height=700');if(!popup){$('rim-login-status').textContent='Permite las ventanas emergentes para continuar con Google.';return;}
+ popup.document.body.textContent='Abriendo acceso Google…';$('rim-login-button').disabled=true;$('rim-login-email').disabled=true;$('rim-login-native').disabled=true;$('rim-login-cancel').hidden=false;$('rim-login-status').textContent='Confirma tu cuenta en Google.';
+ try{
+ const tx=await rpc('prepararInicioSesionPortal',[email]);if(revision!==loginRevision)return;popup.location.href=tx.url;const until=Date.now()+600000;
+ const poll=async()=>{if(revision!==loginRevision)return;try{if(Date.now()>until)throw new Error('El acceso venció. Inténtalo nuevamente.');const res=await rpc('consultarInicioSesionPortal',[tx.estado,tx.consulta]);if(revision!==loginRevision)return;if(res.pendiente){loginTimer=setTimeout(poll,2000);return;}await activate(res);cancelLogin();}catch(error){if(revision!==loginRevision)return;$('rim-login-status').textContent=error.message;cancelLogin();}};poll();
+ }catch(error){if(revision!==loginRevision)return;$('rim-login-status').textContent=error.message;cancelLogin();}
+ }
+ async function logout(){
+ if(logoutPending)return;logoutPending=true;const old=token;loginShow('Sesión cerrada.');
+ try{if(old)await rpc('cerrarSesionPortal',[old]);}catch(error){$('rim-login-status').textContent='Se cerró la sesión en este navegador. No se pudo confirmar el cierre en el servidor; revisa la conexión.';}finally{logoutPending=false;}
+ }
+ async function restore(useSaved=true){
+ $('rim-login-button').disabled=true;$('rim-login-native').disabled=true;$('rim-login-status').textContent='Verificando sesión…';
+ try{let res;const saved=useSaved?storage():'';try{res=await rpc('restaurarSesionPortal',[saved]);}catch(error){if(saved && /SESION_REQUERIDA/.test(error.message)){storage(null);res=await rpc('restaurarSesionPortal',['']);}else throw error;}
+ if(res.requiere_login){loginShow('Ingresa con tu correo autorizado.');return;}await activate(res);cancelLogin();
+ }catch(error){loginShow(error.message);}
+ }
+ root.addEventListener('click',event=>{
+ const app=event.target.closest('[data-app]');if(app){openApp(app.dataset.app);return;}
+ if(event.target.closest('[data-home]')){if(profile)renderHome();return;}
+ if(event.target.closest('[data-logout]')){logout();return;}
+ const button=event.target.closest('[data-popover]');if(button){if(!profile)return;const type=button.dataset.popover,p=$('rim-portal-popover'),wasOpen=!p.hidden && p.dataset.panel===type;popoverClose();if(wasOpen)return;p.dataset.panel=type;
+ p.innerHTML=type==='apps'?'<h3>Aplicaciones</h3><div class="rim-app-switch">'+apps.filter(a=>a.disponible).map(a=>'<button type="button" data-app="'+esc(a.id)+'">'+esc(a.nombre)+'</button>').join('')+'</div>':'<h3>'+esc(profile.nombre)+'</h3><p>'+esc(profile.email)+'</p><p>'+esc(profile.rol)+'</p><button type="button" class="rim-small-btn" data-logout>Cerrar sesión</button>';
+ p.hidden=false;button.setAttribute('aria-expanded','true');return;}
+ if(!event.target.closest('.rim-popover'))popoverClose();
+ });
+ root.addEventListener('keydown',e=>{if(e.key==='Escape')popoverClose();});
+ $('rim-portal-reload').onclick=()=>{if(active)openApp(active,true);};$('rim-portal-newtab').onclick=()=>{if(active)openApp(active,false,true);};
+ $('rim-login-form').onsubmit=startLogin;$('rim-login-cancel').onclick=cancelLogin;$('rim-login-native').onclick=()=>restore(false);
+ setInterval(async()=>{if(!token || document.hidden)return;const revision=epoch;try{await rpc('obtenerSesionPortal',[token]);}catch(error){if(revision!==epoch)return;if(/SESION_REQUERIDA/.test(error.message))loginShow('Tu sesión venció o fue cerrada. Ingresa nuevamente.');else toast('No se pudo comprobar la conexión del Portal.');}},60000);
+ window.addEventListener('storage',e=>{if(e.key==='RIM_PORTAL_TOKEN_V1' && token && e.newValue!==token)loginShow('La sesión cambió en otra pestaña. Ingresa nuevamente.');});
+ restore();
+})();
+</script>
+</div></body></html>

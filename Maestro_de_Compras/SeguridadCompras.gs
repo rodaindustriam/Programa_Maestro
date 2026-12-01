@@ -3,10 +3,10 @@ var COMPRAS_SESION_DIAS_ = 6;
 var COMPRAS_SESION_PREFIJO_ = "COMPRAS_SESION_V1:";
 
 var COMPRAS_PERFILES_ = {
-  'compras-administradora@example.invalid': { nombre: 'Maribel', rol: 'administradora', etiqueta: 'Administradora', editar: true },
-  'compras-procura@example.invalid': { nombre: 'Monica', rol: 'procura', etiqueta: 'Procura', editar: false },
-  'compras-lprocura@example.invalid': { nombre: 'Paola', rol: 'lprocura', etiqueta: 'LProcura', editar: false },
-  'compras-desarrollador@example.invalid': { nombre: 'Kelvin', rol: 'desarrollador', etiqueta: 'Desarrollador', editar: true }
+  'rodaindustriamaracay.compras03@gmail.com': { nombre: 'Maribel', rol: 'administradora', etiqueta: 'Administradora', editar: true },
+  'rodaindustriamaracayprocura@gmail.com': { nombre: 'Monica', rol: 'procura', etiqueta: 'Procura', editar: false },
+  'logisticadeprocurarodaindustri@gmail.com': { nombre: 'Paola', rol: 'lprocura', etiqueta: 'LProcura', editar: false },
+  'alzurokelvin17@gmail.com': { nombre: 'Kelvin', rol: 'desarrollador', etiqueta: 'Desarrollador', editar: true }
 };
 function comprasPerfil_(email) {
   email = String(email || '').trim().toLowerCase();
@@ -180,6 +180,7 @@ function comprasUsuario_(token) {
     if (clave) props.deleteProperty(clave);
     throw new Error('SESION_REQUERIDA: Tu sesión venció.');
   }
+  if(u.portal_sid)rimPortalValidarSesion_(u);
   // El rol se deriva del directorio del servidor, nunca del navegador o del cache.
   return { email: perfil.email, nombre: perfil.nombre, rol: perfil.rol, etiqueta: perfil.etiqueta, puedeEditarProveedores: perfil.puedeEditarProveedores, esPropietario: perfil.esPropietario, vence: u.vence };
 }

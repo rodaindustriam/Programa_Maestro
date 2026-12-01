@@ -1,12 +1,17 @@
 # Portal RIM
 
-Respaldo de la maqueta visual aprobada del portal de aplicaciones de Rodaindustria Maracay.
+Entrada de Apps Script para Ventas, Compras y Proceso PAM con una sesión central de seis días. Conserva la identidad visual aprobada: cabecera grafito, azul corporativo, fondo con resplandor e iconos por aplicación.
 
-- `Portal.html`: fuente editable de la maqueta, con sus estilos e interacciones.
-- `index.html`: versión completa para abrir en un navegador. Para verla, descarga el archivo y ábrelo; la vista de código de GitHub no ejecuta la maqueta. Los iconos requieren conexión a Internet.
+- `Portal.html`: interfaz funcional del Portal. Abrir aplicaciones mantiene sus iframes y el estado de trabajo al cambiar de icono.
+- `index.html`: copia del mismo HTML para respaldo; necesita ejecutarse desde Apps Script para autenticar y abrir aplicaciones reales.
+- `Código.gs`: entrada web, catálogo de aplicaciones y preparación de sus conexiones.
+- `SeguridadPortal.gs`: identidad Google y directorio de accesos.
+- `ConexionModulos.gs`: pases de acceso de un uso y validación central de sesiones.
+- `appsscript.json`: manifiesto inicial privado. La guía explica el acceso requerido para la conexión entre servidores.
 
-La propuesta conserva el fondo con resplandor, los accesos por iconos, el azul corporativo y la cabecera grafito inspirada en la web de RIM. Incluye navegación de ejemplo hacia Ventas, Compras, Proceso PAM y Logística e Inventario.
+Instalación y propiedades: [INSTALACION.md](INSTALACION.md).
 
-Los perfiles, las sesiones, los permisos y los registros mostrados son simulados. Todavía no existe autenticación central ni conexión con los módulos reales o con la hoja de cálculo. Esta carpeta no sustituye los proyectos de Apps Script existentes.
+Logística e Inventario conserva su acceso reservado en preparación; todavía no tiene aplicación de negocio implementada. Los permisos reales determinan qué iconos recibe cada usuario. El Portal no consulta ni modifica hojas de negocio.
 
-El archivo `index.html` es una exportación de `Portal.html`; para futuros cambios, conserva la fuente y vuelve a generar la exportación.
+Prueba de servidor sin dependencias: `node 'Portal RIM/tests/sso.test.js'`.
+Prueba opcional de navegador con Playwright y Chromium: `node 'Portal RIM/tests/browser.test.js'`. Usa servicios simulados y guarda capturas en el directorio temporal. Puede configurarse `CHROMIUM_PATH` y `RIM_ARTIFACT_DIR`.

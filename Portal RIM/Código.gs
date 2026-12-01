@@ -1,0 +1,39 @@
+// Portal RIM: entrada central, sin acceso directo a las hojas de negocio.
+function doGet(e){
+ if(e && e.parameter && e.parameter.state)return portalCallbackOAuth_(e);
+ return HtmlService.createHtmlOutputFromFile('Portal').setTitle('Portal RIM · Rodaindustria Maracay').addMetaTag('viewport','width=device-width, initial-scale=1');
+}
+function portalPropietario_(){
+ var activo=String(Session.getActiveUser().getEmail()||'').toLowerCase(),efectivo=String(Session.getEffectiveUser().getEmail()||'').toLowerCase();
+ if(activo!=='alzurokelvin17@gmail.com' || activo!==efectivo)throw new Error('ACCESO_DENEGADO: Ejecuta esta configuración con la cuenta propietaria.');
+ return activo;
+}
+function portalApp_(id){
+ var apps={ventas:{nombre:'Maestro de Ventas',icono:'shopping-cart',color:'rim-sales',descripcion:'Catálogo, cotizaciones y pedidos'},compras:{nombre:'Maestro de Compras',icono:'package-search',color:'rim-buy',descripcion:'Proveedores y reabastecimiento'},pam:{nombre:'Proceso PAM',icono:'workflow',color:'rim-pam',descripcion:'D.R.D., Procura y Data'},logistica:{nombre:'Logística e Inventario',icono:'warehouse',color:'rim-logistics',descripcion:'Recepción, almacenes y despachos'}};
+ if(!Object.prototype.hasOwnProperty.call(apps,id))throw new Error('APP_NO_AUTORIZADA: Aplicación desconocida.');
+ return apps[id];
+}
+function portalUrl_(id){
+ portalApp_(id);var url=PropertiesService.getScriptProperties().getProperty('PORTAL_URL_'+id.toUpperCase())||'';
+ if(!/^https:\/\/script\.google\.com\/macros\/s\/[^/?#]+\/exec$/.test(url))return '';
+ return url;
+}
+function obtenerPortal(token){
+ var u=portalUsuario_(token);
+ return {usuario:u,apps:u.apps.map(function(id){var a=portalApp_(id);return {id:id,nombre:a.nombre,icono:a.icono,color:a.color,descripcion:a.descripcion,disponible:id!=='logistica' && !!portalUrl_(id),estado:id==='logistica'?'En preparación':portalUrl_(id)?'Disponible':'Pendiente de conexión'};})};
+}
+function restaurarSesionPortal(token){
+ if(token){var u=portalUsuario_(token);return {token:token,usuario:u};}
+ // Comodidad del propietario: solamente si Google confirma la identidad nativa.
+ try{var email=portalPropietario_(),perfil=portalPerfil_(email),nuevo=portalId_();
+ portalGuardarSesion_(nuevo,{email:email,nombre:perfil.nombre,vence:Date.now()+PORTAL_SESION_DIAS_*86400000});return {token:nuevo,usuario:portalUsuario_(nuevo)};
+ }catch(error){return {requiere_login:true};}
+}
+function prepararPortalRIM(){
+ portalPropietario_();var props=PropertiesService.getScriptProperties();
+ var urls={ventas:'https://script.google.com/macros/s/AKfycbwUhJDTsCzoSSD9Zxt2dotiMHs1wCCYzEgGvXWMXkAPPa4GL4IRPaZzfSGRR8yV1m_vvg/exec',compras:'https://script.google.com/macros/s/AKfycbwO0xnFpb8GlZppgp__hPm3kRr285RD-b4BnmGFsffwezLqGpcIkJPUdUhD6gUoKDVSfQ/exec',pam:'https://script.google.com/macros/s/AKfycbyJS_DXlVUXR9Lp2FzSVP-TNMd3VdHdlOx7bVQlAMfyMip_omR8uOJZx2HTxy-bOMZ5mQ/exec'};
+ Object.keys(urls).forEach(function(app){var clave='PORTAL_URL_'+app.toUpperCase();if(!props.getProperty(clave))props.setProperty(clave,urls[app]);});
+ ['ventas','compras','pam'].forEach(function(app){var clave='PORTAL_SECRETO_'+app.toUpperCase();if(!props.getProperty(clave))props.setProperty(clave,portalId_());});
+ console.log('Secretos de conexión creados en Propiedades del script. Copia cada uno únicamente al módulo correspondiente. No se muestran en el registro.');
+ return {exito:true};
+}

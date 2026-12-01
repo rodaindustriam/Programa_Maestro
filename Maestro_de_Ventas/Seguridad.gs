@@ -206,6 +206,7 @@ function rimUsuario_(token) {
     if (clave) props.deleteProperty(clave);
     throw new Error('SESION_REQUERIDA: Tu sesión venció.');
   }
+  if(u.portal_sid)rimPortalValidarSesion_(u);
   // El rol se deriva del directorio del servidor, nunca del navegador o del cache.
   return { email: perfil.email, nombre: perfil.nombre, rol: perfil.rol, esPropietario: perfil.esPropietario, esSupervisora: perfil.rol === 'supervisora', vence: u.vence };
 }

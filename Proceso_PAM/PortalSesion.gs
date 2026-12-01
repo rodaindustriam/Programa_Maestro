@@ -1,0 +1,39 @@
+// SOLO ESTE MÓDULO. Configurar RIM_PORTAL_URL y RIM_PORTAL_SECRETO en sus propiedades.
+var RIM_PORTAL_APP_='pam';
+function rimPortalPeticion_(accion,valor){
+ var props=PropertiesService.getScriptProperties(),url=props.getProperty('RIM_PORTAL_URL')||'',secreto=props.getProperty('RIM_PORTAL_SECRETO')||'';
+ if(!/^https:\/\/script\.google\.com\/macros\/s\/[^/?#]+\/exec$/.test(url) || !/^[A-Za-z0-9_-]{64,128}$/.test(secreto))throw new Error('PORTAL_CONFIG: Falta configurar la conexión de este módulo al Portal RIM.');
+ var fecha=Date.now(),nonce=Utilities.getUuid().replace(/-/g,'')+Utilities.getUuid().replace(/-/g,''),p={accion:accion,app:RIM_PORTAL_APP_,fecha:fecha,nonce:nonce,valor:String(valor||'')};
+ p.firma=Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(JSON.stringify(['RIM_PORTAL_V1',accion,p.app,String(fecha),nonce,p.valor]),secreto)).replace(/=+$/,'');
+ var res;
+ // ContentService redirige a googleusercontent para entregar el JSON.
+ // La URL de entrada está restringida a una implementación HTTPS de Apps Script.
+ try{res=UrlFetchApp.fetch(url,{method:'post',contentType:'application/json',payload:JSON.stringify(p),followRedirects:true,validateHttpsCertificates:true,muteHttpExceptions:true});}
+ catch(error){throw new Error('PORTAL_NO_DISPONIBLE: No se pudo verificar la sesión central. Reintenta sin cerrar la sesión.');}
+ if(res.getResponseCode()!==200)throw new Error('PORTAL_NO_DISPONIBLE: El Portal no respondió correctamente.');
+ var data;try{data=JSON.parse(res.getContentText());}catch(error){throw new Error('PORTAL_NO_DISPONIBLE: Revisa la URL /exec y el acceso del despliegue del Portal.');}
+ if(!data.exito){if(/^SESION_REQUERIDA/.test(String(data.error)))throw new Error('SESION_REQUERIDA: La sesión central venció o fue cerrada. Regresa al Portal RIM.');throw new Error('PORTAL_ENLACE: No se pudo validar el pase. Revisa la configuración y vuelve a abrir la aplicación desde el Portal.');}
+ var s=data.sesion;
+ if(!s || !/^[A-Za-z0-9_-]{32,128}$/.test(String(s.sid)) || !s.email || !Number.isFinite(s.vence) || s.vence<=Date.now())throw new Error('SESION_REQUERIDA: Sesión central no válida.');
+ return s;
+}
+function rimPortalValidarSesion_(usuario){
+ var s=rimPortalPeticion_('sesion',usuario.portal_sid);
+ if(s.email!==usuario.email || s.vence<usuario.vence)throw new Error('SESION_REQUERIDA: La sesión central cambió. Abre de nuevo la aplicación desde el Portal.');
+}
+function rimPortalRender_(archivo,e){
+ try{
+ var ticket=String(e.parameter.rim_ticket||'');if(!/^[A-Za-z0-9_-]{64,128}$/.test(ticket))throw new Error('PASE_INVALIDO');
+ var central=rimPortalPeticion_('canjear',ticket),perfil=pamAuthPerfil_(central.email);
+ if(!perfil)throw new Error('PERFIL_NO_AUTORIZADO');
+ var token=pamAuthId_();
+ pamAuthGuardarSesion_(token,{email:perfil.email,nombre:perfil.nombre,rol:perfil.rol,vence:central.vence,portal_sid:central.sid});
+ var bootstrap=JSON.stringify({token:token,app:RIM_PORTAL_APP_,email:perfil.email}).replace(/</g,'\u003c');
+ var html=HtmlService.createTemplateFromFile(archivo).evaluate().getContent();
+ var inicio='<meta name="referrer" content="no-referrer"><script>window.RIM_PORTAL_BOOTSTRAP='+bootstrap+';<'+ '/script><style>[onclick="cerrarSesion()"],#pam-salir{display:none!important}</style>';
+ html=html.replace(/<head(?:\s[^>]*)?>/i,function(m){return m+inicio;});
+ return HtmlService.createHtmlOutput(html).setTitle('RIM · '+RIM_PORTAL_APP_).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL).addMetaTag('viewport','width=device-width,initial-scale=1');
+ }catch(error){
+ return HtmlService.createHtmlOutput('<!doctype html><html lang="es"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:Arial;padding:32px;color:#27323c"><h2>No se pudo abrir la aplicación</h2><p>Vuelve al Portal RIM y pulsa Reabrir. Si el problema continúa, revisa las propiedades de conexión y la versión publicada del módulo.</p></body></html>').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+ }
+}

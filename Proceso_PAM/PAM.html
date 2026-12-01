@@ -776,7 +776,8 @@ async function pamCerrarSesion() {
 async function pamInicializarAcceso() {
  try{
    const estado=await pamPublicRpc('obtenerEstadoAccesoPAM');pamEquipo=estado.equipo;pamReal=estado.real;
-   try{pamToken=localStorage.getItem('PAM_TOKEN_V1')||'';}catch(e){}
+   pamToken=window.RIM_PORTAL_BOOTSTRAP && window.RIM_PORTAL_BOOTSTRAP.token || '';
+   if(!pamToken)try{pamToken=localStorage.getItem('PAM_TOKEN_V1')||'';}catch(e){}
    if(pamToken){try{pamUsuario=await pamPublicRpc('obtenerSesionPAM',[pamToken]);}catch(e){pamToken='';}}
    if(!pamUsuario && estado.usuario)pamUsuario=estado.usuario;
    if(pamReal && !pamUsuario){pamPedirAcceso();return;}

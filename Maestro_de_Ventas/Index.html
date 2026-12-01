@@ -1392,7 +1392,7 @@
       var lbl = document.getElementById('lbl-tasa-bcv-header');
 
       // 1. Mostrar tasa guardada si existe
-      var guardada = localStorage.getItem('rim_tasa_bcv');
+      var guardada = rimAlmacen('local','rim_tasa_bcv');
       if (guardada) {
         var val = parseFloat(guardada);
         if (!isNaN(val) && val > 0) {
@@ -1405,7 +1405,7 @@
         var t = parseFloat(valorTasa);
         if (!isNaN(t) && t > 0) {
           tasaBCV = t;
-          localStorage.setItem('rim_tasa_bcv', tasaBCV.toString());
+          rimAlmacen('local','rim_tasa_bcv', tasaBCV.toString());
           if (lbl) lbl.innerText = "Bs. " + tasaBCV.toFixed(2);
           actualizarVistaCotizador();
         }
@@ -1451,7 +1451,7 @@
       if (!widget) return;
 
       // Restaurar posición Y guardada si existe
-      var posYGuardada = localStorage.getItem('rim_bcv_pos_y');
+      var posYGuardada = rimAlmacen('local','rim_bcv_pos_y');
       if (posYGuardada !== null) {
         var yVal = parseInt(posYGuardada, 10);
         if (!isNaN(yVal)) {
@@ -1507,7 +1507,7 @@
         if (!isDragging) return;
         isDragging = false;
         var rect = widget.getBoundingClientRect();
-        localStorage.setItem('rim_bcv_pos_y', Math.round(rect.top).toString());
+        rimAlmacen('local','rim_bcv_pos_y', Math.round(rect.top).toString());
 
         document.removeEventListener('mousemove', onPointerMove);
         document.removeEventListener('mouseup', onPointerUp);
@@ -1670,7 +1670,7 @@
         var parseado = parseFloat(nuevo.replace(',', '.'));
         if (!isNaN(parseado) && parseado > 0) {
           tasaBCV = parseado;
-          localStorage.setItem('rim_tasa_bcv', tasaBCV.toString());
+          rimAlmacen('local','rim_tasa_bcv', tasaBCV.toString());
           obtenerTasaBCV();
           actualizarVistaCotizador();
           mostrarToast("Tasa BCV actualizada: Bs. " + tasaBCV.toFixed(2));
@@ -2807,7 +2807,7 @@
         estadosAnterioresTickets[t.ticket] = t.estado;
       });
 
-      var comentariosVistos = JSON.parse(localStorage.getItem('rim_comentarios_vistos') || "[]");
+      var comentariosVistos = rimLeerJson('rim_comentarios_vistos',[]);
       comentarios.forEach(function(c) {
         if (c.rol === 'Compras' && comentariosVistos.indexOf(c.id) === -1) {
           notificacionesVentas.unshift({
@@ -2824,7 +2824,7 @@
           hayNotifNueva = true;
         }
       });
-      localStorage.setItem('rim_comentarios_vistos', JSON.stringify(comentariosVistos));
+      rimAlmacen('local','rim_comentarios_vistos', JSON.stringify(comentariosVistos));
 
       if (hayNotifNueva && !esSilencioso) {
         reproducirSonidoNotificacion();
@@ -3492,7 +3492,7 @@
       var sede = ['maracay','elTigre','barquisimeto'].indexOf(preferencias.almacen) >= 0 ? preferencias.almacen : 'maracay';
       cambiarAlmacen(sede);
       rimRestaurarBorrador();
-      localStorage.removeItem('rim_pedido_vendedora');
+      rimAlmacen('local','rim_pedido_vendedora',null);
       cargarNotificacionesYSeguimiento(true);
       mostrarToast('Sesión iniciada: ' + u.nombre);
     }
@@ -3713,7 +3713,7 @@
       document.addEventListener('visibilitychange',function(){if(document.hidden)rimGuardarBorrador();else{cargarDatos();cargarNotificacionesYSeguimiento(true);rimPulsoVentas();}});
       window.addEventListener('pagehide',rimGuardarBorrador);
       rimActualizarAcceso();
-      var token=rimAlmacen('local','rim_token') || rimAlmacen('sesion','rim_token'), restoreEpoch=rimEpoch;
+      var token=(window.RIM_PORTAL_BOOTSTRAP && window.RIM_PORTAL_BOOTSTRAP.token) || rimAlmacen('local','rim_token') || rimAlmacen('sesion','rim_token'), restoreEpoch=rimEpoch;
       if(token)rimRpc('obtenerSesion',[token],true).then(function(u){
         if(restoreEpoch!==rimEpoch)return;
         rimToken=token;rimAlmacen('local','rim_token',token);rimAlmacen('sesion','rim_token',null);

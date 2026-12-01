@@ -1135,7 +1135,7 @@
     async function verificarSesionPrevia() {
       // Las antiguas banderas de navegador ya no autorizan ningún acceso.
       try{sessionStorage.removeItem('rim_compras_autenticado');sessionStorage.removeItem('rim_compras_usuario');}catch(e){}
-      comprasAplicarPermisos();var token=comprasStorage();if(!token)return;
+      comprasAplicarPermisos();var token=(window.RIM_PORTAL_BOOTSTRAP && window.RIM_PORTAL_BOOTSTRAP.token) || comprasStorage();if(!token)return;
       var epoch=comprasEpoch;
       try{var u=await comprasRpcPublico('obtenerSesionCompras',[token]);if(epoch!==comprasEpoch)return;comprasToken=token;comprasStorage(token);desbloquearPantalla(u);}
       catch(e){
