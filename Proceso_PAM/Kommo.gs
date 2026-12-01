@@ -32,6 +32,31 @@ function pamKommoId_(valor) {
   return id;
 }
 
+function pamKommoErrorTransporte_(error) {
+  // Clasificar la causa sin devolver ni registrar la excepción original o sus cabeceras.
+  var texto = String(error && error.message || '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (/permission|permis|authorization.*required|autorizacion|script\.external_request|oauth.*scope|required.*scope/.test(texto)) {
+    return new Error('KOMMO_PERMISOS_GOOGLE: Google no autorizó las solicitudes externas. Comprueba que appsscript.json incluya https://www.googleapis.com/auth/script.external_request, guarda y vuelve a ejecutar desde el editor para conceder los permisos.');
+  }
+  if (/dns|address unavailable|no such host|host.*not found|could not resolve|direccion.*no disponible/.test(texto)) {
+    return new Error('KOMMO_DNS: Google no pudo localizar o alcanzar el dominio. Revisa PAM_KOMMO_URL; debe ser https://rodaindustriam.kommo.com, sin /home/, y comprueba que esa cuenta abra en el navegador.');
+  }
+  if (/ssl|tls|certificate|certificado/.test(texto)) {
+    return new Error('KOMMO_CERTIFICADO: No se pudo validar la conexión HTTPS con Kommo. Mantén la validación de certificados activada y reintenta más tarde.');
+  }
+  if (/timed?\s*out|timeout|tiempo.*(agotado|espera)|tiempo de espera/.test(texto)) {
+    return new Error('KOMMO_TIEMPO_ESPERA: La conexión no respondió a tiempo. Reintenta el diagnóstico más tarde.');
+  }
+  if (/quota|cuota|too many times|limit exceeded|limite.*excedido/.test(texto)) {
+    return new Error('KOMMO_CUOTA_GOOGLE: Google limitó temporalmente las solicitudes de Apps Script. Revisa sus cuotas y vuelve a intentar cuando se restablezcan.');
+  }
+  if (/invalid argument|argumento.*(invalido|no valido)|invalid.*header|header.*invalid/.test(texto)) {
+    return new Error('KOMMO_ARGUMENTO: Google rechazó la dirección o las opciones de la solicitud. Revisa las propiedades de URL y token y copia sus valores sin comillas ni caracteres adicionales.');
+  }
+  return new Error('KOMMO_TRANSPORTE: Google no pudo enviar la solicitud. No se recibió una respuesta HTTP de Kommo. Revisa los permisos de solicitudes externas y posibles restricciones de la cuenta Google o del dominio.');
+}
+
 function pamKommoLeer_(config, recurso, pagina) {
   // Lista cerrada de rutas: ningún argumento permite hacer escrituras o cambiar el dominio.
   var rutas = { cuenta: '/api/v4/account', embudos: '/api/v4/leads/pipelines', usuarios: '/api/v4/users' };
@@ -49,7 +74,7 @@ function pamKommoLeer_(config, recurso, pagina) {
     });
   } catch (error) {
     // No propagar excepciones del transporte: pueden incluir cabeceras o detalles privados.
-    throw new Error('KOMMO_CONEXION: No se pudo contactar con la cuenta. Revisa la dirección y la conexión.');
+    throw pamKommoErrorTransporte_(error);
   }
   var codigo = respuesta.getResponseCode();
   if (codigo === 401) throw new Error('KOMMO_401: Token vencido, revocado o no válido para esta cuenta.');
