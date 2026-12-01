@@ -15,6 +15,14 @@ No necesitas modificar Ventas, Compras, el Portal ni sus propiedades para esta a
 
 El manifiesto del respaldo incluye la dependencia de Sheets v4. **No sustituyas el manifiesto completo si tu implementación ya funciona:** agregar el servicio desde Servicios mantiene su configuración de acceso. Los scopes de hojas de cálculo y solicitudes externas ya estaban presentes.
 
+## Si aparece «Cannot read properties of undefined (reading 'apply')»
+
+El navegador está intentando llamar a `obtenerOrdenProductosPAM`, pero esa función no está disponible en la versión de la aplicación que tiene cargada. Esto sucede antes de consultar Google Sheets; no demuestra un problema con el servicio Sheets v4.
+
+Comprueba que `ProductosCatalogo.gs` esté guardado en el proyecto **RIM - Proceso PAM**. Después abre **Implementar → Administrar implementaciones → lápiz → Nueva versión → Implementar**, conservando la implementación y su URL. En el Portal, con PAM seleccionado, pulsa **Reabrir**. Una interfaz precargada conserva la lista de funciones de la versión con la que se abrió; cerrar y volver a abrir solamente el formulario no la renueva.
+
+Si creaste una implementación nueva con otra URL, la propiedad `PORTAL_URL_PAM` del Portal debe apuntar a esa nueva URL. Actualizar la implementación existente evita cambiar ese destino.
+
 ## Elegir la ubicación
 
 Al abrir **Preparar producto**, Data completa el código, marca, descripción y precios mayor BCV y divisa. No ingresa el detal.

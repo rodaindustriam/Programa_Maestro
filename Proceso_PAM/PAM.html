@@ -340,7 +340,9 @@ function pamRpc(nombre, args) {
     }).withFailureHandler(error => {const mensaje=error.message || String(error);if(revision===pamRevisionPerfil && /SESION_REQUERIDA/.test(mensaje))pamPedirAcceso();reject(new Error(mensaje));});
     const parametros=(args || []).concat([rol]);
     if(nombre==='obtenerDatosTableroPAM')parametros.push(document.getElementById('mi-embudo-demo').value);
-    runner[nombre].apply(runner,parametros);
+    const funcion=runner[nombre];
+    if(typeof funcion!=='function'){reject(new Error('PAM_VERSION: La versión de PAM que está abierta no incluye '+nombre+'. Guarda ProductosCatalogo.gs, publica una Nueva versión de la implementación actual y pulsa Reabrir en el Portal.'));return;}
+    funcion.apply(runner,parametros);
   });
 }
 function pamEsc(valor) {

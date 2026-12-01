@@ -7,13 +7,17 @@ const {realEnvironment,basic,procure}=require('./kommo-real.test.js');
  try{
  const page=await browser.newPage({viewport:{width:1280,height:1050}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.exposeFunction('pamTest',({name,args})=>{try{return {result:JSON.parse(JSON.stringify(e.ctx[name](...args)))}}catch(error){return {error:error.message}}});
- await page.addInitScript(()=>{window.google={script:{run:new Proxy({},{get(_t,key){let success,failure;const r=new Proxy({},{get(_a,k){if(k==='withSuccessHandler')return f=>{success=f;return r};if(k==='withFailureHandler')return f=>{failure=f;return r};return (...args)=>window.pamTest({name:k,args}).then(a=>a.error?failure({message:a.error}):success(a.result));}});return r[key];}})}};});
+ await page.addInitScript(()=>{window.google={script:{run:new Proxy({},{get(_t,key){let success,failure;const r=new Proxy({},{get(_a,k){if(k==='withSuccessHandler')return f=>{success=f;return r};if(k==='withFailureHandler')return f=>{failure=f;return r};if(k==='obtenerOrdenProductosPAM'&&window.pamSimularVersionAnterior)return undefined;return (...args)=>window.pamTest({name:k,args}).then(a=>a.error?failure({message:a.error}):success(a.result));}});return r[key];}})}};});
  await page.route('https://pam-productos.test/',r=>r.fulfill({body:html,contentType:'text/html'}));await page.goto('https://pam-productos.test/');
  await page.waitForFunction(()=>pamAccesoListo&&!pamCargando&&solicitudesPAM.length>0);await page.locator('#tab-procura').click();await page.getByRole('button',{name:'Preparar producto',exact:true}).click();
  await page.locator('#data-codigo').fill('6205 SKF');await page.locator('#data-marca').fill('SKF');await page.locator('#data-mayor-bcv').fill('20');await page.locator('#data-mayor-div').fill('18');
  await page.waitForFunction(()=>pamOrdenProducto && pamFilaProducto===3);
  assert.match(await page.locator('#pam-producto-anterior').textContent(),/6204 SKF/);assert.match(await page.locator('#pam-producto-siguiente').textContent(),/6206 SKF/);assert.equal(await page.locator('#pam-producto-centro').textContent(),'6205 SKF');
  assert.equal(await page.getByRole('button',{name:'Publicar en Ventas',exact:true}).isEnabled(),false);
+ await page.evaluate(()=>window.pamSimularVersionAnterior=true);await page.getByRole('button',{name:'Actualizar orden del catálogo',exact:true}).click();await page.waitForFunction(()=>document.getElementById('pam-producto-estado').textContent.includes('PAM_VERSION'));
+ assert.match(await page.locator('#pam-producto-estado').textContent(),/obtenerOrdenProductosPAM/);assert.equal(await page.getByRole('button',{name:'Publicar en Ventas',exact:true}).isEnabled(),false);
+ await page.evaluate(()=>window.pamSimularVersionAnterior=false);await page.getByRole('button',{name:'Actualizar orden del catálogo',exact:true}).click();await page.waitForFunction(()=>pamOrdenProducto&&pamFilaProducto===3);
+
  await page.locator('#pam-producto-rueda').focus();await page.keyboard.press('ArrowDown');assert.equal(await page.locator('#pam-producto-fila').inputValue(),'4');await page.keyboard.press('ArrowUp');assert.equal(await page.locator('#pam-producto-fila').inputValue(),'3');
  await page.locator('#pam-producto-confirmar').check();assert.equal(await page.getByRole('button',{name:'Publicar en Ventas',exact:true}).isEnabled(),true);
  for(const width of [390,320]){await page.setViewportSize({width,height:900});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert(await page.locator('#pam-producto-centro').isVisible());}await page.setViewportSize({width:1280,height:1050});await page.locator('#pam-producto-rueda').scrollIntoViewIfNeeded();
