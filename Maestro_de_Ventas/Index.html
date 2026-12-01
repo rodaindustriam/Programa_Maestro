@@ -428,6 +428,46 @@
     }
     @media (pointer: coarse) { .rim-ventas button { min-height: 44px; } }
     @media (prefers-reduced-motion: reduce) { .rim-ventas *, .rim-ventas *:before, .rim-ventas *:after { animation: none !important; transition: none !important; } }
+    /* Cabecera compacta y acciones con contraste. */
+    .rim-ventas .rim-ventas-nav { border-bottom: 0; }
+    .rim-ventas .rim-ventas-brand { gap: 14px; }
+    .rim-ventas .rim-ventas-account { margin-left: auto; display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
+    .rim-ventas .rim-ventas-user { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .rim-ventas .rim-ventas-user > i { font-size: 25px; color: #c6dced; }
+    .rim-ventas #rim-identidad { min-width: 0; max-width: 360px; color: #edf4fa; font-size: 12px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+    .rim-ventas .rim-ventas-account button { background: #ffffff12; color: #edf4fa; border: 1px solid #ffffff25; border-radius: 9px; padding: 8px 11px; font-size: 12px; }
+    .rim-ventas #rim-cabecera .glass-pill button[class*="bg-gradient-to-r"] { background: #e6f0fb; color: #114a80; box-shadow: inset 0 0 0 1px #bcd4ec; font-weight: 650; }
+    .rim-ventas #rim-cabecera .glass-pill button[class*="bg-gradient-to-r"]:before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px; background: #17ab75; border-radius: 50%; box-shadow: 0 0 0 3px #17ab7514; vertical-align: middle; }
+    .rim-ventas .glass-pill .fa-location-dot { display: none; }
+    .rim-ventas .rim-acciones > button, .rim-ventas #btn-campana-ventas { color: #354f68; background: #e8f0f8; border-color: #c5d8e9; font-weight: 600; }
+    .rim-ventas .rim-acciones > .btn-pedidos-metalico { color: #ffffff; border-color: #15856b; background: linear-gradient(135deg, #0c735b 0%, #19a27c 45%, #137d63 62%, #0c624f 100%); box-shadow: inset 0 1px 0 #ffffff35, 0 3px 8px #11645120; }
+    .rim-ventas .rim-acciones > .btn-pedidos-metalico:hover { color: #ffffff; background: linear-gradient(135deg, #0b654f, #159671, #0b5b49); }
+    .rim-ventas #btn-ia-top { color: #ffffff; border-color: #b0a1ed80; background: linear-gradient(125deg, #7542d6 0%, #9556ed 36%, #7450dc 56%, #5045c7 100%); box-shadow: inset 0 1px 0 #ffffff50, inset 0 -1px 0 #35248b35, 0 3px 9px #6335be28; }
+    .rim-ventas #btn-ia-top:hover { color: #ffffff; background: linear-gradient(125deg, #6834c8, #8847e4 42%, #493cbb); }
+    .rim-ventas #btn-ia-top i { color: #ffe7a4; }
+    .rim-ventas .rim-ventas-intro { padding-top: 22px; padding-bottom: 10px; align-items: center; }
+    .rim-ventas .rim-ventas-heading-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+    .rim-ventas .rim-ventas-heading-actions button { background: #ffffff; color: #254d72; border: 1px solid #c7d9e9; border-radius: 10px; padding: 10px 13px; font-size: 12px; font-weight: 600; box-shadow: 0 2px 5px #253d5b06; }
+    .rim-ventas .rim-ventas-heading-actions #rim-btn-panel-ventas { background: #dceafa; color: #154c80; border-color: #afcce7; }
+    .rim-ventas .rim-ventas-heading-actions button:hover { background: #e3eef9; }
+    .rim-ventas .btn-card-cotizar { background: #dceafa; border-color: #afcce7; color: #134d83; }
+    .rim-ventas .btn-card-solicitar { background: #dcf0e6; border-color: #b5d8c4; color: #1e6b51; }
+    .rim-ventas .rim-ventas-status { padding-top: 2px; padding-bottom: 12px; font-size: 12px; }
+    .rim-ventas #lbl-estado { margin-left: 0; }
+    .rim-ventas .no-scrollbar { scrollbar-width: none; }
+    .rim-ventas .no-scrollbar::-webkit-scrollbar { display: none; }
+    .rim-ventas .rim-seguimiento-etapas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; overflow: visible; padding-bottom: 0; }
+    .rim-ventas .rim-seguimiento-etapas button { padding: 9px 8px; text-align: left; border-radius: 9px; font-size: 12px; white-space: normal; }
+    .rim-ventas #drawer-mis-pedidos input { min-width: 0; }
+    .rim-ventas #drawer-mis-pedidos .relative.flex-1 { min-width: 0; }
+    @media (max-width: 767px) {
+      .rim-ventas .rim-ventas-brand { flex-wrap: wrap; gap: 12px; }
+      .rim-ventas .rim-ventas-account { max-width: 100%; flex-wrap: wrap; }
+      .rim-ventas #rim-identidad { max-width: 200px; font-size: 11px; }
+      .rim-ventas .rim-ventas-intro { flex-wrap: wrap; gap: 14px; padding-top: 20px; }
+      .rim-ventas .rim-ventas-heading-actions { justify-content: flex-start; }
+      .rim-ventas .rim-ventas-status { padding-top: 4px; }
+    }
   </style>
 </head>
 <body class="rim-ventas text-slate-800 antialiased pb-28">
@@ -440,19 +480,20 @@
         <div class="rim-ventas-brand">
           <span class="rim-ventas-wordmark" aria-label="RIM">RIM</span>
           <div><strong>Ventas</strong><small>Rodaindustria Maracay</small></div>
+          <div class="rim-ventas-account"><div class="rim-ventas-user"><i class="fa-solid fa-circle-user" aria-hidden="true"></i><span id="rim-identidad" class="text-slate-600 flex-1" aria-live="polite">Catálogo público</span></div><button id="rim-btn-login" onclick="rimIniciarSesion()" class="px-3 py-2 rounded-lg bg-slate-800 text-white font-bold">Iniciar sesión con Google</button><button id="rim-btn-cancelar-login" hidden onclick="rimCancelarLogin()" class="px-3 py-2 rounded-lg border border-slate-300">Cancelar acceso</button></div>
         </div>
 
         <div class="rim-ventas-nav">
         <div class="rim-acciones flex items-center gap-2">
           <!-- Selector de Almacén Activo -->
           <div class="flex items-center glass-pill p-1 rounded-xl text-[11px] font-semibold">
-            <button onclick="cambiarAlmacen('maracay')" id="btn-alm-maracay" class="px-3 py-1 rounded-lg transition-all bg-gradient-to-r from-[#0066c0] to-[#007fe0] text-white font-bold shadow-md">
+            <button onclick="cambiarAlmacen('maracay')" id="btn-alm-maracay" aria-pressed="true" class="px-3 py-1 rounded-lg transition-all bg-gradient-to-r from-[#0066c0] to-[#007fe0] text-white font-bold shadow-md">
               <i class="fa-solid fa-location-dot mr-1 text-[10px]"></i>Maracay
             </button>
-            <button onclick="cambiarAlmacen('elTigre')" id="btn-alm-elTigre" class="px-3 py-1 rounded-lg transition-all text-slate-300 hover:text-white">
+            <button onclick="cambiarAlmacen('elTigre')" id="btn-alm-elTigre" aria-pressed="false" class="px-3 py-1 rounded-lg transition-all text-slate-300 hover:text-white">
               El Tigre
             </button>
-            <button onclick="cambiarAlmacen('barquisimeto')" id="btn-alm-barquisimeto" class="px-3 py-1 rounded-lg transition-all text-slate-300 hover:text-white">
+            <button onclick="cambiarAlmacen('barquisimeto')" id="btn-alm-barquisimeto" aria-pressed="false" class="px-3 py-1 rounded-lg transition-all text-slate-300 hover:text-white">
               Barquisimeto
             </button>
           </div>
@@ -551,18 +592,10 @@
 
   <div class="rim-ventas-intro max-w-6xl mx-auto px-4">
     <div><p class="rim-ventas-eyebrow">Espacio de trabajo RIM</p><h1>Maestro de <span>Ventas</span></h1><p>Catálogo, cotizaciones y seguimiento en un solo lugar.</p></div>
-    <div class="rim-ventas-app-icon" aria-hidden="true"><i class="fa-solid fa-cart-shopping"></i></div>
+    <div class="rim-ventas-heading-actions"><button type="button" id="rim-btn-panel-ventas" hidden onclick="rimAbrirPanelVentas()" class="px-3 py-2 rounded-lg bg-sky-900 text-white font-bold"><i class="fa-solid fa-chart-simple mr-1" aria-hidden="true"></i> Panel de ventas</button><button data-rim-protegido onclick="rimAbrirHistorial()" class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold">Historial de cotizaciones</button></div>
   </div>
 
-  <div class="rim-ventas-session max-w-6xl mx-auto px-4 pt-3 flex flex-wrap items-center gap-2 text-xs">
-    <span id="rim-identidad" class="text-slate-600 flex-1" aria-live="polite">Catálogo público</span>
-    <button type="button" id="rim-btn-panel-ventas" hidden onclick="rimAbrirPanelVentas()" class="px-3 py-2 rounded-lg bg-sky-900 text-white font-bold"><i class="fa-solid fa-chart-simple mr-1" aria-hidden="true"></i> Panel de ventas</button>
-    <button id="rim-btn-login" onclick="rimIniciarSesion()" class="px-3 py-2 rounded-lg bg-slate-800 text-white font-bold">Iniciar sesión con Google</button>
-    <button id="rim-btn-cancelar-login" hidden onclick="rimCancelarLogin()" class="px-3 py-2 rounded-lg border border-slate-300">Cancelar acceso</button>
-    <button id="rim-btn-salir" onclick="rimSalir()" hidden class="px-3 py-2 rounded-lg border border-slate-300 font-bold">Cerrar sesión</button>
-    <button data-rim-protegido onclick="rimAbrirHistorial()" class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold">Historial de cotizaciones</button>
-  </div>
-  <p id="rim-estado-borrador" aria-live="polite" class="max-w-6xl mx-auto px-4 pt-1 text-[10px] text-slate-500"></p>
+  <p id="rim-estado-borrador" hidden aria-live="polite"></p>
   <div id="rim-pdf-listo" class="hidden max-w-6xl mx-auto px-4 py-3 text-xs bg-slate-100" role="status"><a id="rim-descarga-pdf" class="font-bold underline" target="_blank" rel="noopener">Descargar PDF</a></div>
 
   <dialog id="rim-panel-ventas" aria-labelledby="rim-panel-titulo">
@@ -628,11 +661,7 @@
 
   <!-- BARRA DE ESTADO -->
   <div class="rim-ventas-status max-w-6xl mx-auto px-4 py-2.5 flex items-center justify-between text-xs text-slate-600 font-medium">
-    <div class="flex items-center gap-2">
-      <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block shadow-[0_0_8px_rgba(16,185,129,0.5)]"></span>
-      <span>Almacén visible: <strong id="lbl-almacen-activo" class="text-slate-900 uppercase font-extrabold tracking-wide">Maracay</strong></span>
-      <span id="lbl-estado" class="text-slate-500 ml-2">· Sincronizado</span>
-    </div>
+    <span id="lbl-estado" class="text-slate-500" role="status">· Sincronizado</span>
     <div class="font-mono text-slate-700 bg-white/80 backdrop-blur px-2.5 py-0.5 rounded-lg border border-slate-200/80 shadow-sm flex items-center gap-1.5">
       <span>Mostrando</span>
       <span id="lbl-visibles" class="font-bold text-[#0066c0]">0</span>
@@ -1057,7 +1086,7 @@
 
       <p id="rim-estado-seguimiento" role="status" class="text-[10px] text-slate-500">Inicia sesión para consultar seguimiento.</p>
       <!-- SELECTOR DE ETAPA: PENDIENTE POR DEFECTO -->
-      <div class="flex items-center gap-1 overflow-x-auto pb-1 no-scrollbar text-[10.5px]">
+      <div class="rim-seguimiento-etapas flex items-center gap-1 text-[10.5px]">
         <button type="button" onclick="cambiarFiltroEtapaSeguimiento('PENDIENTE')" id="tab-etapa-PENDIENTE" class="px-2.5 py-1 rounded-lg font-bold shrink-0 transition-all bg-amber-500 text-white shadow-xs">
           ⏳ Pendientes (<span id="cnt-tab-PENDIENTE">0</span>)
         </button>
@@ -1069,15 +1098,6 @@
         </button>
         <button type="button" onclick="cambiarFiltroEtapaSeguimiento('RECIBIDO')" id="tab-etapa-RECIBIDO" class="px-2.5 py-1 rounded-lg font-bold shrink-0 transition-all bg-slate-200/80 text-slate-700 hover:bg-slate-300">
           🏢 Recibido (<span id="cnt-tab-RECIBIDO">0</span>)
-        </button>
-        <button type="button" onclick="cambiarFiltroEtapaSeguimiento('DESPACHADO_CONFORME')" id="tab-etapa-DESPACHADO_CONFORME" class="px-2.5 py-1 rounded-lg font-bold shrink-0 transition-all bg-slate-200/80 text-slate-700 hover:bg-slate-300">
-          ✅ Despachados (<span id="cnt-tab-DESPACHADO_CONFORME">0</span>)
-        </button>
-        <button type="button" onclick="cambiarFiltroEtapaSeguimiento('RECHAZADO_DEVOLUCION')" id="tab-etapa-RECHAZADO_DEVOLUCION" class="px-2.5 py-1 rounded-lg font-bold shrink-0 transition-all bg-slate-200/80 text-slate-700 hover:bg-slate-300">
-          ❌ Rechazados (<span id="cnt-tab-RECHAZADO_DEVOLUCION">0</span>)
-        </button>
-        <button type="button" onclick="cambiarFiltroEtapaSeguimiento('TODOS')" id="tab-etapa-TODOS" class="px-2.5 py-1 rounded-lg font-bold shrink-0 transition-all bg-slate-200/80 text-slate-700 hover:bg-slate-300">
-          Todos (<span id="cnt-tab-TODOS">0</span>)
         </button>
       </div>
     </div>
@@ -1243,8 +1263,9 @@
     let audioCtxVentas = null;
 
     function cambiarFiltroEtapaSeguimiento(etapa) {
+      var etapas = ['PENDIENTE', 'ORDEN_COMPRA', 'EN_TRANSITO', 'RECIBIDO'];
+      etapa = etapas.indexOf(etapa) !== -1 ? etapa : 'PENDIENTE';
       etapaSeguimientoActiva = etapa;
-      var etapas = ['PENDIENTE', 'ORDEN_COMPRA', 'EN_TRANSITO', 'RECIBIDO', 'DESPACHADO_CONFORME', 'RECHAZADO_DEVOLUCION', 'TODOS'];
       
       etapas.forEach(function(e) {
         var btn = document.getElementById('tab-etapa-' + e);
@@ -1339,12 +1360,11 @@
     function cambiarAlmacen(sucursal) {
       almacenActivo = sucursal;
       var nombres = { maracay: 'Maracay', elTigre: 'El Tigre', barquisimeto: 'Barquisimeto' };
-      var lbl = document.getElementById('lbl-almacen-activo');
-      if (lbl) lbl.innerText = nombres[sucursal] || sucursal;
 
       ['maracay', 'elTigre', 'barquisimeto'].forEach(function(s) {
         var btn = document.getElementById('btn-alm-' + s);
         if (btn) {
+          btn.setAttribute('aria-pressed', String(s === sucursal));
           if (s === sucursal) {
             btn.className = "px-3 py-1 rounded-lg transition-all bg-gradient-to-r from-[#0066c0] to-[#007fe0] text-white font-bold shadow-md";
             btn.innerHTML = '<i class="fa-solid fa-location-dot mr-1 text-[10px]"></i>' + nombres[s];
@@ -2907,7 +2927,7 @@
       cerrarOtrosDrawers('drawer-mis-pedidos');
       document.getElementById('drawer-mis-pedidos').classList.remove('translate-x-full');
       document.getElementById('busqueda-mis-pedidos').value = ticket;
-      cambiarFiltroEtapaSeguimiento(pedido ? normalizarClaveEstado(pedido.estado) : 'TODOS');
+      cambiarFiltroEtapaSeguimiento(pedido ? normalizarClaveEstado(pedido.estado) : 'PENDIENTE');
       var tarjeta = document.getElementById('seguimiento-ticket-' + ticket);
       if (tarjeta) {
         tarjeta.focus({ preventScroll: true });
@@ -2915,7 +2935,7 @@
         var tab = document.getElementById('tab-etapa-' + etapaSeguimientoActiva);
         if (tab) tab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
       } else {
-        mostrarToast('El ticket no aparece en el seguimiento actual. Usa Actualizar estatus para volver a consultarlo.');
+        mostrarToast(pedido && ['DESPACHADO_CONFORME','RECHAZADO_DEVOLUCION'].indexOf(normalizarClaveEstado(pedido.estado)) !== -1 ? 'Este ticket ya no pertenece al seguimiento activo de Ventas.' : 'El ticket no aparece en el seguimiento actual. Usa Actualizar estatus para volver a consultarlo.');
       }
     }
 
@@ -2937,10 +2957,7 @@
         PENDIENTE: 0,
         ORDEN_COMPRA: 0,
         EN_TRANSITO: 0,
-        RECIBIDO: 0,
-        DESPACHADO_CONFORME: 0,
-        RECHAZADO_DEVOLUCION: 0,
-        TODOS: misTicketsSeguimiento.length
+        RECIBIDO: 0
       };
 
       misTicketsSeguimiento.forEach(function(t) {
@@ -2960,7 +2977,7 @@
       var filtrados = misTicketsSeguimiento.filter(function(t) {
         var etapaDelTicket = normalizarClaveEstado(t.estado);
 
-        if (etapaSeguimientoActiva !== "TODOS" && etapaDelTicket !== etapaSeguimientoActiva) {
+        if (etapaDelTicket !== etapaSeguimientoActiva) {
           return false;
         }
 
@@ -3414,9 +3431,8 @@
 
     function rimActualizarAcceso() {
       document.getElementById('rim-btn-panel-ventas').hidden = !rimPuedeVerPanelVentas();
-      document.getElementById('rim-identidad').textContent = rimUsuario ? rimUsuario.nombre + ' · ' + rimUsuario.email : 'Catálogo público · Accede con Google para cotizar y gestionar pedidos';
+      document.getElementById('rim-identidad').textContent = rimUsuario ? rimUsuario.nombre : 'Catálogo público';
       document.getElementById('rim-btn-login').hidden = !!rimUsuario;
-      document.getElementById('rim-btn-salir').hidden = !rimUsuario;
       document.querySelectorAll('[data-rim-protegido]').forEach(function(el) {
         el.disabled = !rimUsuario; el.setAttribute('aria-disabled', String(!rimUsuario));
         el.title = rimUsuario ? '' : 'Requiere iniciar sesión con Google';
@@ -3516,7 +3532,6 @@
       var guardado=rimAlmacen('local','rim_borrador:' + rimUsuario.email,JSON.stringify(b));
       rimAlmacen('local','rim_preferencias:' + rimUsuario.email,JSON.stringify({almacen:almacenActivo}));
       if(!guardado)return;
-      document.getElementById('rim-estado-borrador').textContent = 'Borrador guardado en este navegador · ' + new Date().toLocaleTimeString('es-VE',{timeZone:'America/Caracas',hour:'2-digit',minute:'2-digit'});
     }
     function rimProgramarBorrador() { if(rimUsuario) { clearTimeout(rimGuardarTimer); rimGuardarTimer=setTimeout(rimGuardarBorrador,350); } }
     function rimRestaurarBorrador() {
@@ -3526,7 +3541,6 @@
       cotizacion=Array.isArray(b.cotizacion)?b.cotizacion:[]; pedidosCompras=Array.isArray(b.pedidos)?b.pedidos:[];
       rimCamposBorrador().forEach(function(id) { if (b.campos && b.campos[id] !== undefined) document.getElementById(id).value=b.campos[id]; });
       actualizarVistaCotizador(); actualizarVistaPedidos(); rimRestaurando=false;
-      document.getElementById('rim-estado-borrador').textContent='Borrador recuperado de este navegador';
     }
     function rimActualizarPendientes() {
       ['pedido','cotizacion'].forEach(function(tipo) {
