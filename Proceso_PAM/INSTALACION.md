@@ -2,7 +2,9 @@
 
 Aplicación de Apps Script independiente de Maestro de Ventas y Maestro de Compras.
 Esta versión guarda el flujo en la hoja central y publica únicamente en un catálogo de prueba.
-No envía solicitudes HTTP a Kommo ni modifica Productos.
+Sin activar el piloto real, no envía solicitudes HTTP a Kommo ni modifica Productos.
+
+Para conectar la interfaz a leads reales y habilitar el pase controlado de etapa, consulta [PILOTO_REAL_KOMMO.md](PILOTO_REAL_KOMMO.md). La publicación en Productos sigue fuera de este piloto.
 
 ## Instalación
 

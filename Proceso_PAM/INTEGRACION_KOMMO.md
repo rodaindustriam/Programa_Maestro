@@ -2,7 +2,9 @@
 
 Cuenta indicada: **https://rodaindustriam.kommo.com**.
 
-## Paso actual: conexión y mapa real
+El piloto de interfaz con leads y pase reales se instala con [PILOTO_REAL_KOMMO.md](PILOTO_REAL_KOMMO.md). Las instrucciones siguientes corresponden al diagnóstico inicial y siguen disponibles para comprobar la conexión.
+
+## Paso 1: diagnóstico de conexión y mapa real
 
 `Kommo.gs` prepara la primera conexión con la API. El diagnóstico consulta la cuenta, los embudos con sus etapas y los usuarios. No importa leads, no interpreta notas, no crea webhooks, no mueve clientes ni publica productos. Tampoco escribe en Google Sheets ni cambia el modo de la interfaz.
 

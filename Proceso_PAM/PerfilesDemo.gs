@@ -8,7 +8,15 @@ var PAM_EMBUDOS_DEMO_ = [
   { id: 'demo-yuliana', nombre: 'YULIANA' }
 ];
 
+function pamModoReal_() {
+  return PropertiesService.getScriptProperties().getProperty('PAM_KOMMO_REAL') === 'SI';
+}
+
 function pamPerfilDemo_(rol) {
+  if (pamModoReal_()) {
+    pamKommoExigirPropietario_();
+    return {rol:'administrador',nombre:'Propietario · Piloto real',interno:true,procura:true,data:true,demo:false,real:true};
+  }
   rol = rol || 'administrador';
   var perfiles = {
     ventas: { nombre: 'Ventas', interno: false, procura: false, data: false },
@@ -34,6 +42,7 @@ function pamEmbudoDemo_(id) {
 }
 
 function pamAsignacionDemo_(o, datos) {
+  if (pamModoReal_()) return;
   var embudo = pamEmbudoDemo_(datos.embudo_demo);
   o.ASESORA = embudo.nombre;
   o.EMBUDO_ORIGEN = embudo.nombre;
@@ -62,6 +71,7 @@ function pamEsMiEmbudoDemo_(o, datos) {
 }
 
 function moverLeadDisponibleDemoPAM(datos, rol) {
+  if (pamModoReal_()) return moverLeadDisponibleKommoPAM(datos);
   pamExigirDemo_(rol, 'data');
   return pamConBloqueo_(function() {
     datos = datos || {};
