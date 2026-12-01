@@ -45,11 +45,12 @@ function environment(){
  book.sheets.get('Productos').formulas.set('2:13','=ROUND(RC[-2]*1.22,2)');
  book.sheets.get('Productos').formulas.set('2:14','=ROUND(RC[-2]*1.33,2)');
  let flushes=0,failOn=0;
- const props=new Map();
+ const props=new Map(),cache=new Map();
  const ctx=vm.createContext({
- PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k),setProperty:(k,v)=>props.set(k,v),deleteProperty:k=>props.delete(k)})},
+ CacheService:{getScriptCache:()=>({get:k=>cache.get(k),put:(k,v)=>cache.set(k,v),remove:k=>cache.delete(k)})},
+ PropertiesService:{getScriptProperties:()=>({getProperties:()=>Object.fromEntries(props),getProperty:k=>props.get(k),setProperty:(k,v)=>props.set(k,v),deleteProperty:k=>props.delete(k)})},
  SpreadsheetApp:{openById:id=>{assert.equal(id,'1qzuGTk_Jvof6OTY2_WPiBjdpITWfeCibv0HNihKGCTA');return book;},flush:()=>{flushes++;if(flushes===failOn)throw Error('SIMULATED_FAILURE');}},
- Utilities:{getUuid:()=>crypto.randomUUID(),formatDate:(d,tz)=>new Intl.DateTimeFormat('es-VE',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d)},
+ Utilities:{DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(_,v)=>crypto.createHash('sha256').update(v).digest(),base64EncodeWebSafe:v=>Buffer.from(v).toString('base64url'),getUuid:()=>crypto.randomUUID(),formatDate:(d,tz)=>new Intl.DateTimeFormat('es-VE',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d)},
  Session:{getActiveUser:()=>({getEmail:()=> 'owner@example.invalid'})},
  LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})}
  });
@@ -67,7 +68,7 @@ function realEnvironment(){
  ctx.Session.getEffectiveUser=()=>({getEmail:()=> 'owner@example.invalid'});
  ctx.Session.getActiveUser=()=>({getEmail:()=>active});
  ctx.Utilities.sleep=()=>{};ctx.console={log(){}};
- for(const f of ['Kommo.gs','ConfiguracionKommo.gs','KommoReal.gs'])vm.runInContext(fs.readFileSync('Proceso_PAM/'+f,'utf8'),ctx);
+ for(const f of ['Kommo.gs','ConfiguracionKommo.gs','KommoReal.gs','SeguridadPAM.gs'])vm.runInContext(fs.readFileSync('Proceso_PAM/'+f,'utf8'),ctx);
  const mapa=clean(ctx.pamKommoMapa_());
  const stages=['pam','pam_vip','procesando','disponible'];
  const leads=mapa.embudos.map((p,i)=>({id:3001+i,name:'Lead '+(i+1),pipeline_id:Number(p.pipeline_id),status_id:Number(p.etapas[stages[i]]),responsible_user_id:Number(p.usuario_id),account_id:Number(mapa.cuenta_id),_embedded:{contacts:[{id:4001+i,is_main:true}]}}));
@@ -139,8 +140,72 @@ assert.equal(live.book.sheets.get('PAM_Kommo_Pases').rows[1][5],'CONFIRMADO');
 assert(live.ctx.obtenerDatosTableroPAM().lista.filter(p=>p.lead_id==='3001').every(p=>p.drd_etapa==='YA_DISPONIBLE'));
 live.leads[0].status_id=Number(live.mapa.embudos[0].etapas.pam);
 assert.throws(()=>live.ctx.moverLeadDisponibleKommoPAM({id:created.id,confirmar_disponibilidad:'on'}),/pase confirmado/);assert.equal(live.patches,1);
-live.setOwner('otra@example.com');assert.throws(()=>live.ctx.guardarSolicitudPAM({...input,operacion:op()},'administrador'),/KOMMO_ACCESO/);assert.throws(()=>live.ctx.obtenerDatosTableroPAM('administrador'),/KOMMO_ACCESO/);assert.throws(()=>live.ctx.moverLeadDisponibleKommoPAM({id:created.id,confirmar_disponibilidad:'on'}),/KOMMO_ACCESO/);live.setOwner('owner@example.invalid');
+live.setOwner('otra@example.com');assert.throws(()=>live.ctx.guardarSolicitudPAM({...input,operacion:op()},'administrador'),/SESION_REQUERIDA/);assert.throws(()=>live.ctx.obtenerDatosTableroPAM('administrador'),/SESION_REQUERIDA/);assert.throws(()=>live.ctx.moverLeadDisponibleKommoPAM({id:created.id,confirmar_disponibilidad:'on'}),/SESION_REQUERIDA/);live.setOwner('owner@example.invalid');
 assert.equal(JSON.stringify([...live.book.sheets].filter(([n])=>!n.startsWith('PAM_')).map(([n,s])=>[n,s.rows])),protectedRows);
 const paseGuardado=live.book.sheets.get('PAM_Kommo_Pases').rows[1];paseGuardado[5]='PENDIENTE';assert(live.ctx.obtenerDatosTableroPAM().lista.find(p=>p.id===created.id).pase_pendiente);paseGuardado[5]='CONFIRMADO';
 live.ctx.desactivarPilotoRealPAM();const demoAgain=live.ctx.obtenerDatosTableroPAM();assert(demoAgain.lista.every(p=>p.origen!=='KOMMO'));assert(demoAgain.lista.some(p=>p.id===demo.id));assert.throws(()=>live.ctx.guardarSolicitudPAM({...input,id:created.id,version:1,operacion:op()},'administrador'),/registros demo/);
+// Identidad verificada, aislamiento por embudo y permisos reales de equipo.
+const team=realEnvironment(),t=team.ctx; t.activarPilotoRealPAM();
+function session(email){const token=crypto.randomBytes(32).toString('hex'),p=t.pamAuthPerfil_(email);t.pamAuthGuardarSesion_(token,{email,nombre:p.nombre,rol:'administrador',vence:Date.now()+60000});return token;}
+const sales=session('komo.rodaindustria05@gmail.com'),other=session('komo.rodaindustria03@gmail.com');
+const data=session('analistadecostosrodaindustriam@gmail.com'),proc=session('rodaindustriamaracayprocura@gmail.com'),supervisor=session('rodaindustriamaracay.ventas01@gmail.com'),admin=session('rodaindustriamaracay.compras03@gmail.com');
+team.setOwner('');
+assert.equal(t.obtenerSesionPAM(sales).rol,'ventas','El rol guardado en sesión no concede permisos');
+assert.equal(t.obtenerSesionPAM(data).nombre,'Paul');assert.equal(t.obtenerSesionPAM(data).procura,false);
+assert.equal(t.obtenerSesionPAM(proc).data,false);assert.equal(t.obtenerSesionPAM(admin).data,true);
+assert.deepEqual(clean(t.obtenerEstadoAccesoPAM()),{equipo:false,real:true});
+const own=t.obtenerDatosTableroPAM(sales,'demo-neiger');assert.equal(own.embudos.length,1);assert.equal(own.lista.length,1);assert.equal(own.lista[0].lead_id,'3001');assert(own.lista[0].sin_articulos);assert.equal(own.proveedores.length,0);
+assert(!JSON.stringify(own).includes('token-falso'));assert(!JSON.stringify(own.lista).includes('costo'));
+assert.equal(t.obtenerDatosTableroPAM(other).lista[0].lead_id,'3002');
+assert.throws(()=>t.obtenerClienteKommoPAM('3002',sales),/ACCESO_DENEGADO/);
+assert.throws(()=>t.obtenerProveedoresPAM(sales),/ACCESO_DENEGADO/);
+assert.throws(()=>t.obtenerDatosTableroPAM('administrador'),/SESION_REQUERIDA/);
+assert.throws(()=>t.obtenerDatosTableroPAM('x'.repeat(64)),/SESION_REQUERIDA/);
+assert.throws(()=>t.inicializarProcesoPAM(),/KOMMO_ACCESO/);
+const keicson=session('komo.rodaindustria04@gmail.com');assert.equal(t.obtenerDatosTableroPAM(keicson).lista.length,0);
+let order=t.guardarSolicitudPAM({...input,operacion:op()},sales);
+let detail=t.obtenerDatosTableroPAM(proc).lista.find(p=>p.id===order.id);
+assert.throws(()=>t.guardarSolicitudPAM({...input,id:detail.id,version:detail.version,operacion:op()},other),/ACCESO_DENEGADO/);
+assert.throws(()=>t.obtenerActividadPAM(detail.id,other),/ACCESO_DENEGADO/);
+assert.throws(()=>t.tomarSolicitudPAM({id:detail.id,version:detail.version,operacion:op()},data),/ACCESO_DENEGADO/);
+assert.throws(()=>t.guardarSolicitudPAM({...input,operacion:op()},supervisor),/ACCESO_DENEGADO/);
+t.guardarProcuraPAM(procure(detail),proc);
+assert.equal(t.obtenerDatosTableroPAM(sales).lista.length,0,'Las solicitudes tomadas desaparecen de Ventas');
+detail=t.obtenerDatosTableroPAM(data).lista.find(p=>p.id===order.id);
+assert.throws(()=>t.publicarPAMPrueba(publish(detail),proc),/ACCESO_DENEGADO/);
+t.publicarPAMPrueba({...publish(detail),codigo_maestro:'NO-TOCAR'},data);
+assert.throws(()=>t.moverLeadDisponibleKommoPAM({id:detail.id,confirmar_disponibilidad:'on'},sales),/ACCESO_DENEGADO/);
+assert.throws(()=>t.moverLeadDisponibleKommoPAM({id:detail.id,confirmar_disponibilidad:'on'},proc),/ACCESO_DENEGADO/);
+assert.equal(t.moverLeadDisponibleKommoPAM({id:detail.id,confirmar_disponibilidad:'on'},data).exito,true);
+const ready=t.obtenerDatosTableroPAM(sales);assert.equal(ready.lista[0].drd_etapa,'YA_DISPONIBLE');assert(!('proveedor' in ready.lista[0]));assert(!('nota' in ready.lista[0]));
+const events=team.book.sheets.get('PAM_Kommo_Pases').rows;assert.equal(events[1][7],'analistadecostosrodaindustriam@gmail.com');
+t.cerrarSesionPAM(sales);assert.throws(()=>t.obtenerDatosTableroPAM(sales),/SESION_REQUERIDA/);
+team.props.set('PAM_EQUIPO_ACTIVO','SI');team.props.delete('PAM_KOMMO_REAL');assert.throws(()=>t.obtenerDatosTableroPAM('administrador'),/SESION_REQUERIDA/);
+// OAuth PKCE: cuenta esperada, Google verificado, vencimiento y consumo único.
+const auth=realEnvironment(),a=auth.ctx;
+auth.props.set('PAM_GOOGLE_CLIENT_ID','cliente-prueba.apps.googleusercontent.com');auth.props.set('PAM_GOOGLE_CLIENT_SECRET','secreto-de-prueba');auth.props.set('PAM_OAUTH_REDIRECT_URI','https://script.google.com/macros/s/DEPLOYMENT_PRUEBA/exec');
+a.HtmlService={createHtmlOutput:s=>s};a.Logger={log(){}};
+let claims={sub:'google-sub-prueba',email:'analistadecostosrodaindustriam@gmail.com',email_verified:true},googleCalls=[];
+a.UrlFetchApp={fetch:(url,opts)=>{
+ assert.equal(opts.followRedirects,false);googleCalls.push([url,opts]);
+ if(url==='https://oauth2.googleapis.com/token')return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({access_token:'token-google-falso',token_type:'Bearer'})};
+ assert.equal(url,'https://openidconnect.googleapis.com/v1/userinfo');assert.equal(opts.headers.Authorization,'Bearer token-google-falso');
+ return {getResponseCode:()=>200,getContentText:()=>JSON.stringify(claims)};
+}};
+const tx=a.prepararInicioSesionPAM(claims.email),url=new URL(tx.url);assert.equal(url.searchParams.get('code_challenge_method'),'S256');assert.equal(url.searchParams.get('state'),tx.estado);
+assert.equal(a.consultarInicioSesionPAM(tx.estado,tx.consulta).pendiente,true);
+assert.throws(()=>a.consultarInicioSesionPAM(tx.estado,'incorrecto'),/inválida/);
+assert.match(a.pamAuthCallbackOAuth_({parameter:{state:tx.estado,code:'codigo-prueba'}}),/Acceso confirmado/);
+const credentials=a.consultarInicioSesionPAM(tx.estado,tx.consulta);assert.equal(credentials.usuario.rol,'data');assert.equal(credentials.usuario.nombre,'Paul');
+assert.equal(googleCalls[0][1].payload.code_challenge,undefined);assert(googleCalls[0][1].payload.code_verifier);
+assert.throws(()=>a.consultarInicioSesionPAM(tx.estado,tx.consulta),/venció/);
+const beforeReplay=googleCalls.length;assert.match(a.pamAuthCallbackOAuth_({parameter:{state:tx.estado,code:'codigo-prueba'}}),/vencida o utilizada/);assert.equal(googleCalls.length,beforeReplay);
+const wrong=a.prepararInicioSesionPAM('analistadecostosrodaindustriam@gmail.com');claims.email='komo.rodaindustria05@gmail.com';
+assert.match(a.pamAuthCallbackOAuth_({parameter:{state:wrong.estado,code:'otro'}}),/no coincide/);assert.throws(()=>a.consultarInicioSesionPAM(wrong.estado,wrong.consulta),/no coincide/);
+claims.email='analistadecostosrodaindustriam@gmail.com';claims.email_verified=false;
+const unverified=a.prepararInicioSesionPAM(claims.email);assert.match(a.pamAuthCallbackOAuth_({parameter:{state:unverified.estado,code:'otro'}}),/verificado/);
+assert.throws(()=>a.prepararInicioSesionPAM('intruso@example.invalid'),/autorizado/);
+auth.props.set(a.PAM_AUTH_SESION_PREFIJO_+a.pamAuthHash_(credentials.token),JSON.stringify({email:claims.email,nombre:'Paul',vence:Date.now()-1}));assert.throws(()=>a.obtenerSesionPAM(credentials.token),/venció/);
+console.log('OAuth: PKCE, identidad verificada, cuenta esperada, token de sesión, vencimiento, cierre y callback de un solo uso: OK.');
+console.log('Equipo: identidad, sesión revocada, rol derivado en servidor, embudos aislados, costos protegidos y pase exclusivo de Data/Administración: OK.');
 console.log('Servidor real: leads/contactos, metadatos no manipulables, piezas manuales, separación demo, fichas, permisos, catálogo, cambio real simulado, reconciliación e idempotencia: OK.');

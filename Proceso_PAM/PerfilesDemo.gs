@@ -1,5 +1,5 @@
 // DEMO: el selector permite ensayar roles; no identifica ni autentica al usuario.
-// Mantener el despliegue "Solo yo" hasta incorporar identidad real.
+// En modo real se utiliza SeguridadPAM; este selector no concede permisos reales.
 var PAM_EMBUDOS_DEMO_ = [
   { id: 'demo-elieska', nombre: 'ELIESKA' },
   { id: 'demo-jason', nombre: 'JASON' },
@@ -13,9 +13,11 @@ function pamModoReal_() {
 }
 
 function pamPerfilDemo_(rol) {
+  if (typeof pamEquipoActivo_==='function' && pamEquipoActivo_() && !pamModoReal_())throw new Error('SESION_REQUERIDA: El acceso del equipo requiere el modo real.');
   if (pamModoReal_()) {
+    if(typeof pamPerfilAcceso_==='function')return pamPerfilAcceso_(rol);
     pamKommoExigirPropietario_();
-    return {rol:'administrador',nombre:'Propietario · Piloto real',interno:true,procura:true,data:true,demo:false,real:true};
+    return {rol:'administrador',nombre:'Propietario',interno:true,procura:true,data:true,demo:false,real:true};
   }
   rol = rol || 'administrador';
   var perfiles = {
@@ -59,11 +61,12 @@ function pamComercial_(p) {
     cliente: p.cliente, ultimos_4: p.ultimos_4, prioridad: p.prioridad, item: p.item, cant: p.cant,
     etapa: p.etapa, codigo_maestro: p.codigo_maestro, version: p.version, embudo_origen: p.embudo_origen,
     pipeline_id: p.pipeline_id, grupo: p.grupo, estado_cliente: p.estado_cliente,
-    confirmado: p.confirmado, fecha_confirmacion: p.fecha_confirmacion, drd_etapa: p.drd_etapa
+    confirmado: p.confirmado, fecha_confirmacion: p.fecha_confirmacion, drd_etapa: p.drd_etapa, sin_articulos: p.sin_articulos, origen:p.origen, fuera_circuito:p.fuera_circuito, estado_kommo_id:p.estado_kommo_id
   };
 }
 
-function pamEsMiEmbudoDemo_(o, datos) {
+function pamEsMiEmbudoDemo_(o, datos, perfil) {
+  if(pamModoReal_()){pamAutorizarObjeto_(o,perfil);return;}
   var embudo = pamEmbudoDemo_(datos.embudo_demo);
   if (String(o.EMBUDO_ORIGEN || o.ASESORA).toUpperCase() !== embudo.nombre) {
     throw new Error('En la vista de Ventas solo puedes modificar o confirmar las solicitudes de tu embudo de prueba.');
@@ -71,7 +74,7 @@ function pamEsMiEmbudoDemo_(o, datos) {
 }
 
 function moverLeadDisponibleDemoPAM(datos, rol) {
-  if (pamModoReal_()) return moverLeadDisponibleKommoPAM(datos);
+  if (pamModoReal_()) return moverLeadDisponibleKommoPAM(datos, rol);
   pamExigirDemo_(rol, 'data');
   return pamConBloqueo_(function() {
     datos = datos || {};

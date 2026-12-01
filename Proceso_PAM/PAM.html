@@ -135,12 +135,23 @@ body.rim-pam {
 }
 @media(pointer:coarse){.rim-pam button{min-height:44px}.rim-pam .close{min-width:44px}.rim-pam .form-check{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.rim-pam *,.rim-pam *:before,.rim-pam *:after{animation:none!important;transition:none!important}}
+.rim-pam .btn.pam-register{background:#edf3f8;border-color:#cedde9;color:#365b7c;box-shadow:none}
+.rim-pam .btn.pam-register:hover{background:#dfebf4;border-color:#afc6d9}
+#btn-integracion:before{content:'';width:7px;height:7px;border-radius:50%;background:#9aa5af;flex:none}
+#btn-integracion[data-conectado="true"]:before{background:#43d694;box-shadow:0 0 8px #43d69460}
+#btn-integracion[data-conectado="true"]{border-color:#43d69465;color:#bdf3d7}
+.pam-user{color:#e8eef4;font-size:12px}.pam-login{position:fixed;inset:0;z-index:1000;background:linear-gradient(135deg,#edf2f5,#e1e8ed);display:grid;place-items:center;padding:20px}.pam-login[hidden]{display:none}
+.pam-login form{max-width:440px;width:100%;background:#fff;border:1px solid #d9e3e9;border-radius:20px;box-shadow:0 20px 60px #253d5b18;padding:30px;display:grid;gap:15px}.pam-login h1{font-size:25px;margin:0}.pam-login p{margin:0;color:#627281;font-size:13px}.pam-login input{width:100%}
+#proc-clientes{margin-top:24px}#proc-clientes-lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px;max-height:480px;overflow:auto;padding:4px}
 </style>
 </head>
 <body class="rim-pam">
+<section id="pam-login" class="pam-login" aria-label="Acceso a Proceso PAM"><form onsubmit="event.preventDefault();pamIniciarSesion()">
+<span class="rim-pam-eyebrow">Portal RIM · Proceso PAM</span><h1>Acceso del equipo</h1><p>Ingresa con tu cuenta Google autorizada.</p><label for="pam-email">Correo de trabajo</label><input id="pam-email" type="email" autocomplete="email" required disabled><button class="btn green" id="pam-login-btn" type="submit" disabled>Continuar con Google</button><p id="pam-login-msg" role="status">Verificando sesión…</p><button type="button" class="btn" id="pam-login-cancelar" onclick="pamCancelarAcceso()" hidden>Cancelar acceso</button>
+</form></section>
 <header class="topbar"><div class="top-inner">
   <div class="brand"><span class="brand-icon" aria-label="RIM">RIM</span><div><strong>Proceso PAM</strong><p>Rodaindustria Maracay</p></div></div>
-  <div class="actions"><button class="btn ghost" id="btn-integracion" onclick="abrirIntegracion()">Integración Kommo</button><button class="btn primary" onclick="abrirSolicitud()">+ Nueva solicitud</button></div>
+  <div class="actions"><span id="pam-user" class="pam-user" hidden></span><button id="pam-salir" class="btn ghost" onclick="pamCerrarSesion()" hidden>Cerrar sesión</button><button class="btn ghost" id="btn-integracion" onclick="abrirIntegracion()" data-conectado="false" aria-live="polite">Kommo · Sin comprobar</button><button class="btn primary" onclick="abrirSolicitud()">+ Nueva solicitud</button></div>
 </div></header>
 <div class="rim-pam-navigation"><nav class="view-tabs" aria-label="Paneles PAM"><button class="btn" id="tab-drd" aria-selected="true" onclick="cambiarVistaPAM('drd')">D.R.D.</button><button class="btn" id="tab-procura" aria-selected="false" onclick="cambiarVistaPAM('procura')">Procura y Data</button></nav></div>
 <main class="shell">
@@ -167,7 +178,7 @@ body.rim-pam {
     <section class="stage"><div class="stage-head"><div><h2><span class="dot"></span>Por ubicar · Procura</h2><p>Proveedor, cotización y plazo</p></div><span class="stage-count" id="badge-POR_UBICAR">0</span></div><div class="stage-list" id="lista-POR_UBICAR"></div></section>
     <section class="stage data"><div class="stage-head"><div><h2><span class="dot"></span>En cálculo · Data</h2><p>Revisión y preparación del producto</p></div><span class="stage-count" id="badge-EN_DATA">0</span></div><div class="stage-list" id="lista-EN_DATA"></div></section>
     <section class="stage ready"><div class="stage-head"><div><h2><span class="dot"></span>Publicado en prueba</h2><p>Revisable en PAM_Catalogo_Prueba</p></div><span class="stage-count" id="badge-DISPONIBLE">0</span></div><div class="stage-list" id="lista-DISPONIBLE"></div></section>
-  </section></section>
+  </section><section id="proc-clientes" hidden><div class="view-title"><h2>Clientes en procesamiento</h2><p>Seguimiento de Procura · <span id="proc-clientes-total">0</span> clientes</p></div><div id="proc-clientes-lista"></div></section></section>
 </main>
 <dialog id="modal-solicitud" aria-labelledby="titulo-solicitud">
 <form id="form-solicitud" onsubmit="event.preventDefault(); guardarSolicitud()">
@@ -233,6 +244,7 @@ body.rim-pam {
 <dialog id="modal-estado" aria-labelledby="titulo-estado"><form id="form-estado" onsubmit="event.preventDefault(); confirmarPaseDemo()"><div class="dialog-head"><div><h2 id="titulo-estado">Pasar a Ya disponible · demo</h2><p>Acción de Data</p></div><button type="button" class="close" aria-label="Cerrar" onclick="cerrarModal('modal-estado')">✕</button></div><div class="dialog-body"><input type="hidden" name="id"><div id="error-estado" class="form-error" role="alert" hidden></div><p id="estado-resumen"></p><ul id="pam-resumen-articulos" class="help" hidden></ul><label id="pam-confirmacion-real" class="form-check" hidden><input type="checkbox" name="confirmar_disponibilidad"> Confirmo que registré todos los artículos solicitados, están resueltos y sus códigos ya existen en el catálogo de Ventas.</label><p class="help">Se comprobarán todos los productos asociados a este lead y sus publicaciones de prueba. El cambio de estado se simula dentro de PAM; no se envía a Kommo.</p></div><div class="dialog-footer"><button type="button" class="btn" onclick="cerrarModal('modal-estado')">Cancelar</button><button type="submit" class="btn green">Simular Ya disponible</button></div></form></dialog>
 <div id="toast" class="toast" role="status" hidden></div>
 <script>
+let pamToken='',pamUsuario=null,pamEquipo=false,pamAccesoListo=false,pamLoginTimer,pamLoginRevision=0,pamVentanaAcceso=null;
 let pamReal = false, pamClientePendiente = false, pamRevisionCliente = 0, pamUltimaCarga = 0;
 let pamRolDemo = 'administrador', pamVista = 'drd', pamRevisionPerfil = 0, pamEmbudos = [], pamPermisos = {interno:true,procura:true,data:true};
 let solicitudesPAM = [], proveedoresPAM = [], soloVIP = false, pamCargando = false, pamGuardando = false;
@@ -245,12 +257,12 @@ function pamAplicarModoReal() {
   document.getElementById('pam-confirmacion-real').hidden=!pamReal;
   document.getElementById('pam-resumen-articulos').hidden=!pamReal;
   if(!pamReal)return;
-  pamRolDemo='administrador';PAM_ESTADO.DISPONIBLE='Ficha preparada';PAM_ACCIONES.PUBLICAR_PRUEBA='Ficha preparada en PAM';
-  const tituloKommo=document.getElementById('titulo-kommo');tituloKommo.textContent='Kommo conectado';tituloKommo.nextElementSibling.textContent='Cuenta rodaindustriam · Piloto privado';
-  const ayudasKommo=document.querySelectorAll('#modal-kommo .dialog-body > .help');ayudasKommo[0].textContent='El tablero consulta leads reales de los cuatro embudos configurados. Las piezas y cantidades se registran manualmente en D.R.D.';ayudasKommo[ayudasKommo.length-1].textContent='El pase a Ya disponible cambia la etapa real del lead tras comprobar sus artículos y el catálogo de Ventas. Esta fase no utiliza webhooks ni abre acceso a otros usuarios.';
+  document.querySelector('.notice').hidden=true;
+  if(pamUsuario)pamRolDemo=pamUsuario.rol;
+  PAM_ESTADO.DISPONIBLE='Ficha preparada';PAM_ACCIONES.PUBLICAR_PRUEBA='Ficha preparada en PAM';
+  const tituloKommo=document.getElementById('titulo-kommo');tituloKommo.textContent='Integración Kommo';tituloKommo.nextElementSibling.textContent='Cuenta rodaindustriam';
+  const ayudasKommo=document.querySelectorAll('#modal-kommo .dialog-body > .help');ayudasKommo[0].textContent='El tablero consulta leads reales de los cuatro embudos configurados. Las piezas y cantidades se registran manualmente en D.R.D.';ayudasKommo[ayudasKommo.length-1].textContent='El pase a Ya disponible cambia la etapa real del lead tras comprobar sus artículos y el catálogo de Ventas. El acceso se limita a los permisos de cada perfil.';
   document.querySelectorAll('#modal-kommo .mapping tr').forEach(f=>{if(f.cells[0].textContent==='Productos y cantidades')f.cells[1].textContent='Registro manual en D.R.D.';});
-  const notice=document.querySelector('.notice');notice.querySelector('b').textContent='Kommo conectado · Piloto privado con datos reales';
-  notice.querySelector('p').textContent='Clientes y etapas consultados de Kommo. Registra manualmente las piezas y cantidades. Actualización automática cada 15 segundos con la página visible; las fichas PAM no publican por sí solas en Ventas.';
   document.getElementById('titulo-estado').textContent='Mover lead a Ya disponible';
   document.querySelector('#form-estado .help').textContent='Este botón cambia la etapa real en Kommo. Se comprobarán todos los artículos del lead y que sus códigos existan en el catálogo de Ventas.';
   document.querySelector('#form-estado button[type=submit]').textContent='Confirmar pase en Kommo';
@@ -298,10 +310,10 @@ function pamRpc(nombre, args) {
       reject(new Error('Abre esta interfaz desde su implementación en Apps Script para guardar y consultar los datos.'));
       return;
     }
-    const revision=pamRevisionPerfil, rol=pamRolDemo;
+    const revision=pamRevisionPerfil, rol=pamToken || pamRolDemo;
     const runner = google.script.run.withSuccessHandler(res=>{
       if(revision!==pamRevisionPerfil){reject(new Error('PERFIL_CAMBIO'));return;}resolve(res);
-    }).withFailureHandler(error => reject(new Error(error.message || String(error))));
+    }).withFailureHandler(error => {const mensaje=error.message || String(error);if(revision===pamRevisionPerfil && /SESION_REQUERIDA/.test(mensaje))pamPedirAcceso();reject(new Error(mensaje));});
     const parametros=(args || []).concat([rol]);
     if(nombre==='obtenerDatosTableroPAM')parametros.push(document.getElementById('mi-embudo-demo').value);
     runner[nombre].apply(runner,parametros);
@@ -313,7 +325,7 @@ function pamEsc(valor) {
 function pamOperacion() { return crypto.randomUUID().replace(/-/g,'') + crypto.randomUUID().replace(/-/g,''); }
 function pamDinero(valor) { return '$' + Number(valor || 0).toLocaleString('es-VE',{minimumFractionDigits:2,maximumFractionDigits:2}); }
 function pamClavePendiente() {
-  return 'proceso_pam:v3:envio:'+(pamReal?'real:':'')+pamRolDemo+(pamRolDemo==='ventas'?':'+document.getElementById('mi-embudo-demo').value:'');
+  return 'proceso_pam:v3:envio:'+(pamReal?'real:'+(pamUsuario?pamUsuario.email+':':''):'')+pamRolDemo+(pamRolDemo==='ventas'?':'+document.getElementById('mi-embudo-demo').value:'');
 }
 function pamGuardarPendiente(valor) {
   pamPendienteLocal = valor;
@@ -334,7 +346,7 @@ function pamMostrarPendientes() {
   document.getElementById('pendientes').hidden=!mapa.size;
 }
 async function cargarDatosPAM() {
-  if (pamCargando || pamGuardando) return;
+  if (!pamAccesoListo || pamCargando || pamGuardando) return;
   pamCargando=true;const revision=pamRevisionPerfil;
   const estado=document.getElementById('estado-carga'), boton=document.getElementById('btn-actualizar');
   boton.disabled=true;estado.textContent='Actualizando solicitudes…';estado.parentElement.classList.remove('error');
@@ -343,7 +355,8 @@ async function cargarDatosPAM() {
     if (!res || !res.exito) throw new Error(res && res.error || 'No se pudo leer el tablero.');
     const modoAnterior=pamReal;
     pamReal = res.modo === 'KOMMO_REAL';
-    pamAplicarModoReal();
+    pamUsuario=res.perfil.real?res.perfil:null;
+    pamAplicarModoReal();pamActualizarUsuario();
     if(modoAnterior!==pamReal){pamPendienteLocal=null;try{pamPendienteLocal=JSON.parse(localStorage.getItem(pamClavePendiente()) || 'null');}catch(error){}}
     solicitudesPAM=res.lista; proveedoresPAM=res.proveedores || []; pamPendientesServidor=res.pendientes || [];
     pamPermisos=res.perfil;pamEmbudos=res.embudos || [];
@@ -351,7 +364,7 @@ async function cargarDatosPAM() {
     embudo.replaceChildren();pamEmbudos.forEach(e=>embudo.add(new Option(e.nombre,e.id)));
     if(pamEmbudos.some(e=>e.id===seleccionado))embudo.value=seleccionado;
     pamControlVistas();
-    pamUltimaCarga=Date.now();
+    pamUltimaCarga=Date.now();pamEstadoKommo(res.kommo_conectado);
     const selector=document.getElementById('filtro-asesora'), actual=selector.value;
     selector.replaceChildren(new Option('Todas las asesoras',''));
     (res.asesoras || []).forEach(a=>selector.add(new Option(a,a)));
@@ -360,6 +373,7 @@ async function cargarDatosPAM() {
     estado.textContent='Actualizado '+new Date().toLocaleTimeString('es-VE',{timeZone:'America/Caracas',hour:'2-digit',minute:'2-digit'})+' · '+(pamReal?(new Set(solicitudesPAM.filter(p=>!p.fuera_circuito).map(p=>p.lead_id)).size)+' leads · '+solicitudesPAM.filter(p=>!p.sin_articulos).length+' artículos registrados':solicitudesPAM.length+' solicitudes');
   } catch(error) {
     if(revision!==pamRevisionPerfil)return;
+    pamEstadoKommo(false);
     estado.textContent=error.message+' Pulsa Actualizar para reintentar.';
     estado.parentElement.classList.add('error');
     if(!solicitudesPAM.length)document.getElementById('drd-columnas').innerHTML='<div class="empty">No se pudo consultar el D.R.D.</div>';
@@ -384,10 +398,11 @@ function renderizarTablero() {
   });
 }
 function pamControlVistas() {
-  document.getElementById('selector-embudo-demo').hidden=pamRolDemo!=='ventas';
+  document.getElementById('selector-embudo-demo').hidden=pamReal || pamRolDemo!=='ventas';
   document.getElementById('filtro-asesora').parentElement.hidden=pamRolDemo==='ventas';
   document.getElementById('tab-procura').hidden=!pamPermisos.interno;
-  document.getElementById('btn-integracion').hidden=!pamPermisos.interno;
+  document.querySelector('.actions .btn.primary').hidden=pamReal && pamRolDemo==='supervision';
+  document.getElementById('btn-integracion').hidden=false;
   if(!pamPermisos.interno)pamVista='drd';
   cambiarVistaPAM(pamVista);
 }
@@ -429,25 +444,28 @@ function renderizarDRD(lista) {
     if(!clientes.has(clave))clientes.set(clave,[]);
     clientes.get(clave).push(p);
   });
-  const segmentos={PAM:[],PROCESANDO:[],YA_DISPONIBLE:[]};
+  const segmentos={PAM:[],PAM_VIP:[],YA_DISPONIBLE:[]},procesando=[];
   clientes.forEach(items=>{
     const segmento=items.every(p=>p.drd_etapa==='YA_DISPONIBLE')?'YA_DISPONIBLE':
-      items.some(p=>p.drd_etapa==='PROCESANDO' || p.drd_etapa==='YA_DISPONIBLE')?'PROCESANDO':'PAM';
-    segmentos[segmento].push(items);
+      items.some(p=>p.drd_etapa==='PROCESANDO' || p.drd_etapa==='YA_DISPONIBLE')?'PROCESANDO':items.some(p=>p.prioridad==='VIP')?'PAM_VIP':'PAM';
+    if(segmento==='PROCESANDO')procesando.push(items);else segmentos[segmento].push(items);
   });
-  const etiquetas={PAM:'PAM',PROCESANDO:'Procesando',YA_DISPONIBLE:'Ya disponible'};
+  const etiquetas={PAM:'PAM',PAM_VIP:'PAM VIP',YA_DISPONIBLE:'Ya disponible'};
+  document.getElementById('proc-clientes').hidden=!pamPermisos.procura;
+  document.getElementById('proc-clientes-total').textContent=pamPermisos.procura?procesando.length:0;
+  document.getElementById('proc-clientes-lista').innerHTML=pamPermisos.procura?(procesando.length?procesando.map(items=>pamTarjetaClienteDRD(items,'PROCESANDO')).join(''):'<div class="empty">Sin clientes en procesamiento.</div>'):'';
   document.getElementById('drd-columnas').innerHTML=Object.keys(segmentos).map(segmento=>{
     const grupos=segmentos[segmento];
-    return '<section class="stage '+(segmento==='PROCESANDO'?'data':segmento==='YA_DISPONIBLE'?'ready':'')+'"><div class="stage-head"><h2><span class="dot"></span>'+etiquetas[segmento]+'</h2><span class="stage-count" id="drd-total-'+segmento+'">'+grupos.length+'</span></div><div class="stage-list">'+
+    return '<section class="stage '+(segmento==='PAM_VIP'?'data':segmento==='YA_DISPONIBLE'?'ready':'')+'"><div class="stage-head"><h2><span class="dot"></span>'+etiquetas[segmento]+'</h2><span class="stage-count" id="drd-total-'+segmento+'">'+grupos.length+'</span></div><div class="stage-list">'+
       (grupos.length?grupos.map(items=>pamTarjetaClienteDRD(items,segmento)).join(''):'<div class="empty">Sin clientes en esta etapa.</div>')+'</div></section>';
   }).join('');
 }
 function pamTarjetaClienteDRD(items, segmento) {
   const principal=items[0], todosConfirmados=items.every(p=>p.confirmado);
-  if(principal.sin_articulos) return '<article class="card"><div class="card-top"><span class="card-id">Lead '+pamEsc(principal.lead_id)+'</span><span class="tag">'+pamEsc(principal.asesora)+'</span></div><h3>'+pamEsc(principal.cliente)+'</h3><p class="help">'+pamEsc(principal.estado_cliente)+'</p>'+(principal.drd_etapa!=='YA_DISPONIBLE'?'<p class="help">Pendiente de registrar la pieza y cantidad.</p><div class="card-bottom"><button class="btn primary" data-accion="alojar" data-id="'+pamEsc(principal.lead_id)+'">Registrar pieza</button></div>':'')+'</article>';
+  if(principal.sin_articulos) return '<article class="card"><div class="card-top"><span class="card-id">Lead '+pamEsc(principal.lead_id)+'</span><span class="tag">'+pamEsc(principal.asesora)+'</span></div><h3>'+pamEsc(principal.cliente)+'</h3><p class="help">'+pamEsc(principal.estado_cliente)+'</p>'+(principal.drd_etapa!=='YA_DISPONIBLE'?'<p class="help">Pendiente de registrar la pieza y cantidad.</p><div class="card-bottom"><button class="btn pam-register" data-accion="alojar" data-id="'+pamEsc(principal.lead_id)+'">Registrar pieza</button></div>':'')+'</article>';
   const agregar=pamReal && segmento!=='YA_DISPONIBLE'?'<div class="card-bottom"><button class="btn" data-accion="alojar" data-id="'+pamEsc(principal.lead_id)+'">Agregar pieza</button></div>':'';
   const productos=items.map(p=>{
-    const propio=pamRolDemo!=='ventas' || pamEsMiSolicitud(p);
+    const propio=pamRolDemo!=='supervision' && (pamRolDemo!=='ventas' || pamEsMiSolicitud(p));
     const confirmar=!p.confirmado && propio?'<button class="btn" data-accion="confirmar" data-id="'+pamEsc(p.id)+'">Confirmar alojamiento</button>':'';
     const editar=p.etapa==='POR_UBICAR' && propio?'<button class="btn" data-accion="editar" data-id="'+pamEsc(p.id)+'">Editar</button>':'';
     const estado=p.drd_etapa==='YA_DISPONIBLE'?'Ya disponible':p.drd_etapa==='PROCESANDO'?'En gestión':'Pendiente de Procura';
@@ -459,7 +477,7 @@ function pamTarjetaClienteDRD(items, segmento) {
     (pamRolDemo==='ventas'?'':'<span class="tag">'+pamEsc(principal.asesora)+'</span>')+
     '<p class="help">'+items.length+(items.length===1?' producto solicitado':' productos solicitados')+'</p></div>'+productos+agregar+
     '<div class="drd-state">'+(todosConfirmados?'<span class="confirmed">Alojamientos confirmados</span>':'')+
-    (segmento==='YA_DISPONIBLE'?'<span class="confirmed">Pase confirmado · demo</span>':'')+'</div></article>';
+    (segmento==='YA_DISPONIBLE'?'<span class="confirmed">Pase confirmado</span>':'')+'</div></article>';
 }
 async function tomarPAM(id) {
   if(!pamPermisos.procura)return;
@@ -517,6 +535,7 @@ function pamForm(nombre, registro) {
   return form;
 }
 function abrirSolicitud(id) {
+  if(pamReal && pamRolDemo==='supervision'){mostrarToast('Tu perfil tiene acceso de consulta.');return;}
   pamRevisionCliente++;
   const p=id ? solicitudesPAM.find(x=>x.id===id) : null;
   pamClientePendiente=false;document.getElementById('pam-buscar-cliente').value='';document.getElementById('pam-cliente-estado').textContent='';
@@ -600,7 +619,7 @@ function abrirFicha(id) {
   ).join('')+'</tbody></table>';
   document.getElementById('modal-ficha').showModal();
 }
-function abrirIntegracion() { if(!pamPermisos.interno)return;document.getElementById('modal-kommo').showModal(); }
+function abrirIntegracion() { if(!pamPermisos.interno){mostrarToast(document.getElementById('btn-integracion').title);return;}document.getElementById('modal-kommo').showModal(); }
 function cerrarModal(id) { if(!pamGuardando) document.getElementById(id).close(); }
 function pamDatosForm(nombre) {
   const form=document.getElementById('form-'+nombre);
@@ -692,11 +711,84 @@ document.querySelector('.shell').addEventListener('click',event=>{
   if(acciones[boton.dataset.accion])acciones[boton.dataset.accion](boton.dataset.id);
 });
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('cancel',event=>{if(pamGuardando)event.preventDefault();}));
-try { pamPendienteLocal=JSON.parse(localStorage.getItem(pamClavePendiente()) || 'null'); } catch(e) { pamPendienteLocal=null; }
-if(pamPendienteLocal && (!pamPendienteLocal.datos || !pamPendienteLocal.datos.operacion))pamPendienteLocal=null;
-pamMostrarPendientes();
-cargarDatosPAM();
-setInterval(()=>{if(!document.hidden && !document.querySelector('dialog[open]') && !pamGuardando && Date.now()-pamUltimaCarga>=(pamReal?15000:60000))cargarDatosPAM();},15000);
+function pamPublicRpc(nombre,args=[]) {
+ return new Promise((resolve,reject)=>{google.script.run.withSuccessHandler(resolve).withFailureHandler(e=>reject(new Error(e.message||String(e))))[nombre](...args);});
+}
+function pamEstadoKommo(conectado) {
+ const b=document.getElementById('btn-integracion');b.dataset.conectado=String(!!conectado);
+ b.textContent=conectado?'Kommo conectado':'Kommo · Sin actualizar';
+ b.title=conectado?'Última consulta completada correctamente.':'No se ha podido actualizar la consulta. Vuelve a intentar.';
+}
+function pamActualizarUsuario() {
+ const u=document.getElementById('pam-user');u.hidden=!pamUsuario;u.textContent=pamUsuario?pamUsuario.nombre+' · '+({administrador:'Administración',supervision:'Supervisión',procura:'Procura',data:'Data',ventas:'Ventas'}[pamUsuario.rol]||''):'';
+ document.getElementById('pam-salir').hidden=!pamToken;
+}
+function pamPedirAcceso() {
+ pamCancelarAcceso();document.getElementById('pam-login-msg').textContent='';
+ pamAccesoListo=false;pamRevisionPerfil++;pamRevisionCliente++;pamActividadRevision++;
+ pamToken='';pamUsuario=null;try{localStorage.removeItem('PAM_TOKEN_V1');}catch(e){}
+ solicitudesPAM=[];proveedoresPAM=[];pamPendientesServidor=[];pamPendienteLocal=null;
+ pamPermisos={interno:false,procura:false,data:false};pamRolDemo='ventas';
+ document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+ document.querySelectorAll('dialog form').forEach(f=>f.reset());
+ ['drd-columnas','proc-clientes-lista','ficha-contenido','actividad-lista','data-ref-procura','data-plazos','proc-plazos','data-codigo-proveedor','proc-codigo-proveedor','new-embudo-demo','mi-embudo-demo','pam-cliente-kommo','data-proveedor','proc-proveedor'].forEach(id=>document.getElementById(id).replaceChildren());
+ document.querySelectorAll('.stage-list').forEach(e=>e.replaceChildren());
+ document.getElementById('buscador-pam').value='';document.getElementById('filtro-asesora').replaceChildren(new Option('Todas las asesoras',''));soloVIP=false;
+ document.getElementById('btn-filtro-vip').setAttribute('aria-pressed','false');
+ pamVista='drd';pamControlVistas();pamMostrarPendientes();pamActualizarUsuario();pamEstadoKommo(false);
+ document.querySelector('.demo-bar').hidden=true;document.querySelector('.notice').hidden=true;
+ document.getElementById('pam-login').hidden=false;
+}
+function pamCancelarAcceso() {
+ pamLoginRevision++;clearTimeout(pamLoginTimer);if(pamVentanaAcceso && !pamVentanaAcceso.closed)pamVentanaAcceso.close();pamVentanaAcceso=null;
+ document.getElementById('pam-login-btn').disabled=false;document.getElementById('pam-email').disabled=false;document.getElementById('pam-login-cancelar').hidden=true;
+}
+async function pamIniciarSesion() {
+ const email=document.getElementById('pam-email').value.trim();if(!email)return;
+ pamCancelarAcceso();const revision=pamLoginRevision;
+ pamVentanaAcceso=window.open('about:blank','pam_google','width=520,height=700');
+ const mensaje=document.getElementById('pam-login-msg');
+ if(!pamVentanaAcceso){mensaje.textContent='Permite las ventanas emergentes para continuar con Google.';return;}
+ pamVentanaAcceso.document.body.textContent='Abriendo acceso de Google…';
+ document.getElementById('pam-login-btn').disabled=true;document.getElementById('pam-email').disabled=true;document.getElementById('pam-login-cancelar').hidden=false;
+ mensaje.textContent='Confirma tu cuenta en la ventana de Google.';
+ try{
+   const tx=await pamPublicRpc('prepararInicioSesionPAM',[email]);if(revision!==pamLoginRevision)return;
+   pamVentanaAcceso.location.href=tx.url;const fin=Date.now()+600000;
+   const consultar=async()=>{
+     if(revision!==pamLoginRevision)return;
+     try{
+       if(Date.now()>fin)throw new Error('El acceso venció. Vuelve a intentarlo.');
+       const res=await pamPublicRpc('consultarInicioSesionPAM',[tx.estado,tx.consulta]);if(revision!==pamLoginRevision)return;
+       if(res.pendiente){pamLoginTimer=setTimeout(consultar,2000);return;}
+       pamToken=res.token;pamUsuario=res.usuario;try{localStorage.setItem('PAM_TOKEN_V1',pamToken);}catch(e){}
+       pamCancelarAcceso();document.getElementById('pam-login').hidden=true;pamAccesoListo=true;pamRolDemo=pamUsuario.rol;pamReal=true;
+       try{pamPendienteLocal=JSON.parse(localStorage.getItem(pamClavePendiente())||'null');}catch(e){}
+       pamActualizarUsuario();cargarDatosPAM();
+     }catch(error){if(revision!==pamLoginRevision)return;mensaje.textContent=error.message;pamCancelarAcceso();}
+   };consultar();
+ }catch(error){if(revision!==pamLoginRevision)return;mensaje.textContent=error.message;pamCancelarAcceso();}
+}
+async function pamCerrarSesion() {
+ if(pamGuardando){mostrarToast('Espera a que termine el envío.');return;}
+ const token=pamToken;pamCancelarAcceso();pamPedirAcceso();if(token)try{await pamPublicRpc('cerrarSesionPAM',[token]);}catch(e){}
+}
+async function pamInicializarAcceso() {
+ try{
+   const estado=await pamPublicRpc('obtenerEstadoAccesoPAM');pamEquipo=estado.equipo;pamReal=estado.real;
+   try{pamToken=localStorage.getItem('PAM_TOKEN_V1')||'';}catch(e){}
+   if(pamToken){try{pamUsuario=await pamPublicRpc('obtenerSesionPAM',[pamToken]);}catch(e){pamToken='';}}
+   if(!pamUsuario && estado.usuario)pamUsuario=estado.usuario;
+   if(pamReal && !pamUsuario){pamPedirAcceso();return;}
+   if(pamUsuario)pamRolDemo=pamUsuario.rol;
+   document.getElementById('pam-login').hidden=true;pamCancelarAcceso();pamAccesoListo=true;pamActualizarUsuario();
+   try{pamPendienteLocal=JSON.parse(localStorage.getItem(pamClavePendiente())||'null');}catch(e){}
+   pamMostrarPendientes();cargarDatosPAM();
+ }catch(error){pamPedirAcceso();document.getElementById('pam-login-msg').textContent=error.message;}
+}
+pamInicializarAcceso();
+window.addEventListener('offline',()=>pamEstadoKommo(false));
+setInterval(()=>{if(pamAccesoListo && !document.hidden && !document.querySelector('dialog[open]') && !pamGuardando && Date.now()-pamUltimaCarga>=(pamReal?15000:60000))cargarDatosPAM();},15000);
 </script>
 </body>
 </html>

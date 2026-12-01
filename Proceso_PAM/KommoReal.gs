@@ -1,15 +1,15 @@
-// Piloto privado con datos reales. Activación: PAM_KOMMO_REAL=SI; despliegue Solo yo.
+// Conexión real de Proceso PAM. Identidad y permisos en SeguridadPAM.gs.
 // No publica ni modifica Productos: la ficha PAM sigue separada del catálogo de Ventas.
-function pamKommoExigirReal_() {
+function pamKommoExigirReal_(perfil) {
   if (!pamModoReal_()) throw new Error('KOMMO_MODO: El piloto real no está activado.');
-  pamKommoExigirPropietario_();
+  if(!perfil || !perfil.real)pamKommoExigirPropietario_();
   var config = pamKommoConfiguracion_(), mapa = pamKommoMapa_();
   if (config.base !== mapa.url) throw new Error('KOMMO_CUENTA: El dominio no coincide con el mapa validado.');
   return config;
 }
 
-function pamKommoCuentaReal_() {
-  var config = pamKommoExigirReal_();
+function pamKommoCuentaReal_(perfil) {
+  var config = pamKommoExigirReal_(perfil);
   var cuenta = pamKommoLeer_(config, 'cuenta');
   if (pamKommoId_(cuenta.id) !== pamKommoMapa_().cuenta_id || cuenta.subdomain !== config.subdominio) {
     throw new Error('KOMMO_CUENTA: La cuenta no coincide con el mapa de Rodaindustria.');
@@ -67,10 +67,10 @@ function pamKommoLeadPublico_(lead) {
     kommo_estado:contexto.etapa==='disponible'?'KOMMO_DISPONIBLE':'KOMMO_'+contexto.etapa.toUpperCase()};
 }
 
-function pamKommoListadoLeads_() {
-  var config=pamKommoCuentaReal_(), resultado=[], vistos={};
-  pamKommoMapa_().embudos.forEach(function(embudo){
-    ['pam','pam_vip','procesando','disponible'].forEach(function(clave){
+function pamKommoListadoLeads_(perfil) {
+  var config=pamKommoCuentaReal_(perfil), resultado=[], vistos={};
+  pamKommoMapa_().embudos.filter(function(e){return !perfil || perfil.interno || e.pipeline_id===perfil.embudo_id;}).forEach(function(embudo){
+    ['pam','pam_vip','procesando','disponible'].filter(function(k){return !perfil || perfil.interno || k!=='procesando';}).forEach(function(clave){
       for(var pagina=1;pagina<=10;pagina++){
         var query={'limit':250,'page':pagina,'filter[statuses][0][pipeline_id]':embudo.pipeline_id,'filter[statuses][0][status_id]':embudo.etapas[clave]};
         var res=pamKommoAPIReal_(config,'lista',null,query), lista=res._embedded && res._embedded.leads;
@@ -88,9 +88,13 @@ function pamKommoListadoLeads_() {
   return resultado;
 }
 
-function obtenerClienteKommoPAM(leadId) {
-  var config=pamKommoCuentaReal_();
+function obtenerClienteKommoPAM(leadId, token) {
+ return pamKommoObtenerCliente_(leadId,pamPerfilDemo_(token));
+}
+function pamKommoObtenerCliente_(leadId,perfil) {
+  var config=pamKommoCuentaReal_(perfil);
   var lead=pamKommoAPIReal_(config,'lead',leadId,{with:'contacts'}), publico=pamKommoLeadPublico_(lead);
+  if(!perfil.interno && (!perfil.embudo_id || publico.pipeline_id!==perfil.embudo_id || publico.drd_etapa==='PROCESANDO'))throw new Error('ACCESO_DENEGADO: Cliente no accesible para tu embudo.');
   var contactos=lead._embedded && lead._embedded.contacts || [];
   var contacto=contactos.find(function(c){return c.is_main;}) || (contactos.length===1?contactos[0]:null);
   publico.contacto_id='';publico.contacto_nombre='';publico.telefono='';
@@ -110,10 +114,10 @@ function obtenerClienteKommoPAM(leadId) {
   return publico;
 }
 
-function pamKommoCompletarSolicitud_(objeto,datos) {
+function pamKommoCompletarSolicitud_(objeto,datos,perfil) {
   var id=pamKommoId_(datos.lead_id);
   if(objeto.ID_LEAD_KOMMO && String(objeto.ID_LEAD_KOMMO)!==id)throw new Error('KOMMO_LEAD: No se puede cambiar el cliente de una solicitud existente.');
-  var cliente=obtenerClienteKommoPAM(id);
+  var cliente=pamKommoObtenerCliente_(id,perfil);
   if(cliente.drd_etapa==='YA_DISPONIBLE')throw new Error('KOMMO_ETAPA: El lead ya está disponible. Revisa su etapa antes de agregar artículos.');
   objeto.ID_LEAD_KOMMO=cliente.lead_id;objeto.PIPELINE_ID=cliente.pipeline_id;
   objeto.CLIENTE=pamRequerido_(cliente.cliente,'cliente de Kommo',200);
@@ -148,8 +152,9 @@ function pamKommoHojaPases_(libro) {
   return hoja;
 }
 
-function moverLeadDisponibleKommoPAM(datos) {
-  var config=pamKommoCuentaReal_();datos=datos || {};
+function moverLeadDisponibleKommoPAM(datos,token) {
+  var perfil=pamExigirDemo_(token,'data');
+  var config=pamKommoCuentaReal_(perfil);datos=datos || {};
   if(datos.confirmar_disponibilidad!=='on')throw new Error('KOMMO_CONFIRMACION: Confirma que todos los artículos del cliente están resueltos y disponibles para cotizar.');
   return pamConBloqueo_(function(){
     var libro=pamLibro_(),hojas=pamPreparar_(libro),principal=pamBuscar_(hojas.solicitudes,pamTexto_(datos.id,100));
@@ -172,7 +177,7 @@ function moverLeadDisponibleKommoPAM(datos) {
     var hoja=pamKommoHojaPases_(libro),pases=pamFilas_(hoja,8),indice=pases.findIndex(function(p){return p[0]===clave;});
     if(indice>=0 && pases[indice][5]==='CONFIRMADO' && ctx.etapa!=='disponible')throw new Error('KOMMO_PASE_PREVIO: Ese conjunto de artículos ya tuvo un pase confirmado. El lead cambió después; revisa su nueva gestión.');
     var fila=indice>=0?indice+2:hoja.getLastRow()+1;
-    if(indice<0)hoja.getRange(fila,1,1,8).setValues([[clave,String(lead.id),ctx.embudo.pipeline_id,String(lead.status_id),ctx.embudo.etapas.disponible,'PENDIENTE',new Date().toISOString(),pamCelda_(Session.getActiveUser().getEmail())]]);
+    if(indice<0)hoja.getRange(fila,1,1,8).setValues([[clave,String(lead.id),ctx.embudo.pipeline_id,String(lead.status_id),ctx.embudo.etapas.disponible,'PENDIENTE',new Date().toISOString(),pamCelda_(perfil.email || Session.getActiveUser().getEmail())]]);
     SpreadsheetApp.flush();
     if(ctx.etapa!=='disponible'){
       var errorPatch=null;
@@ -201,6 +206,7 @@ function activarPilotoRealPAM() {
 
 function desactivarPilotoRealPAM() {
   pamKommoExigirPropietario_();
+  if(typeof pamEquipoActivo_==='function' && pamEquipoActivo_())throw new Error('Primero restringe la implementación a Solo yo y desactiva PAM_EQUIPO_ACTIVO.');
   PropertiesService.getScriptProperties().deleteProperty('PAM_KOMMO_REAL');
   console.log('Piloto real desactivado. Los registros existentes se conservan.');
 }

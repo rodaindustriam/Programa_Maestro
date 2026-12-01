@@ -23,7 +23,8 @@ var PAM_HOJAS_ = {
   operaciones: ['PAM_Operaciones', ['OPERACION','TIPO','ID_PAM','FECHA','ESTADO','SOLICITUD_JSON','RESULTADO_JSON','AUTOR']]
 };
 
-function doGet() {
+function doGet(e) {
+  if(e && e.parameter && e.parameter.state)return pamAuthCallbackOAuth_(e);
   return HtmlService.createHtmlOutputFromFile('PAM')
     .setTitle('Proceso PAM · Rodaindustria Maracay')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
@@ -97,6 +98,7 @@ function pamPreparar_(libro) {
 
 // Ejecutar una vez desde el editor para autorizar y crear las cuatro pestañas PAM.
 function inicializarProcesoPAM() {
+  if(pamModoReal_() || (typeof pamEquipoActivo_==='function' && pamEquipoActivo_()))pamKommoExigirPropietario_();
   return pamConBloqueo_(function() {
     var libro = pamLibro_();
     pamPreparar_(libro);
@@ -151,7 +153,7 @@ function pamPublico_(o) {
 
 function obtenerDatosTableroPAM(rol, embudoDemo) {
   var perfil = pamPerfilDemo_(rol);
-  var reales = pamModoReal_() ? pamKommoListadoLeads_() : null;
+  var reales = pamModoReal_() ? pamKommoListadoLeads_(perfil) : null;
   return pamConBloqueo_(function() {
     var hojas = pamPreparar_(pamLibro_());
     var lista = pamFilas_(hojas.solicitudes, PAM_COLUMNAS_.length).filter(function(f) { return f[0]; })
@@ -164,7 +166,7 @@ function obtenerDatosTableroPAM(rol, embudoDemo) {
         p.detal_div = typeof fila[13] === 'number' && isFinite(fila[13]) ? fila[13] : null;
       }
     });
-    var pendientes = pamFilas_(hojas.operaciones, 8).filter(function(f) { return f[4] === 'PENDIENTE'; })
+    var pendientes = pamFilas_(hojas.operaciones, 8).filter(function(f) { return f[4] === 'PENDIENTE' && (!perfil.real || f[7]===perfil.email); })
       .map(function(f) { var plan=JSON.parse(f[5]);return { operacion: f[0], id: f[2], tipo: f[1], origen: plan.objeto && plan.objeto.ORIGEN || 'DEMO' }; });
     if (!reales) lista = lista.filter(function(p){return p.origen !== 'KOMMO';});
     pendientes = pendientes.filter(function(p){return (p.origen === 'KOMMO') === !!reales;});
@@ -172,14 +174,14 @@ function obtenerDatosTableroPAM(rol, embudoDemo) {
       lista = pamKommoCombinarTablero_(lista, reales);
     }
     if (!perfil.interno) {
-      var embudo = pamEmbudoDemo_(embudoDemo || PAM_EMBUDOS_DEMO_[0].id);
-      lista = lista.filter(function(p) { return String(p.embudo_origen || p.asesora).toUpperCase() === embudo.nombre; }).map(pamComercial_);
+      if(reales){lista=lista.filter(function(p){return perfil.embudo_id && p.pipeline_id===perfil.embudo_id && !p.fuera_circuito && p.drd_etapa!=='PROCESANDO';}).map(pamComercial_);}
+      else {var embudo=pamEmbudoDemo_(embudoDemo || PAM_EMBUDOS_DEMO_[0].id);lista=lista.filter(function(p){return String(p.embudo_origen || p.asesora).toUpperCase()===embudo.nombre;}).map(pamComercial_);}
       var ids = new Set(lista.map(function(p) { return p.id; }));
       pendientes = pendientes.filter(function(p) { return ids.has(p.id) && (p.tipo === 'SOLICITUD' || p.tipo === 'CONFIRMAR_DRD'); });
     }
     return {
       exito: true, modo: reales ? 'KOMMO_REAL' : 'PRUEBA', kommo_conectado: !!reales, perfil: perfil,
-      embudos: reales ? pamKommoMapa_().embudos.map(function(e){return {id:e.pipeline_id,nombre:e.nombre};}) : PAM_EMBUDOS_DEMO_, lista: lista, pendientes: pendientes,
+      embudos: reales ? pamKommoMapa_().embudos.filter(function(e){return perfil.interno || e.pipeline_id===perfil.embudo_id;}).map(function(e){return {id:e.pipeline_id,nombre:e.nombre};}) : PAM_EMBUDOS_DEMO_, lista: lista, pendientes: pendientes,
       asesoras: Array.from(new Set(lista.map(function(p) { return p.asesora; }).filter(Boolean))).sort(),
       proveedores: perfil.interno ? pamLeerProveedores_(pamLibro_()) : []
     };
@@ -271,6 +273,7 @@ function pamAplicarOperacion_(hojas, filaOperacion, operacion) {
 
 function pamGuardar_(tipo, datos, rol) {
   var perfil = pamExigirDemo_(rol, (tipo === 'PROCURA' || tipo === 'TOMAR_PAM') ? 'procura' : tipo === 'PUBLICAR_PRUEBA' ? 'data' : null);
+  if(perfil.real && perfil.rol==='supervision')throw new Error('ACCESO_DENEGADO: Supervisión tiene acceso de consulta.');
   return pamConBloqueo_(function() {
     datos = datos || {};
     var opId = pamRequerido_(datos.operacion, 'identificador de operación', 100);
@@ -281,7 +284,8 @@ function pamGuardar_(tipo, datos, rol) {
     if (indice >= 0) {
       var anterior = operaciones[indice], planAnterior = JSON.parse(anterior[5]);
       if (!planAnterior.objeto || ((planAnterior.objeto.ORIGEN === 'KOMMO') !== pamModoReal_())) throw new Error('KOMMO_SOLICITUD: Ese envío pertenece al modo demo.');
-      if (!perfil.interno && planAnterior.objeto) pamEsMiEmbudoDemo_(planAnterior.objeto, datos);
+      if(perfil.real && anterior[7]!==perfil.email)throw new Error('ACCESO_DENEGADO: Ese envío pertenece a otra cuenta.');
+      if (!perfil.interno && planAnterior.objeto) pamEsMiEmbudoDemo_(planAnterior.objeto, datos, perfil);
       if (anterior[1] !== tipo || JSON.stringify(planAnterior.entrada) !== JSON.stringify(datos)) {
         throw new Error('Ese identificador ya corresponde a otro envío.');
       }
@@ -299,11 +303,12 @@ function pamGuardar_(tipo, datos, rol) {
       throw new Error('Esta solicitud tiene un envío pendiente. Reinténtalo primero.');
     }
     if (existente && pamModoReal_() && tipo === 'SOLICITUD' && String(existente.objeto.ID_LEAD_KOMMO) !== String(datos.lead_id)) throw new Error('KOMMO_LEAD: No se puede cambiar el cliente de una solicitud existente.');
+    if(existente && pamModoReal_())pamAutorizarObjeto_(existente.objeto,perfil);
     var o = existente ? existente.objeto : {};
     var etapaAnterior = o.ETAPA_PAM || '';
     if (tipo === 'SOLICITUD') {
       if (existente && etapaAnterior !== 'POR_UBICAR') throw new Error('Solo se puede editar la solicitud inicial antes de pasar a Data.');
-      if (existente && perfil.rol === 'ventas') pamEsMiEmbudoDemo_(o, datos);
+      if (existente && perfil.rol === 'ventas') pamEsMiEmbudoDemo_(o, datos, perfil);
       pamAsignacionDemo_(o, datos);
       o.CONFIRMACION_VENTAS = '';
       o.FECHA_CONFIRMACION = '';
@@ -322,9 +327,9 @@ function pamGuardar_(tipo, datos, rol) {
       // El nombre del embudo procede de la fuente de la demo, nunca de un texto libre.
       o.ETAPA_PAM = 'POR_UBICAR';
       o.ORIGEN = 'DEMO';
-      if (pamModoReal_()) pamKommoCompletarSolicitud_(o, datos);
+      if (pamModoReal_()) pamKommoCompletarSolicitud_(o, datos, perfil);
     } else if (tipo === 'CONFIRMAR_DRD') {
-      if (perfil.rol === 'ventas') pamEsMiEmbudoDemo_(o, datos);
+      if (perfil.rol === 'ventas') pamEsMiEmbudoDemo_(o, datos, perfil);
       o.CONFIRMACION_VENTAS = 'CONFIRMADO';
       o.FECHA_CONFIRMACION = new Date().toISOString();
     } else if (tipo === 'TOMAR_PAM') {
@@ -377,7 +382,7 @@ function pamGuardar_(tipo, datos, rol) {
       0,0,0,o.PRECIO_MAYOR_BCV,o.PRECIO_MAYOR_DIV,o.PRECIO_DETAL_BCV,o.PRECIO_DETAL_DIV,o.CODIGO_PROVEEDOR,
       'NO',o.ID_PAM,opId,o.FECHA_ACTUALIZACION
     ] : null;
-    var autor = pamModoReal_() ? Session.getActiveUser().getEmail() : 'Demo · ' + perfil.nombre;
+    var autor = pamModoReal_() ? (perfil.email || Session.getActiveUser().getEmail()) : 'Demo · ' + perfil.nombre;
     var plan = { objeto: o, entrada: datos, catalogo: catalogo, formulas: formulas, filaCatalogo: filaCatalogo, etapaAnterior: etapaAnterior, versionAnterior: versionAnterior };
     var json = JSON.stringify(plan);
     if (json.length > 45000) throw new Error('La solicitud es demasiado extensa.');
@@ -402,6 +407,7 @@ function reintentarOperacionPAM(id, rol) {
     var operaciones = pamFilas_(hojas.operaciones, 8);
     var indice = operaciones.findIndex(function(f) { return f[0] === id; });
     if (indice < 0) throw new Error('Operación no encontrada.');
+    if(perfil.real && (perfil.rol==='supervision' || operaciones[indice][7]!==perfil.email))throw new Error('ACCESO_DENEGADO: Reintenta únicamente tus propios envíos.');
     var tipo = operaciones[indice][1];
     if ((JSON.parse(operaciones[indice][5]).objeto.ORIGEN === 'KOMMO') !== pamModoReal_()) throw new Error('KOMMO_SOLICITUD: Ese envío pertenece al modo demo.');
     pamExigirDemo_(rol, (tipo === 'PROCURA' || tipo === 'TOMAR_PAM') ? 'procura' : tipo === 'PUBLICAR_PRUEBA' ? 'data' : null);
@@ -415,6 +421,7 @@ function obtenerActividadPAM(id, rol) {
   var perfil = pamPerfilDemo_(rol);
   return pamConBloqueo_(function() {
     var hojas = pamPreparar_(pamLibro_());
+    if(perfil.real)pamAutorizarObjeto_((pamBuscar_(hojas.solicitudes,id)||{}).objeto,perfil);
     return pamFilas_(hojas.eventos, 7).filter(function(f) { return f[2] === id; }).map(function(f) {
       return { fecha: Utilities.formatDate(new Date(f[1]), 'America/Caracas', 'dd/MM/yyyy HH:mm'),
         accion: f[3], anterior: f[4], etapa: f[5], autor: perfil.interno ? pamLeerCelda_(f[6]) : 'Actualización del proceso' };
@@ -427,6 +434,7 @@ function consultarOperacionPAM(id, rol) {
   return pamConBloqueo_(function() {
     var hojas = pamPreparar_(pamLibro_());
     var op = pamFilas_(hojas.operaciones, 8).find(function(f) { return f[0] === id; });
+    if(op && perfil.real && op[7]!==perfil.email)throw new Error('ACCESO_DENEGADO: Operación de otra cuenta.');
     if (op && !perfil.interno && op[1] !== 'SOLICITUD' && op[1] !== 'CONFIRMAR_DRD') {
       throw new Error('ACCESO_DENEGADO: Operación interna.');
     }

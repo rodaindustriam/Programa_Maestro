@@ -1,5 +1,7 @@
 # Proceso PAM · Primera prueba funcional
 
+**Actualización para el equipo:** consulta [ACCESO_EQUIPO.md](ACCESO_EQUIPO.md) para el D.R.D. PAM/PAM VIP/Ya disponible, el acceso Google y los permisos reales. Las instrucciones de prueba privada de este documento describen la fase anterior.
+
 Aplicación de Apps Script independiente de Maestro de Ventas y Maestro de Compras.
 Esta versión guarda el flujo en la hoja central y publica únicamente en un catálogo de prueba.
 Sin activar el piloto real, no envía solicitudes HTTP a Kommo ni modifica Productos.

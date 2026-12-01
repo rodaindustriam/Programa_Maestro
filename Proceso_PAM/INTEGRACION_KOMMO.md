@@ -1,5 +1,7 @@
 # Proceso PAM · Integración con Kommo
 
+**Actualización para el equipo:** consulta [ACCESO_EQUIPO.md](ACCESO_EQUIPO.md) para el D.R.D. PAM/PAM VIP/Ya disponible, el acceso Google y los permisos reales. Las instrucciones de prueba privada de este documento describen la fase anterior.
+
 Cuenta indicada: **https://rodaindustriam.kommo.com**.
 
 El piloto de interfaz con leads y pase reales se instala con [PILOTO_REAL_KOMMO.md](PILOTO_REAL_KOMMO.md). Las instrucciones siguientes corresponden al diagnóstico inicial y siguen disponibles para comprobar la conexión.
