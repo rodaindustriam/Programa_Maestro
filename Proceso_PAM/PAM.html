@@ -17,20 +17,139 @@ dialog{width:min(620px,calc(100% - 24px));max-height:calc(100dvh - 24px);border:
 @media(max-width:580px){.drd-board{grid-template-columns:1fr}.drd-board .stage-list{max-height:none}.demo-bar>div{flex:1}.view-tabs .btn{font-size:11px}}
 @media(max-width:980px){.drd-board{grid-template-columns:1fr}.drd-board .stage-list{max-height:none}}
 .drd-producto{padding:9px 0;border-top:1px solid #e5edf3}.drd-producto strong{display:block;font-size:12px;line-height:1.5}.drd-producto .help{margin:3px 0}.drd-producto .card-bottom{margin-top:7px}.drd-estado-item{font-size:10px;color:#567186}.drd-cliente{font-size:14px;margin-bottom:5px}.drd-cabecera{margin-bottom:12px}
+/* Identidad compartida con Portal RIM. Solo presentación de Proceso PAM. */
+body.rim-pam {
+  --ink:#27323c; --muted:#627281; --line:#dfe7eb; --blue:#155ba2; --amber:#9a6412; --green:#116f55;
+  --pam-shadow:0 3px 6px #253d5b05,0 12px 28px #253d5b08;
+  font-size:16px; line-height:1.5;
+  background:linear-gradient(140deg,transparent 45%,#ffffff55 45%,#ffffff55 66%,transparent 66%),radial-gradient(ellipse at 50% 12%,#ffffff 0%,transparent 62%),radial-gradient(ellipse at 0% 65%,#f2e7d3,transparent 65%),radial-gradient(ellipse at 100% 100%,#dfe4ef,transparent 65%),#edf2f5;
+  background-attachment:fixed;
+}
+.rim-pam header.topbar{background:linear-gradient(115deg,#343c45,#22282f);border:0;box-shadow:0 4px 18px #263e5412}
+.rim-pam .top-inner{padding:18px 28px;gap:18px}
+.rim-pam .brand-icon{width:auto;height:auto;position:relative;display:block;padding-right:16px;border:0;border-right:1px solid #ffffff25;border-radius:0;font-size:27px;line-height:1.35;color:#fff;font-weight:800;letter-spacing:-1.8px}
+.rim-pam .brand-icon:after{content:'';position:absolute;bottom:-2px;left:0;width:36px;height:2px;background:#e5b85d}
+.rim-pam .brand strong{display:block;font-size:14px;font-weight:600;letter-spacing:-.01em}
+.rim-pam .brand p{font-size:11px;margin-top:2px;color:#bdc8d2}
+.rim-pam .actions{gap:9px}
+.rim-pam .btn{font-size:14px;font-weight:550;border-radius:10px;border-color:#cbd9e4;color:#36556f;background:#fff;padding:10px 13px;line-height:1.5;transition:background-color .18s,border-color .18s,box-shadow .18s}
+.rim-pam .btn:hover{background:#eef3f8;border-color:#adbfce}
+.rim-pam .btn.primary{background:#986112;border-color:#986112;color:#fff;box-shadow:inset 0 1px 0 #ffffff25,0 3px 8px #98611216}
+.rim-pam .btn.primary:hover{background:#80500e;border-color:#80500e}
+.rim-pam .btn.green{background:#116f55;border-color:#116f55;color:#fff}
+.rim-pam .btn.green:hover{background:#0e5b46}
+.rim-pam .btn.ghost{background:#ffffff08;border-color:#ffffff25;color:#e8f0f7;font-size:12px}
+.rim-pam .btn.ghost:hover{background:#ffffff18}
+.rim-pam .actions .btn.primary{font-size:12px;background:linear-gradient(125deg,#ac7826,#9a6412);border-color:#c79c54}
+.rim-pam .btn.quiet{background:transparent;border:0;color:#79571e;padding:8px 0;font-size:12px;box-shadow:none}
+.rim-pam :is(button,input,select,textarea):focus-visible{outline:3px solid #b77c2b80;outline-offset:3px}
+.rim-pam :is(input,select,textarea){background:#f8fafc;border:1px solid #d6e0e5;border-radius:10px;min-height:40px;font-size:14px;font-weight:400}
+.rim-pam input:focus,.rim-pam select:focus,.rim-pam textarea:focus{border-color:#ad7a2c;box-shadow:0 0 0 3px #b77c2b12}
+.rim-pam input::placeholder,.rim-pam textarea::placeholder{color:#788a99}
+.rim-pam label{font-size:12px;font-weight:550;color:#536b7d}
+.rim-pam .rim-pam-navigation{background:#fff;border-bottom:0}
+.rim-pam .view-tabs{max-width:1440px;padding:10px 28px;margin:0 auto;gap:7px;flex-wrap:wrap}
+.rim-pam .view-tabs .btn{border:1px solid transparent;background:transparent;color:#5b7080;font-weight:500;padding:9px 16px}
+.rim-pam .view-tabs button[aria-selected="true"]{background:#fff1d8;color:#80520b;border-color:#ecd1a3;font-weight:600}
+.rim-pam .view-tabs button:hover{background:#fbf5e9;color:#80520b}
+.rim-pam .shell{padding-top:24px}
+.rim-pam .rim-pam-intro{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 0 23px}
+.rim-pam .rim-pam-eyebrow{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.17em;color:var(--muted);margin:0 0 8px}
+.rim-pam .rim-pam-intro h1{font-size:30px;line-height:1.2;font-weight:750;letter-spacing:-.045em;margin:0}
+.rim-pam .rim-pam-intro h1 span{color:#986112}
+.rim-pam .rim-pam-intro p:last-child{font-size:14px;color:var(--muted);margin:9px 0 0}
+.rim-pam .rim-pam-app-icon{width:62px;height:62px;border-radius:17px;background:#fff;border:1px solid #fff;display:grid;place-items:center;position:relative;isolation:isolate;color:#986112;font-size:14px;letter-spacing:-.04em;font-weight:750;box-shadow:var(--pam-shadow);flex:none}
+.rim-pam .rim-pam-app-icon:before{content:'';position:absolute;z-index:-1;width:42px;height:42px;border-radius:13px 4px 13px 4px;background:#fbe3b5;transform:rotate(-13deg)}
+.rim-pam .demo-bar{padding:17px 20px;gap:14px;background:#fff;border-color:var(--line);border-radius:15px;box-shadow:var(--pam-shadow);margin-bottom:16px}
+.rim-pam .demo-bar>div{min-width:165px}
+.rim-pam .demo-bar p{font-size:12px;line-height:1.6;color:#667887}
+.rim-pam .notice{border:1px solid #ead6b4;border-radius:12px;padding:14px 18px;background:#fcf8ef;font-size:12px}
+.rim-pam .notice b{font-weight:600;color:#755324}
+.rim-pam .notice p{color:#75684f;line-height:1.65}
+.rim-pam .status-line{margin:17px 0;font-size:12px}
+.rim-pam .status-line .btn{font-size:12px;padding:8px 12px}
+.rim-pam .filters{padding:20px;border-radius:16px;box-shadow:var(--pam-shadow);gap:16px;border-color:var(--line);margin-bottom:24px}
+.rim-pam .filters label{font-size:12px}
+.rim-pam .vip-btn{height:42px;background:#f8fafc}
+.rim-pam .vip-btn[aria-pressed="true"]{background:#fff0d2;border-color:#d9b16c;color:#80520b}
+.rim-pam .view-title h2{font-size:19px;font-weight:650;letter-spacing:-.025em;margin-bottom:13px}
+.rim-pam .view-title p{font-size:13px;line-height:1.6;margin-bottom:18px}
+.rim-pam .stage{background:#f1f5f7;border:1px solid #dce5e9;border-radius:16px;box-shadow:0 5px 14px #253d5b04}
+.rim-pam .stage-head{padding:19px 18px;border-bottom:2px solid #d7af66;background:#fff;min-height:76px}
+.rim-pam .stage.data .stage-head{border-bottom-color:#8db1d3}
+.rim-pam .stage.ready .stage-head{border-bottom-color:#83bda6}
+.rim-pam .stage-head h2{font-size:14px;font-weight:600;letter-spacing:-.01em}
+.rim-pam .stage-head p{font-size:12px;margin-top:5px}
+.rim-pam .stage-count{background:#f0f4f7;border:0;border-radius:8px;font-size:13px;font-weight:650;padding:5px 10px;color:#496174}
+.rim-pam .stage-list{padding:13px;gap:13px;scrollbar-width:thin;scrollbar-color:#b8c6d0 transparent}
+.rim-pam .drd-board .stage-list{min-height:240px;max-height:max(280px,calc(100dvh - 440px))}
+.rim-pam .card{padding:19px;border:1px solid #dce5e9;border-radius:13px;box-shadow:0 4px 10px #253d5b06}
+.rim-pam .card-top{font-size:12px;margin-bottom:13px;flex-wrap:wrap}
+.rim-pam .card-id{font-family:Inter,Arial,sans-serif;font-size:11px;font-variant-numeric:tabular-nums;color:#6a7e8e}
+.rim-pam .card h3{font-size:16px;font-weight:650;line-height:1.5;color:#273b4b}
+.rim-pam .card-qty,.rim-pam .card-client{font-size:13px;line-height:1.6}
+.rim-pam .card-client small,.rim-pam .card-activity{font-size:12px}
+.rim-pam .card-client{border-color:#e8eef2;padding-top:13px}
+.rim-pam .card-detail{background:#f6f9fa;border-color:#e5edf1;border-radius:10px;padding:13px;font-size:13px;line-height:1.7}
+.rim-pam .ready-info{background:#edf8f2;color:#116f55;border-color:#cde6d8}
+.rim-pam .card-bottom{flex-wrap:wrap;gap:8px}
+.rim-pam .card-bottom .btn{font-size:12px;padding:9px 10px;flex:1 1 110px}
+.rim-pam .tag{font-size:11px;padding:4px 7px;border-radius:6px}
+.rim-pam .tag.vip{color:#8a5a09;background:#fff0d2;border-color:#dfbd7e}
+.rim-pam .drd-producto{padding:12px 0;border-color:#e7edf1}
+.rim-pam .drd-producto strong{font-size:14px;line-height:1.5;font-weight:600}
+.rim-pam .drd-estado-item,.rim-pam .drd-state span,.rim-pam .demo-note,.rim-pam .demo-ready{font-size:12px;line-height:1.6}
+.rim-pam .drd-state span{padding:5px 8px}
+.rim-pam .empty{padding:32px 14px;border-color:#cbd7df;font-size:13px;color:#687f91;background:#ffffff30}
+.rim-pam dialog{border-radius:20px;border-color:#e2e8ec;box-shadow:0 24px 70px #162c3f30}
+.rim-pam dialog::backdrop{background:#18283273;backdrop-filter:blur(7px)}
+.rim-pam .dialog-head{padding:22px 24px;background:linear-gradient(115deg,#343c45,#34342d);border-color:#ffffff12;color:#fff}
+.rim-pam .dialog-head h2{font-size:18px;font-weight:600;letter-spacing:-.025em;line-height:1.4}
+.rim-pam .dialog-head p{color:#d4d9dc;font-size:12px;line-height:1.65}
+.rim-pam .close{background:#ffffff0a;border-color:#ffffff35;color:#edf2f6;border-radius:8px;width:32px;height:32px}
+.rim-pam .dialog-body{padding:24px;gap:18px}
+.rim-pam .dialog-footer{padding:17px 24px;background:#f6f9fb;border-color:#e4ebef;flex-wrap:wrap}
+.rim-pam .help{font-size:12px;line-height:1.65}
+.rim-pam .form-section h3{font-size:14px;font-weight:600}
+.rim-pam .reference{font-size:13px;padding:14px;background:#fcf7ed;border-color:#e8d6b4;border-radius:10px}
+.rim-pam .mapping{font-size:13px}
+.rim-pam .mapping th{font-size:12px;font-weight:600}
+.rim-pam .mapping code{font-size:12px}
+.rim-pam .form-check{font-size:14px}
+.rim-pam .form-check input{min-height:0}
+.rim-pam .activity-list li{font-size:13px;border-left-color:#d4b16e;line-height:1.7}
+.rim-pam .activity-list small{font-size:12px}
+.rim-pam summary{font-weight:600;color:#79571e}
+.rim-pam .toast{font-size:13px;background:#293440;border-radius:12px}
+@media(max-width:980px){.rim-pam .drd-board .stage-list{max-height:none}.rim-pam .rim-pam-intro{padding-bottom:20px}}
+@media(max-width:580px){
+  .rim-pam .top-inner{padding:16px;gap:16px}.rim-pam .actions{width:100%;gap:8px}.rim-pam .actions .btn{flex:1 1 auto;font-size:12px;padding:9px 11px}
+  .rim-pam .view-tabs{padding:10px 14px;gap:7px}.rim-pam .view-tabs .btn{font-size:13px;flex:1;padding:9px 10px}
+  .rim-pam .shell{padding:22px 14px 35px}.rim-pam .rim-pam-intro{gap:12px}.rim-pam .rim-pam-intro h1{font-size:26px}.rim-pam .rim-pam-intro p:last-child{font-size:13px}
+  .rim-pam .rim-pam-app-icon{width:52px;height:52px;border-radius:14px;font-size:12px}.rim-pam .rim-pam-app-icon:before{width:36px;height:36px}
+  .rim-pam .demo-bar{padding:16px;gap:14px}.rim-pam .demo-bar>div{min-width:0;flex:1 1 180px}.rim-pam .demo-bar p{min-width:0;flex:1 1 100%}
+  .rim-pam .notice{padding:13px 15px}.rim-pam .filters{padding:16px;gap:14px}
+  .rim-pam :is(input,select,textarea){font-size:16px}.rim-pam .card{padding:17px}.rim-pam .stage-head{padding:16px}
+  .rim-pam .dialog-head,.rim-pam .dialog-body,.rim-pam .dialog-footer{padding:18px}.rim-pam .mapping td,.rim-pam .mapping th{font-size:12px}
+  .rim-pam .pending-row{flex-wrap:wrap}.rim-pam .btn{max-width:100%;white-space:normal}
+}
+@media(pointer:coarse){.rim-pam button{min-height:44px}.rim-pam .close{min-width:44px}.rim-pam .form-check{min-height:44px}}
+@media(prefers-reduced-motion:reduce){.rim-pam *,.rim-pam *:before,.rim-pam *:after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="rim-pam">
 <header class="topbar"><div class="top-inner">
-  <div class="brand"><span class="brand-icon" aria-hidden="true">P</span><div><h1>RIM · Proceso PAM</h1><p>Procura, Data y seguimiento comercial</p></div></div>
+  <div class="brand"><span class="brand-icon" aria-label="RIM">RIM</span><div><strong>Proceso PAM</strong><p>Rodaindustria Maracay</p></div></div>
   <div class="actions"><button class="btn ghost" id="btn-integracion" onclick="abrirIntegracion()">Integración Kommo</button><button class="btn primary" onclick="abrirSolicitud()">+ Nueva solicitud</button></div>
 </div></header>
+<div class="rim-pam-navigation"><nav class="view-tabs" aria-label="Paneles PAM"><button class="btn" id="tab-drd" aria-selected="true" onclick="cambiarVistaPAM('drd')">D.R.D.</button><button class="btn" id="tab-procura" aria-selected="false" onclick="cambiarVistaPAM('procura')">Procura y Data</button></nav></div>
 <main class="shell">
+  <div class="rim-pam-intro"><div><p class="rim-pam-eyebrow">Espacio de trabajo RIM</p><h1>Proceso <span>PAM</span></h1><p>D.R.D., Procura y Data en un solo lugar.</p></div><div class="rim-pam-app-icon" aria-hidden="true">PAM</div></div>
   <section class="demo-bar" aria-label="Perfiles simulados">
     <div><label for="perfil-demo">Perfil de prueba</label><select id="perfil-demo" onchange="cambiarPerfilDemo()"><option value="administrador">Administrador</option><option value="ventas">Ventas</option><option value="procura">Procura</option><option value="data">Data</option></select></div>
     <div id="selector-embudo-demo" hidden><label for="mi-embudo-demo">Mi embudo · demo</label><select id="mi-embudo-demo" onchange="cambiarPerfilDemo()"></select></div>
     <p>Selector para probar las vistas. No representa autenticación real. Mantén esta implementación con acceso «Solo yo».</p>
   </section>
-  <nav class="view-tabs" aria-label="Paneles PAM"><button class="btn" id="tab-drd" aria-selected="true" onclick="cambiarVistaPAM('drd')">D.R.D.</button><button class="btn" id="tab-procura" aria-selected="false" onclick="cambiarVistaPAM('procura')">Procura y Data</button></nav>
   <section class="notice" aria-label="Modo de funcionamiento"><div><b>Prueba funcional · Base central</b><p>Las solicitudes y publicaciones se guardan en pestañas PAM. La publicación de prueba permite revisar el producto antes de incorporarlo al catálogo de Ventas. Kommo está pendiente de conexión.</p></div></section>
   <div class="status-line"><span id="estado-carga" role="status">Cargando solicitudes…</span><button class="btn" id="btn-actualizar" onclick="cargarDatosPAM()">Actualizar</button></div>
   <section id="pendientes" class="pending" hidden aria-live="polite"><h2>Envíos por confirmar</h2><p>Reintenta el mismo envío para completar su registro sin duplicarlo.</p><div id="lista-pendientes"></div></section>
