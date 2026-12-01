@@ -1,5 +1,7 @@
 # Portal RIM · Una sesión para las aplicaciones
 
+**Actualización visual y precarga:** consulta [ACTUALIZACION_INTEGRADA.md](ACTUALIZACION_INTEGRADA.md) si el Portal ya está funcionando.
+
 Esta versión convierte el Portal en la entrada funcional de los proyectos existentes. Cada persona se identifica una vez; desde sus iconos abre Ventas, Compras y PAM con sus permisos actuales. No fusiona archivos `.gs` de diferentes proyectos ni mueve datos de las hojas. No agrega columnas ni pestañas.
 
 ## 1. Crear el proyecto del Portal
@@ -69,6 +71,8 @@ Agrega dos propiedades a cada proyecto:
 | Ventas | Nueva URL `/exec` del Portal | Valor de `PORTAL_SECRETO_VENTAS` del Portal |
 | Compras | Nueva URL `/exec` del Portal | Valor de `PORTAL_SECRETO_COMPRAS` del Portal |
 | Proceso PAM | Nueva URL `/exec` del Portal | Valor de `PORTAL_SECRETO_PAM` del Portal |
+
+Crea también el HTML **PortalIntegrado** en cada proyecto con el archivo de su propia carpeta; es necesario para la presentación integrada y la confirmación de precarga.
 
 Copia los valores directamente entre las propiedades de los proyectos. No los pegues en el código, capturas o mensajes.
 

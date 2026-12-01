@@ -1819,8 +1819,17 @@
       cont.scrollTop = cont.scrollHeight;
     }
 
+    // Algunos navegadores restringen almacenamiento dentro del Portal.
+    var comprasMemoriaNavegador={local:{},sesion:{}};
+    function comprasAlmacenNavegador(tipo,clave,valor){
+      var memoria=comprasMemoriaNavegador[tipo];
+      if(arguments.length===3){memoria[clave]=valor;try{(tipo==='sesion'?sessionStorage:localStorage).setItem(clave,valor);}catch(e){}return valor;}
+      try{var guardado=(tipo==='sesion'?sessionStorage:localStorage).getItem(clave);if(guardado!==null){memoria[clave]=guardado;return guardado;}}catch(e){}
+      return Object.prototype.hasOwnProperty.call(memoria,clave)?memoria[clave]:null;
+    }
+
     function procesarComentariosCompras(nuevosCmts) {
-      var vistos = JSON.parse(localStorage.getItem('rim_compras_cmts_vistos:'+(comprasUsuario?comprasUsuario.email:'sin-sesion')) || "[]");
+      var vistos = JSON.parse(comprasAlmacenNavegador('local','rim_compras_cmts_vistos:'+(comprasUsuario?comprasUsuario.email:'sin-sesion')) || "[]");
       var hayNuevos = false;
 
       nuevosCmts.forEach(function(c) {
@@ -1839,7 +1848,7 @@
         }
       });
 
-      localStorage.setItem('rim_compras_cmts_vistos:'+(comprasUsuario?comprasUsuario.email:'sin-sesion'), JSON.stringify(vistos));
+      comprasAlmacenNavegador('local','rim_compras_cmts_vistos:'+(comprasUsuario?comprasUsuario.email:'sin-sesion'), JSON.stringify(vistos));
       comentariosComprasGlobales = nuevosCmts;
 
       if (hayNuevos) {
@@ -1917,12 +1926,12 @@
       });
 
       // 2. Comprobar tickets nuevos persistidos en localStorage
-      var ticketsRegistradosPrevios = JSON.parse(localStorage.getItem('rim_compras_tickets_conocidos:'+(comprasUsuario?comprasUsuario.email:'sin-sesion')) || "null");
+      var ticketsRegistradosPrevios = JSON.parse(comprasAlmacenNavegador('local','rim_compras_tickets_conocidos:'+(comprasUsuario?comprasUsuario.email:'sin-sesion')) || "null");
 
       if (ticketsRegistradosPrevios === null) {
         // Primera vez que entra al sistema: registrar los tickets existentes como base conocida
         ticketsRegistradosPrevios = Object.keys(mapa);
-        localStorage.setItem('rim_compras_tickets_conocidos:'+(comprasUsuario?comprasUsuario.email:'sin-sesion'), JSON.stringify(ticketsRegistradosPrevios));
+        comprasAlmacenNavegador('local','rim_compras_tickets_conocidos:'+(comprasUsuario?comprasUsuario.email:'sin-sesion'), JSON.stringify(ticketsRegistradosPrevios));
       } else {
         var setPrevios = new Set(ticketsRegistradosPrevios);
         Object.values(mapa).forEach(function(tk) {
@@ -1948,7 +1957,7 @@
             }
           }
         });
-        localStorage.setItem('rim_compras_tickets_conocidos:'+(comprasUsuario?comprasUsuario.email:'sin-sesion'), JSON.stringify(Array.from(setPrevios)));
+        comprasAlmacenNavegador('local','rim_compras_tickets_conocidos:'+(comprasUsuario?comprasUsuario.email:'sin-sesion'), JSON.stringify(Array.from(setPrevios)));
       }
 
       if (hayTicketNuevo) {
@@ -2515,9 +2524,9 @@
       var el=document.getElementById('compras-estado-carga');el.textContent=mensaje;el.classList.toggle('text-rose-700',!!error);el.classList.toggle('text-slate-500',!error);
     }
     function comprasClavePendientes(){return 'compras_operaciones_locales:'+(comprasUsuario?comprasUsuario.email:'sin-sesion');}
-    function comprasPendientesLocales(){try{return JSON.parse(sessionStorage.getItem(comprasClavePendientes())||'[]');}catch(e){return [];}}
-    function comprasGuardarPendienteLocal(p){var lista=comprasPendientesLocales().filter(function(x){return x.id!==p.id;});lista.push(p);sessionStorage.setItem(comprasClavePendientes(),JSON.stringify(lista));comprasMostrarPendientes();}
-    function comprasQuitarPendiente(id){try{sessionStorage.setItem(comprasClavePendientes(),JSON.stringify(comprasPendientesLocales().filter(function(x){return x.id!==id;})));}catch(e){}comprasPendientesServidor=comprasPendientesServidor.filter(function(x){return x.id!==id;});comprasMostrarPendientes();}
+    function comprasPendientesLocales(){try{return JSON.parse(comprasAlmacenNavegador('sesion',comprasClavePendientes())||'[]');}catch(e){return [];}}
+    function comprasGuardarPendienteLocal(p){var lista=comprasPendientesLocales().filter(function(x){return x.id!==p.id;});lista.push(p);comprasAlmacenNavegador('sesion',comprasClavePendientes(),JSON.stringify(lista));comprasMostrarPendientes();}
+    function comprasQuitarPendiente(id){try{comprasAlmacenNavegador('sesion',comprasClavePendientes(),JSON.stringify(comprasPendientesLocales().filter(function(x){return x.id!==id;})));}catch(e){}comprasPendientesServidor=comprasPendientesServidor.filter(function(x){return x.id!==id;});comprasMostrarPendientes();}
     function comprasMostrarPendientes(){
       var cont=document.getElementById('compras-operaciones-pendientes');cont.replaceChildren();if(!sesionAutenticada)return;
       var mapa={};comprasPendientesServidor.concat(comprasPendientesLocales()).forEach(function(p){mapa[p.id]=p;});
@@ -2556,9 +2565,9 @@
       try{
         var r=await comprasPrivado('obtenerSolicitudesCompras',[]);if(revision!==comprasRevisionCargas){comprasRecargaPendiente=true;return;}if(!Array.isArray(r.activas))throw new Error('Respuesta de pedidos inválida.');
         solicitudesCrudas=r.activas;comprasResumenHistorico={tickets:Number(r.totalHistoricoTickets)||0,piezas:Number(r.totalHistoricoPiezas)||0};comprasPendientesServidor=r.operacionesPendientes||[];
-        procesarYAgrupar(esSilencioso);comprasMostrarPendientes();cargarComentariosCompras();
+        procesarYAgrupar(esSilencioso);comprasMostrarPendientes();cargarComentariosCompras();if(window.rimPortalDatos)rimPortalDatos('pedidos',true);
         comprasEstadoCarga('Pedidos actualizados '+new Date().toLocaleTimeString('es-VE',{timeZone:'America/Caracas',hour:'2-digit',minute:'2-digit'})+(solicitudesCrudas.length?'':' · No hay pedidos activos'),false);
-      }catch(e){if(epoch===comprasEpoch){comprasEstadoCarga('Actualización pendiente. Se conserva la última información válida. Pulsa Reintentar.',true);if(!esSilencioso)mostrarToast(comprasError(e));}}
+      }catch(e){if(epoch===comprasEpoch){if(window.rimPortalDatos)rimPortalDatos('pedidos',false);comprasEstadoCarga('Actualización pendiente. Se conserva la última información válida. Pulsa Reintentar.',true);if(!esSilencioso)mostrarToast(comprasError(e));}}
       finally{if(epoch===comprasEpoch){sincronizacionEnCurso=false;if(icon)icon.classList.remove('fa-spin');if(comprasRecargaPendiente){comprasRecargaPendiente=false;setTimeout(function(){cargarSolicitudes(true);},0);}}}
     }
     async function cargarComentariosCompras(){
@@ -2566,14 +2575,14 @@
       try{var r=await comprasPrivado('obtenerComentariosCompras',[comprasComentariosCursor]);
         if(r.reiniciar)comentariosComprasGlobales=[];
         var mapa={};comentariosComprasGlobales.concat(r.comentarios||[]).forEach(function(c){mapa[c.id]=c;});
-        comprasComentariosCursor=r.cursor;procesarComentariosCompras(Object.values(mapa));document.getElementById('compras-estado-comentarios').textContent='';
-      }catch(e){if(epoch===comprasEpoch)document.getElementById('compras-estado-comentarios').textContent='Comentarios pendientes de actualizar; se conserva el hilo.';}
+        comprasComentariosCursor=r.cursor;procesarComentariosCompras(Object.values(mapa));if(window.rimPortalDatos)rimPortalDatos('comentarios',true);document.getElementById('compras-estado-comentarios').textContent='';
+      }catch(e){if(epoch===comprasEpoch){if(window.rimPortalDatos)rimPortalDatos('comentarios',false);document.getElementById('compras-estado-comentarios').textContent='Comentarios pendientes de actualizar; se conserva el hilo.';}}
       finally{if(epoch===comprasEpoch)comprasComentariosOcupado=false;}
     }
     async function cargarProveedores(esSilencioso){
       if(!sesionAutenticada||comprasProveedoresOcupado)return;comprasProveedoresOcupado=true;var epoch=comprasEpoch;
-      try{var r=await comprasPrivado('obtenerProveedores',[]);if(!Array.isArray(r.proveedores))throw new Error('Respuesta de proveedores inválida.');procesarDatosProveedores(r.proveedores);if(ticketsAgrupados.length)aplicarFiltros();}
-      catch(e){if(epoch===comprasEpoch){comprasEstadoCarga('No se actualizó el directorio de proveedores. Se conserva la última versión válida.',true);if(!esSilencioso)mostrarToast(comprasError(e));}}
+      try{var r=await comprasPrivado('obtenerProveedores',[]);if(!Array.isArray(r.proveedores))throw new Error('Respuesta de proveedores inválida.');procesarDatosProveedores(r.proveedores);if(ticketsAgrupados.length)aplicarFiltros();if(window.rimPortalDatos)rimPortalDatos('proveedores',true);}
+      catch(e){if(epoch===comprasEpoch){if(window.rimPortalDatos)rimPortalDatos('proveedores',false);comprasEstadoCarga('No se actualizó el directorio de proveedores. Se conserva la última versión válida.',true);if(!esSilencioso)mostrarToast(comprasError(e));}}
       finally{if(epoch===comprasEpoch)comprasProveedoresOcupado=false;}
     }
     function comprasSelectorProveedor(it,ticket){

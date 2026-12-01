@@ -7,7 +7,7 @@ function context(folder){
  CacheService:{getScriptCache:()=>({get:k=>cache.get(k),put:(k,v)=>cache.set(k,v),remove:k=>cache.delete(k)})},LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
  Utilities:{getUuid:()=>crypto.randomUUID(),DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(_,v)=>crypto.createHash('sha256').update(v).digest(),computeHmacSha256Signature:(v,k)=>crypto.createHmac('sha256',k).update(v).digest(),base64EncodeWebSafe:v=>Buffer.from(v).toString('base64url')},
  Session:{getActiveUser:()=>({getEmail:()=>active}),getEffectiveUser:()=>({getEmail:()=> 'alzurokelvin17@gmail.com'})},
- HtmlService:{createHtmlOutput:html,createTemplateFromFile:f=>({evaluate:()=>html(fs.readFileSync(path.join(root,folder,f+'.html'),'utf8').replace(/<\?!=([\s\S]*?)\?>/g,(_,expression)=>vm.runInContext(expression,ctx)))}),XFrameOptionsMode:{ALLOWALL:'ALLOWALL'}},
+ HtmlService:{createHtmlOutput:html,createHtmlOutputFromFile:f=>html(fs.readFileSync(path.join(root,folder,f+'.html'),'utf8')),createTemplateFromFile:f=>({evaluate:()=>html(fs.readFileSync(path.join(root,folder,f+'.html'),'utf8').replace(/<\?!=([\s\S]*?)\?>/g,(_,expression)=>vm.runInContext(expression,ctx)))}),XFrameOptionsMode:{ALLOWALL:'ALLOWALL'}},
  ContentService:{createTextOutput:s=>({text:s,setMimeType(){return this}}),MimeType:{JSON:'json'}}});
  function load(file){vm.runInContext(fs.readFileSync(path.join(root,folder,file),'utf8'),ctx,{filename:folder+'/'+file});}
  return {ctx,props,cache,load,setActive(email){active=email}};
@@ -30,6 +30,18 @@ for(const [app,[folder,security,getSession,file]] of Object.entries(settings)){
  modules[app]={...m,getSession,boot,file};
 }
 assert.equal(Object.keys(modules).length,3,'Una sesión central abre tres aplicaciones');
+// La precarga permanece en DATOS hasta que el módulo confirma sus consultas iniciales.
+const precarga=hub.ctx.abrirAplicacionPortal('ventas',central.token,true),pid=precarga.carga_id;
+assert.equal(hub.ctx.consultarPrecargaPortal([pid],central.token)[0].estado,'ABRIENDO');
+const preloadTicket=new URL(precarga.url).searchParams.get('rim_ticket'),v=modules.ventas;
+const prehtml=v.ctx.rimPortalRender_('Index',{parameter:{rim_ticket:preloadTicket}}).html;
+const preboot=JSON.parse(prehtml.match(/window.RIM_PORTAL_BOOTSTRAP=(.*?);</)[1]);assert.equal(preboot.integrado,true);assert.match(prehtml,/rim-portal-integrado/);
+assert.equal(hub.ctx.consultarPrecargaPortal([pid],central.token)[0].estado,'DATOS');
+v.ctx.registrarCargaPortal('ERROR',preboot.token);assert.equal(hub.ctx.consultarPrecargaPortal([pid],central.token)[0].estado,'ERROR');
+v.ctx.registrarCargaPortal('LISTO',preboot.token);assert.equal(hub.ctx.consultarPrecargaPortal([pid],central.token)[0].estado,'LISTO');
+const stranger=hub.ctx.restaurarSesionPortal('').token;assert.throws(()=>hub.ctx.consultarPrecargaPortal([pid],stranger),/CARGA_NO_AUTORIZADA/);
+assert.throws(()=>v.ctx.registrarCargaPortal('LISTO',v.boot.token),/CARGA_INVALIDA/);
+assert.equal(v.boot.integrado,false,'Abrir en pestaña conserva presentación independiente');
 // Ticket de aplicación distinta, firma modificada, caducidad y repetición de petición.
 const wrong=hub.ctx.abrirAplicacionPortal('ventas',central.token),wrongTicket=new URL(wrong.url).searchParams.get('rim_ticket');assert.throws(()=>modules.compras.ctx.rimPortalPeticion_('canjear',wrongTicket),/PORTAL_ENLACE/);
 const expired=hub.ctx.abrirAplicacionPortal('ventas',central.token),expiredTicket=new URL(expired.url).searchParams.get('rim_ticket'),key=hub.ctx.PORTAL_PASE_PREFIJO_+hub.ctx.portalHash_(expiredTicket),entry=JSON.parse(hub.props.get(key));entry.vence=Date.now()-1;hub.props.set(key,JSON.stringify(entry));assert.throws(()=>modules.ventas.ctx.rimPortalPeticion_('canjear',expiredTicket),/PORTAL_ENLACE/);
@@ -49,6 +61,6 @@ hub.ctx.cerrarSesionPortal(central.token);for(const m of Object.values(modules))
 assert.throws(()=>hub.ctx.obtenerPortal(central.token),/SESION_REQUERIDA/);hub.setActive('intruso@example.invalid');assert.equal(hub.ctx.restaurarSesionPortal('').requiere_login,true);
 assert(!JSON.stringify(Object.fromEntries(hub.props)).includes(central.token),'No se guarda el token central utilizable');
 for(const dir of ['Portal RIM','Maestro_de_Ventas','Maestro_de_Compras','Proceso_PAM'])for(const file of fs.readdirSync(path.join(root,dir)).filter(f=>f.endsWith('.gs')))new vm.Script(fs.readFileSync(path.join(root,dir,file),'utf8'),{filename:dir+'/'+file});
-console.log('SSO: sesión única → tres módulos; canje de un uso; audiencia, firma, vencimiento y repetición; permisos; caída de conexión; revocación global; sintaxis: OK.');
+console.log('SSO: precarga confirmada y aislada por sesión; vista integrada/independiente; sesión única → tres módulos; canje de un uso; audiencia, firma, vencimiento y repetición; permisos; caída de conexión; revocación global; sintaxis: OK.');
 
 module.exports={context,hub,modules,settings,session,root};

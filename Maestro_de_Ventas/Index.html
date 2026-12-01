@@ -3487,6 +3487,7 @@
     }
     async function rimActivarUsuario(u) {
       rimEpoch++; rimUsuario = u; rimActualizarAcceso();
+      if(window.rimPortalDatos)rimPortalDatos('sesion',true);
       rimPulsoVentas();
       var preferencias = rimLeerJson('rim_preferencias:' + u.email, {});
       var sede = ['maracay','elTigre','barquisimeto'].indexOf(preferencias.almacen) >= 0 ? preferencias.almacen : 'maracay';
@@ -3668,8 +3669,10 @@
         var datos=await rimRpc('obtenerInventario',[],true);
         if(!Array.isArray(datos))throw new Error('Respuesta de inventario inválida.');
         catalogo=indexarCatalogo(datos);filtrar(true);
+        if(window.rimPortalDatos)rimPortalDatos('inventario',true);
         lbl.textContent=datos.length?'· Actualizado '+new Date().toLocaleTimeString('es-VE',{timeZone:'America/Caracas',hour:'2-digit',minute:'2-digit'}):'· El catálogo no tiene productos';
       }catch(err){
+        if(window.rimPortalDatos)rimPortalDatos('inventario',false);
         lbl.textContent=catalogo.length?'· Actualización pendiente: se conservan los últimos datos':'· No se pudo cargar. Pulsa recargar para reintentar';
         filtrar(true);
         if(!catalogo.length)document.getElementById('lista-productos').textContent='No se pudo cargar el inventario. Usa el botón de recargar para reintentar.';
@@ -3682,8 +3685,9 @@
         var res=await rimRpc('obtenerComentariosYEstadoTickets',['']);
         if(!res||!res.exito)throw new Error(res&&res.error||'No se pudo cargar seguimiento.');
         procesarDatosSeguimientoYNotificaciones(res.tickets||[],res.comentarios||[],esSilencioso);
+        if(window.rimPortalDatos)rimPortalDatos('seguimiento',true);
         document.getElementById('rim-estado-seguimiento').textContent='Actualizado '+new Date().toLocaleTimeString('es-VE',{timeZone:'America/Caracas',hour:'2-digit',minute:'2-digit'});
-      }catch(err){document.getElementById('rim-estado-seguimiento').textContent='Actualización pendiente. Se conservan los últimos datos.';if(!esSilencioso)mostrarToast(rimError(err));}
+      }catch(err){if(window.rimPortalDatos)rimPortalDatos('seguimiento',false);document.getElementById('rim-estado-seguimiento').textContent='Actualización pendiente. Se conservan los últimos datos.';if(!esSilencioso)mostrarToast(rimError(err));}
       finally{rimSeguimientoOcupado=false;}
     }
     function iniciarPollingVentas(){setInterval(function(){

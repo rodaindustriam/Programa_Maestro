@@ -370,10 +370,12 @@ async function cargarDatosPAM() {
     (res.asesoras || []).forEach(a=>selector.add(new Option(a,a)));
     if ((res.asesoras || []).includes(actual)) selector.value=actual;
     renderizarTablero();pamMostrarPendientes();
+    if(window.rimPortalDatos)rimPortalDatos('tablero',true);
     estado.textContent='Actualizado '+new Date().toLocaleTimeString('es-VE',{timeZone:'America/Caracas',hour:'2-digit',minute:'2-digit'})+' · '+(pamReal?(new Set(solicitudesPAM.filter(p=>!p.fuera_circuito).map(p=>p.lead_id)).size)+' leads · '+solicitudesPAM.filter(p=>!p.sin_articulos).length+' artículos registrados':solicitudesPAM.length+' solicitudes');
   } catch(error) {
     if(revision!==pamRevisionPerfil)return;
     pamEstadoKommo(false);
+    if(window.rimPortalDatos)rimPortalDatos('tablero',false);
     estado.textContent=error.message+' Pulsa Actualizar para reintentar.';
     estado.parentElement.classList.add('error');
     if(!solicitudesPAM.length)document.getElementById('drd-columnas').innerHTML='<div class="empty">No se pudo consultar el D.R.D.</div>';

@@ -1,0 +1,72 @@
+<!-- Presentación y señal de carga exclusivas del Portal; sin alterar permisos. -->
+<script>
+(function(){
+ var boot=window.RIM_PORTAL_BOOTSTRAP;
+ if(!boot || !boot.integrado)return;
+ document.documentElement.classList.add('rim-portal-integrado');
+ document.documentElement.dataset.rimModulo=boot.app;
+ var necesarias={ventas:['sesion','inventario','seguimiento'],compras:['pedidos','proveedores','comentarios'],pam:['tablero']}[boot.app]||[];
+ var datos={},enviando=false,confirmado='',pendiente='',reintento,completado=false,inicio=Date.now();
+ function enviar(){
+  if(completado || Date.now()-inicio>180000 || enviando || !pendiente || pendiente===confirmado)return;
+  enviando=true;var estado=pendiente;
+  google.script.run.withSuccessHandler(function(){enviando=false;confirmado=estado;if(estado==='LISTO')completado=true;else if(pendiente!==confirmado)enviar();}).withFailureHandler(function(){enviando=false;clearTimeout(reintento);reintento=setTimeout(enviar,3000);}).registrarCargaPortal(estado,boot.token);
+ }
+ window.rimPortalDatos=function(clave,correcto){
+  if(completado || necesarias.indexOf(clave)<0)return;
+  datos[clave]=correcto===true;
+  if(necesarias.some(function(k){return datos[k]===false;}))pendiente='ERROR';
+  else if(necesarias.every(function(k){return datos[k]===true;}))pendiente='LISTO';
+  else return;
+  enviar();
+ };
+ document.addEventListener('DOMContentLoaded',function(){
+  if(boot.app==='ventas'){
+   var acciones=document.querySelector('.rim-ventas-heading-actions'),barra=document.querySelector('#rim-cabecera .rim-acciones');if(acciones&&barra)barra.appendChild(acciones);
+  }
+  if(boot.app==='compras'){
+   var acciones=document.querySelector('.rim-compras-actions'),barra=document.querySelector('.rim-compras-tabs');if(acciones&&barra)barra.appendChild(acciones);
+  }
+  if(boot.app==='pam'){
+   var acciones=document.querySelector('.topbar .actions'),barra=document.querySelector('.view-tabs');if(acciones&&barra)barra.appendChild(acciones);
+  }
+ });
+})();
+</script>
+<style>
+html.rim-portal-integrado body{min-height:100dvh;background:#edf2f6}
+html.rim-portal-integrado[data-rim-modulo="ventas"] .rim-ventas-brand,
+html.rim-portal-integrado[data-rim-modulo="ventas"] .rim-ventas-intro,
+html.rim-portal-integrado[data-rim-modulo="compras"] .rim-compras-topbar,
+html.rim-portal-integrado[data-rim-modulo="compras"] .rim-compras-intro,
+html.rim-portal-integrado[data-rim-modulo="pam"] header.topbar,
+html.rim-portal-integrado[data-rim-modulo="pam"] .rim-pam-intro{display:none!important}
+html.rim-portal-integrado[data-rim-modulo="ventas"] #rim-cabecera{background:#fff;box-shadow:none;border:0}
+html.rim-portal-integrado[data-rim-modulo="ventas"] #rim-cabecera .rim-acciones{max-width:none;padding:8px 16px;gap:7px}
+html.rim-portal-integrado[data-rim-modulo="ventas"] .rim-ventas-heading-actions{margin-left:auto;gap:7px}
+html.rim-portal-integrado[data-rim-modulo="ventas"] .rim-ventas-heading-actions button{padding:8px 10px}
+html.rim-portal-integrado[data-rim-modulo="ventas"] .rim-search{max-width:none}
+html.rim-portal-integrado[data-rim-modulo="compras"] .compras-header{background:#fff;box-shadow:none}
+html.rim-portal-integrado[data-rim-modulo="compras"] .rim-compras-tabs{max-width:none;display:flex;align-items:center;flex-wrap:wrap;padding:8px 16px;gap:7px}
+html.rim-portal-integrado[data-rim-modulo="compras"] .rim-compras-actions{margin-left:auto;gap:7px}
+html.rim-portal-integrado[data-rim-modulo="compras"] .rim-compras-actions>div:has(#lbl-usuario-conectado),
+html.rim-portal-integrado[data-rim-modulo="compras"] #live-indicator-badge{display:none!important}
+html.rim-portal-integrado[data-rim-modulo="compras"] .rim-compras-actions button{color:#116f55;background:#edf6f2;border-color:#d0e5dc}
+html.rim-portal-integrado[data-rim-modulo="compras"] .rim-compras-sync{margin-top:8px}
+html.rim-portal-integrado[data-rim-modulo="pam"] .view-tabs{max-width:none;padding:8px 16px;display:flex;align-items:center;gap:7px}
+html.rim-portal-integrado[data-rim-modulo="pam"] .view-tabs>.actions{margin-left:auto;display:flex;align-items:center;gap:7px}
+html.rim-portal-integrado[data-rim-modulo="pam"] #pam-user{display:none!important}
+html.rim-portal-integrado[data-rim-modulo="pam"] #btn-integracion{background:#edf5f1;border-color:#d5e4dc;color:#466557}
+html.rim-portal-integrado[data-rim-modulo="pam"] #btn-integracion[data-conectado="true"]{color:#146c4f;border-color:#9bcbb4}
+html.rim-portal-integrado[data-rim-modulo="pam"] .view-tabs .actions .btn.primary{background:#986112;border-color:#986112;color:#fff}
+html.rim-portal-integrado[data-rim-modulo="pam"] .shell{max-width:none;padding:12px 16px 24px}
+html.rim-portal-integrado[data-rim-modulo="pam"] .status-line{margin:0 0 10px}
+html.rim-portal-integrado[data-rim-modulo="pam"] .filters{padding:12px 16px;margin-bottom:14px}
+@media(max-width:700px){
+ html.rim-portal-integrado[data-rim-modulo="ventas"] #rim-cabecera .rim-acciones{padding:8px 12px}
+ html.rim-portal-integrado[data-rim-modulo="ventas"] .rim-ventas-heading-actions{margin-left:0}
+ html.rim-portal-integrado[data-rim-modulo="compras"] .rim-compras-tabs{padding:8px 12px}
+ html.rim-portal-integrado[data-rim-modulo="pam"] .view-tabs{padding:8px 12px;flex-wrap:wrap}
+ html.rim-portal-integrado[data-rim-modulo="pam"] .view-tabs>.actions{width:auto;flex-wrap:wrap}
+}
+</style>

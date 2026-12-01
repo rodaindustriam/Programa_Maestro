@@ -27,13 +27,24 @@ function rimPortalRender_(archivo,e){
  var central=rimPortalPeticion_('canjear',ticket),perfil=pamAuthPerfil_(central.email);
  if(!perfil)throw new Error('PERFIL_NO_AUTORIZADO');
  var token=pamAuthId_();
- pamAuthGuardarSesion_(token,{email:perfil.email,nombre:perfil.nombre,rol:perfil.rol,vence:central.vence,portal_sid:central.sid});
- var bootstrap=JSON.stringify({token:token,app:RIM_PORTAL_APP_,email:perfil.email}).replace(/</g,'\u003c');
+ pamAuthGuardarSesion_(token,{email:perfil.email,nombre:perfil.nombre,rol:perfil.rol,vence:central.vence,portal_sid:central.sid,portal_carga:central.carga_id||''});
+ var bootstrap=JSON.stringify({token:token,app:RIM_PORTAL_APP_,email:perfil.email,integrado:central.integrado===true}).replace(/</g,'\u003c');
  var html=HtmlService.createTemplateFromFile(archivo).evaluate().getContent();
  var inicio='<meta name="referrer" content="no-referrer"><script>window.RIM_PORTAL_BOOTSTRAP='+bootstrap+';<'+ '/script><style>[onclick="cerrarSesion()"],#pam-salir{display:none!important}</style>';
- html=html.replace(/<head(?:\s[^>]*)?>/i,function(m){return m+inicio;});
+ var integrado=HtmlService.createHtmlOutputFromFile('PortalIntegrado').getContent();
+ html=html.replace(/<head(?:\s[^>]*)?>/i,function(m){return m+inicio+integrado;});
  return HtmlService.createHtmlOutput(html).setTitle('RIM · '+RIM_PORTAL_APP_).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL).addMetaTag('viewport','width=device-width,initial-scale=1');
  }catch(error){
  return HtmlService.createHtmlOutput('<!doctype html><html lang="es"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:Arial;padding:32px;color:#27323c"><h2>No se pudo abrir la aplicación</h2><p>Vuelve al Portal RIM y pulsa Reabrir. Si el problema continúa, revisa las propiedades de conexión y la versión publicada del módulo.</p></body></html>').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
  }
+}
+
+// La confirmación procede de las respuestas reales de datos del módulo.
+function registrarCargaPortal(estado,token){
+ pamAuthUsuario_(token);
+ if(estado!=='LISTO' && estado!=='ERROR')throw new Error('CARGA_INVALIDA');
+ var raw=PropertiesService.getScriptProperties().getProperty(PAM_AUTH_SESION_PREFIJO_+pamAuthHash_(token)),u=raw && JSON.parse(raw);
+ if(!u || !u.portal_carga)throw new Error('CARGA_INVALIDA');
+ rimPortalPeticion_(estado==='LISTO'?'carga_lista':'carga_error',u.portal_carga);
+ return {exito:true};
 }

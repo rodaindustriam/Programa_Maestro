@@ -127,19 +127,65 @@ html,body{margin:0;background:#edf1f5}#rim-portal-mockup{color-scheme:light;font
 #rim-portal-message{padding:20px;color:#536676;font-size:14px}#rim-portal-mockup .rim-small-btn{font-size:14px;padding:9px 12px}#rim-portal-mockup .rim-app-state{font-size:12px}
 @media(max-width:700px){#rim-portal-mockup .rim-topbar{padding:16px}#rim-portal-workspace{padding:0 6px 6px}.rim-work-frame{height:calc(100dvh - 180px);border-radius:8px}#rim-portal-mockup .rim-profile-text{display:none}#rim-portal-mockup .rim-app p{font-size:13px}#rim-portal-mockup .rim-app strong{font-size:14px}}
 
+
+/* Una sola cabecera y un área de trabajo continua, sin marco de página anidada. */
+html,body{height:100%;overflow:hidden}
+#rim-portal-mockup .rim-window{height:100dvh;min-height:0;display:flex;flex-direction:column}
+#rim-portal-mockup .rim-topbar{min-height:64px;padding:10px 20px;flex:none;gap:12px}
+#rim-portal-mockup .rim-brand{min-width:0;flex:1}
+#rim-portal-mockup .rim-wordmark{min-width:0;letter-spacing:0;font-size:14px}
+#rim-portal-mockup .rim-wordmark strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rim-portal-mockup .rim-wordmark small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+#rim-portal-mockup .rim-header-controls{display:flex;gap:6px;align-items:center}
+#rim-portal-mockup .rim-header-btn{padding:8px 10px;color:#e4edf5;background:#ffffff09;border:1px solid #ffffff25;border-radius:8px;white-space:nowrap;font-size:12px}
+#rim-portal-mockup .rim-header-btn:hover{background:#ffffff18}
+#rim-portal-mockup .rim-header-btn:disabled{opacity:.35}
+#rim-portal-mockup .rim-top-actions{flex:none;gap:9px}
+#rim-portal-mockup .rim-content{min-height:0;flex:1;overflow:auto}
+#rim-portal-workspace{padding:0;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#rim-portal-frames{flex:1;min-height:0;position:relative}
+#rim-portal-mockup .rim-work-frame{display:block;width:100%;height:100%;min-height:0;border:0;border-radius:0;background:transparent;margin:0}
+#rim-portal-mockup .rim-popover{top:65px;z-index:15;max-width:calc(100% - 24px)}
+#rim-portal-preload{position:absolute;inset:0;z-index:18;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 40% 20%,#fff,transparent 65%),linear-gradient(135deg,#e0ebf6,#edf1f5,#dfe5ef);overflow:auto}
+#rim-portal-mockup .rim-preload-card{width:min(460px,100%);background:#ffffffed;border:1px solid #fff;border-radius:24px;padding:30px;box-shadow:0 16px 60px #253d5b12;text-align:center}
+#rim-portal-mockup .rim-preload-card h2{font-size:23px;letter-spacing:-.6px;margin:8px 0 10px}
+#rim-portal-mockup #rim-preload-description{font-size:14px;color:#627281;line-height:1.6}
+#rim-portal-mockup .rim-preload-gear{display:inline-block;font-size:54px;line-height:1.2;color:#155ba2;animation:rim-gear 5s linear infinite;margin-bottom:16px}
+#rim-portal-mockup #rim-preload-percent{display:block;font-size:32px;color:#155ba2;margin:18px 0 10px;font-variant-numeric:tabular-nums}
+#rim-portal-mockup .rim-preload-track{height:6px;border-radius:6px;overflow:hidden;background:#e6edf4}
+#rim-portal-mockup .rim-preload-track span{display:block;width:0;height:100%;background:#246cb0;transition:width .25s}
+#rim-portal-mockup #rim-preload-apps{list-style:none;margin:18px 0;padding:0;text-align:left;display:grid;gap:10px}
+#rim-portal-mockup #rim-preload-apps li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #edf1f5;font-size:13px}
+#rim-portal-mockup #rim-preload-apps small{font-size:12px;color:#6a7d8c}
+#rim-portal-mockup #rim-preload-apps [data-state="LISTO"] small{color:#137354}
+#rim-portal-mockup #rim-preload-apps [data-state="ERROR"] small{color:#985a19}
+#rim-portal-mockup .rim-preload-exit{display:block;margin:16px auto 0;border:0;background:transparent;color:#647989;font-size:12px}
+@keyframes rim-gear{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#rim-portal-mockup .rim-preload-gear{animation:none}#rim-portal-mockup .rim-preload-track span{transition:none}}
+@media(max-width:700px){
+ #rim-portal-mockup .rim-topbar{padding:8px 12px;gap:8px;flex-wrap:wrap}
+ #rim-portal-mockup .rim-top-actions{gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+ #rim-portal-mockup .rim-header-controls{gap:4px}
+ #rim-portal-mockup .rim-header-btn{padding:7px 8px;font-size:11px}
+ #rim-portal-mockup .rim-wordmark{max-width:160px}
+ #rim-portal-mockup .rim-logo{width:40px;font-size:23px}
+ #rim-portal-mockup .rim-preload-card{padding:24px 20px}
+}
+
   </style>
   <div class="rim-window">
     <header class="rim-topbar">
-      <button class="rim-brand" type="button" data-home aria-label="Portal RIM, inicio"><span class="rim-logo">RIM</span><span class="rim-wordmark">Portal RIM<small>Rodaindustria Maracay</small></span></button>
+      <button class="rim-brand" type="button" data-home aria-label="Portal RIM, inicio"><span class="rim-logo">RIM</span><span class="rim-wordmark"><strong id="rim-portal-app-title">Portal RIM</strong><small id="rim-portal-breadcrumb">Aplicaciones</small></span></button>
       <div class="rim-top-actions">
+        <div class="rim-header-controls"><button class="rim-header-btn" data-home type="button">Aplicaciones</button><button class="rim-header-btn" id="rim-portal-reload" type="button" disabled>Reabrir</button><button class="rim-header-btn" id="rim-portal-newtab" type="button" disabled>Abrir en pestaña</button></div>
         <button type="button" class="rim-icon-button" data-popover="apps" aria-label="Cambiar de aplicación" aria-expanded="false"><i data-lucide="grid-2x2" aria-hidden="true"></i></button>
         <button type="button" class="rim-profile" data-popover="profile" aria-label="Mi perfil" aria-expanded="false"><span class="rim-avatar" id="rim-portal-avatar">RIM</span><span class="rim-profile-text"><strong id="rim-portal-person"></strong><small id="rim-portal-role-label"></small></span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
       </div>
     </header>
-    <div class="rim-demo-line"><span id="rim-portal-breadcrumb">Portal / Aplicaciones</span><span><span class="rim-demo-dot" aria-hidden="true"></span>Sesión central</span></div>
     <div class="rim-popover" id="rim-portal-popover" hidden></div>
     <main class="rim-content" id="rim-portal-main" hidden></main>
-    <section id="rim-portal-workspace" hidden aria-label="Aplicación abierta"><div class="rim-work-toolbar"><strong id="rim-portal-app-title"></strong><button class="rim-small-btn" data-home type="button">Aplicaciones</button><button class="rim-small-btn" id="rim-portal-reload" type="button">Reabrir</button><button class="rim-small-btn" id="rim-portal-newtab" type="button">Abrir en pestaña</button></div><p id="rim-portal-message" role="status" hidden></p><div id="rim-portal-frames"></div></section>
+    <section id="rim-portal-workspace" hidden aria-label="Aplicación abierta"><p id="rim-portal-message" role="status" hidden></p><div id="rim-portal-frames"></div></section>
+    <section id="rim-portal-preload" hidden role="dialog" aria-modal="true" aria-labelledby="rim-preload-title"><div class="rim-preload-card"><span class="rim-preload-gear" aria-hidden="true">⚙</span><p class="rim-overline">Portal RIM</p><h2 id="rim-preload-title">Preparando tus aplicaciones</h2><p id="rim-preload-description">Cargando las interfaces y sus datos iniciales.</p><strong id="rim-preload-percent">0%</strong><div id="rim-preload-progress" class="rim-preload-track" role="progressbar" aria-label="Carga de aplicaciones" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><ul id="rim-preload-apps" aria-live="polite"></ul><button id="rim-preload-retry" type="button" class="rim-small-btn" hidden>Reintentar carga pendiente</button><button data-logout type="button" class="rim-preload-exit">Cerrar sesión</button></div></section>
     <section id="rim-portal-login"><form id="rim-login-form"><span style="color:#155ba2;font-weight:bold;letter-spacing:2px">RIM</span><h1>Tu espacio de trabajo</h1><p>Un solo acceso para tus aplicaciones.</p><label for="rim-login-email">Correo de trabajo</label><input id="rim-login-email" type="email" autocomplete="email" required disabled><button class="rim-login-primary" id="rim-login-button" type="submit" disabled>Continuar con Google</button><button class="rim-small-btn" id="rim-login-native" type="button" disabled>Continuar con sesión activa</button><p id="rim-login-status" role="status">Verificando sesión…</p><button class="rim-small-btn" id="rim-login-cancel" type="button" hidden>Cancelar acceso</button></form></section>
     <div id="rim-portal-toast" role="status" hidden></div>
   </div>
@@ -147,8 +193,8 @@ html,body{margin:0;background:#edf1f5}#rim-portal-mockup{color-scheme:light;font
 
 (function(){
  'use strict';
- const $=id=>document.getElementById(id),root=$('rim-portal-mockup'),frames=new Map(),opening=new Map();
- let token='',profile=null,apps=[],active=null,epoch=0,loginRevision=0,loginTimer,popup,toastTimer,logoutPending=false;
+ const $=id=>document.getElementById(id),root=$('rim-portal-mockup'),frames=new Map(),opening=new Map(),loads=new Map();
+ let token='',profile=null,apps=[],active=null,epoch=0,loginRevision=0,loginTimer,popup,toastTimer,logoutPending=false,loading=false,ready=false,loadTimer=null,loadBusy=false,loadRound=0;
  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const paths={'shopping-cart':'M3 3h2l3 12h11l3-8H6 M9 21h.01 M19 21h.01','package-search':'M12 3 3 8v9l9 5 9-5V8z M3 8l9 5 9-5 M12 13v9 M8 5l9 5','workflow':'M4 4h6v6H4z M14 14h6v6h-6z M7 10v7h7 M10 7h7v7','warehouse':'M3 21V8l9-5 9 5v13 M7 21V11h10v10 M7 15h10 M7 18h10','grid-2x2':'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','chevron-down':'m6 9 6 6 6-6'};
  const icon=name=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(paths[name]||paths['grid-2x2'])+'"/></svg>';
@@ -157,46 +203,100 @@ html,body{margin:0;background:#edf1f5}#rim-portal-mockup{color-scheme:light;font
  function rpc(name,args=[]){return new Promise((resolve,reject)=>{if(!window.google || !google.script){reject(new Error('Abre el Portal desde su implementación de Apps Script.'));return;}google.script.run.withSuccessHandler(resolve).withFailureHandler(e=>reject(new Error(e.message||String(e))))[name](...args);});}
  function toast(text){$('rim-portal-toast').textContent=text;$('rim-portal-toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('rim-portal-toast').hidden=true,6500);}
  function popoverClose(){$('rim-portal-popover').hidden=true;root.querySelectorAll('[data-popover]').forEach(b=>b.setAttribute('aria-expanded','false'));}
- function frameClear(){frames.forEach(f=>{f.src='about:blank';f.remove();});frames.clear();opening.clear();active=null;}
+ function frameClear(){loadRound++;clearTimeout(loadTimer);loading=false;ready=false;loadBusy=false;loads.clear();$('rim-portal-preload').hidden=true;frames.forEach(f=>{f.src='about:blank';f.remove();});frames.clear();opening.clear();active=null;}
  function loginShow(message=''){
  epoch++;token='';profile=null;apps=[];storage(null);cancelLogin();frameClear();popoverClose();
  $('rim-portal-main').replaceChildren();$('rim-portal-main').hidden=true;$('rim-portal-workspace').hidden=true;$('rim-portal-login').hidden=false;$('rim-login-status').textContent=message;
- $('rim-portal-person').textContent='';$('rim-portal-role-label').textContent='';$('rim-portal-avatar').textContent='RIM';$('rim-portal-breadcrumb').textContent='Portal / Acceso';
+ headerState();$('rim-portal-person').textContent='';$('rim-portal-role-label').textContent='';$('rim-portal-avatar').textContent='RIM';$('rim-portal-breadcrumb').textContent='Portal / Acceso';
  }
  async function activate(credentials){
- const revision=++epoch;token=credentials.token;storage(token);
+ const revision=++epoch;frameClear();token=credentials.token;storage(token);
  const data=await rpc('obtenerPortal',[token]);if(revision!==epoch)return;
  profile=data.usuario;apps=data.apps;$('rim-portal-login').hidden=true;
  $('rim-portal-person').textContent=profile.nombre;$('rim-portal-role-label').textContent=profile.rol;$('rim-portal-avatar').textContent=profile.nombre.split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase();
- renderHome();
+ renderHome();iniciarPrecarga();
  }
  function renderHome(){
- active=null;frames.forEach(f=>f.hidden=true);$('rim-portal-workspace').hidden=true;$('rim-portal-main').hidden=false;popoverClose();$('rim-portal-breadcrumb').textContent='Portal / Aplicaciones';
+ if(!profile || loading)return;
+ active=null;frames.forEach(f=>f.hidden=true);$('rim-portal-workspace').hidden=true;$('rim-portal-main').hidden=false;popoverClose();headerState();
  $('rim-portal-main').innerHTML='<div class="rim-home-title"><div><div class="rim-overline">Portal de aplicaciones</div><h1>Todo RIM, <span>en un solo lugar.</span></h1><p>Elige una aplicación para comenzar.</p></div></div><div class="rim-app-grid">'+apps.map(a=>'<button class="rim-app" type="button" data-app="'+esc(a.id)+'"'+(a.disponible?'':' disabled')+'><span class="rim-app-icon '+esc(a.color)+'">'+icon(a.icono)+'</span><strong>'+esc(a.nombre)+'</strong><p>'+esc(a.descripcion)+'</p><span class="rim-app-state">'+esc(a.estado)+'</span></button>').join('')+'</div><div class="rim-home-foot"><span>Impulsando el desarrollo industrial</span><span>'+esc(profile.rol)+'</span></div>';
  }
  function workspace(id){
- active=id;const app=apps.find(a=>a.id===id);$('rim-portal-main').hidden=true;$('rim-portal-workspace').hidden=false;$('rim-portal-app-title').textContent=app.nombre;$('rim-portal-breadcrumb').textContent='Portal / '+app.nombre;
+ active=id;const app=apps.find(a=>a.id===id);$('rim-portal-main').hidden=true;$('rim-portal-workspace').hidden=false;headerState();
  frames.forEach((f,key)=>f.hidden=key!==id);popoverClose();$('rim-portal-message').hidden=frames.has(id);$('rim-portal-message').textContent='Abriendo '+app.nombre+'…';
  }
- async function openApp(id,reload=false,newTab=false){
- const app=apps.find(a=>a.id===id);if(!profile || !app || !app.disponible)return;
- if(!newTab)workspace(id);
+ async function openApp(id,reload=false,newTab=false,precarga=false){
+ const app=apps.find(a=>a.id===id);if(!profile || !app || !app.disponible || (loading&&!precarga))return;
+ if(!newTab && !precarga)workspace(id);
  if(!reload && !newTab && (frames.has(id)||opening.has(id)))return;
- const revision=epoch;
+ const revision=epoch,entry=precarga?loads.get(id):null;
  const external=newTab?window.open('about:blank','_blank'):null;
  if(newTab && !external){toast('Permite las ventanas emergentes para abrir la aplicación.');return;}
  if(external)external.document.body.textContent='Abriendo '+app.nombre+'…';
  if(!newTab)opening.set(id,true);
  try{
- const res=await rpc('abrirAplicacionPortal',[id,token]);if(revision!==epoch){if(external)external.close();return;}
+ const res=await limitedRpc('abrirAplicacionPortal',[id,token,!newTab]);if(revision!==epoch || (precarga && loads.get(id)!==entry)){if(external)external.close();return;}
  if(!/^https:\/\/script\.google\.com\/macros\/s\/[^/?#]+\/exec\?rim_ticket=[A-Za-z0-9_-]{64,128}$/.test(res.url) || res.app!==id)throw new Error('La dirección de la aplicación no es válida.');
  if(newTab){external.opener=null;external.location.href=res.url;return;}
+ if(!/^[A-Za-z0-9_-]{32,128}$/.test(res.carga_id||''))throw new Error('Actualiza la conexión del Portal y publica las nuevas versiones.');
+ if(precarga){const l=loads.get(id);l.id=res.carga_id;}
  if(frames.has(id)){frames.get(id).src='about:blank';frames.get(id).remove();}
  const frame=document.createElement('iframe');frame.className='rim-work-frame';frame.title=app.nombre;frame.referrerPolicy='no-referrer';frame.allow='clipboard-write';frame.hidden=active!==id;
  frame.addEventListener('load',()=>{if(revision===epoch && active===id)$('rim-portal-message').hidden=true;});
  frame.src=res.url;frames.set(id,frame);$('rim-portal-frames').append(frame);
- }catch(error){if(external)external.close();if(revision!==epoch)return;if(/SESION_REQUERIDA/.test(error.message)){loginShow('Tu sesión venció. Ingresa nuevamente.');return;}toast(error.message);if(active===id){$('rim-portal-message').textContent='No se pudo abrir la aplicación. Pulsa Reabrir para intentar de nuevo.';$('rim-portal-message').hidden=false;}}
+ }catch(error){if(external)external.close();if(revision!==epoch)return;if(/SESION_REQUERIDA/.test(error.message)){loginShow('Tu sesión venció. Ingresa nuevamente.');return;}if(precarga){const l=loads.get(id);if(l){l.estado='ERROR';l.expirada=true;}mostrarProgreso();}else toast(error.message);if(!precarga && active===id){$('rim-portal-message').textContent='No se pudo abrir la aplicación. Pulsa Reabrir para intentar de nuevo.';$('rim-portal-message').hidden=false;}}
  finally{if(revision===epoch && !newTab)opening.delete(id);}
+ }
+ function headerState(){
+ const app=apps.find(a=>a.id===active);
+ $('rim-portal-app-title').textContent=app?app.nombre:'Portal RIM';
+ $('rim-portal-breadcrumb').textContent=app?'Portal / '+app.nombre:'Rodaindustria Maracay';
+ $('rim-portal-reload').disabled=!ready || !app || loading;$('rim-portal-newtab').disabled=!ready || !app || loading;
+ document.querySelector('.rim-topbar').inert=loading;$('rim-portal-main').inert=loading;$('rim-portal-workspace').inert=loading;
+ }
+ function limitedRpc(name,args){
+ return new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('La conexión tardó más de lo esperado. Reintenta la carga.')),25000);rpc(name,args).then(r=>{clearTimeout(timer);resolve(r);},e=>{clearTimeout(timer);reject(e);});});
+ }
+ function mostrarProgreso(){
+ const list=apps.filter(a=>a.disponible),value=list.reduce((n,a)=>n+(loads.get(a.id)?.avance||0),0);
+ const percent=list.length?Math.floor(100*value/list.length):100;
+ $('rim-preload-percent').textContent=percent+'%';$('rim-preload-progress').setAttribute('aria-valuenow',String(percent));$('rim-preload-progress').firstElementChild.style.width=percent+'%';
+ const labels={ABRIENDO:'Abriendo…',DATOS:'Cargando datos…',LISTO:'Lista',ERROR:'Carga pendiente'};
+ $('rim-preload-apps').innerHTML=list.map(a=>{const l=loads.get(a.id)||{estado:'ABRIENDO'};return '<li data-app-load="'+esc(a.id)+'" data-state="'+l.estado+'"><span>'+esc(a.nombre)+'</span><small>'+labels[l.estado]+'</small></li>';}).join('');
+ const errors=[...loads.values()].some(l=>l.estado==='ERROR');$('rim-preload-retry').hidden=!errors;$('rim-preload-retry').disabled=opening.size>0;
+ $('rim-preload-title').textContent=errors?'Hay una carga pendiente':'Preparando tus aplicaciones';
+ $('rim-preload-description').textContent=errors?'Reintenta la aplicación pendiente. Las que ya están listas se conservan.':'Cargando las interfaces y sus datos iniciales.';
+ }
+ async function iniciarPrecarga(reintentar=false,solo=null){
+ if(!profile)return;clearTimeout(loadTimer);const revision=epoch,round=++loadRound;
+ const available=apps.filter(a=>a.disponible),target=active;
+ loading=true;ready=false;loadBusy=false;$('rim-portal-preload').hidden=false;popoverClose();headerState();
+ const todo=available.filter(a=>!reintentar || a.id===solo || (!solo && loads.get(a.id)?.estado!=='LISTO'));
+ todo.forEach(a=>loads.set(a.id,{estado:'ABRIENDO',avance:0,id:'',desde:Date.now(),expirada:false}));
+ mostrarProgreso();
+ await Promise.allSettled(todo.map(a=>openApp(a.id,true,false,true)));
+ if(revision!==epoch || round!==loadRound)return;
+ mostrarProgreso();consultarProgreso(revision,target,round);
+ }
+ async function consultarProgreso(revision,target,round){
+ if(revision!==epoch || round!==loadRound || !loading || loadBusy)return;
+ const pending=[...loads.values()].filter(l=>l.estado!=='LISTO' && l.id && !l.expirada);
+ pending.forEach(l=>{if(Date.now()-l.desde>120000){l.expirada=true;l.estado='ERROR';}});
+ const ids=pending.filter(l=>!l.expirada).map(l=>l.id);
+ if(ids.length){
+ loadBusy=true;
+ try{
+ const response=await limitedRpc('consultarPrecargaPortal',[ids,token]);if(revision!==epoch || round!==loadRound)return;
+ response.forEach(r=>{const l=loads.get(r.app);if(!l || l.id!==r.id)return;l.estado=r.estado;if(r.estado==='DATOS')l.avance=Math.max(l.avance,.4);if(r.estado==='LISTO')l.avance=1;});
+ }catch(error){if(revision!==epoch || round!==loadRound)return;if(/SESION_REQUERIDA/.test(error.message)){loginShow('Tu sesión venció. Ingresa nuevamente.');return;}pending.forEach(l=>{l.estado='ERROR';});}
+ finally{if(revision===epoch && round===loadRound)loadBusy=false;}
+ }
+ if(revision!==epoch || round!==loadRound || !loading)return;mostrarProgreso();
+ if(apps.filter(a=>a.disponible).every(a=>loads.get(a.id)?.estado==='LISTO')){
+ loading=false;ready=true;$('rim-portal-preload').hidden=true;headerState();
+ if(target && frames.has(target))workspace(target);else renderHome();return;
+ }
+ if([...loads.values()].some(l=>l.id && l.estado!=='LISTO' && !l.expirada))loadTimer=setTimeout(()=>consultarProgreso(revision,target,round),1500);
  }
  function cancelLogin(){loginRevision++;clearTimeout(loginTimer);if(popup && !popup.closed)popup.close();popup=null;$('rim-login-email').disabled=false;$('rim-login-button').disabled=false;$('rim-login-native').disabled=false;$('rim-login-cancel').hidden=true;}
  async function startLogin(event){
@@ -220,15 +320,16 @@ html,body{margin:0;background:#edf1f5}#rim-portal-mockup{color-scheme:light;font
  }
  root.addEventListener('click',event=>{
  const app=event.target.closest('[data-app]');if(app){openApp(app.dataset.app);return;}
- if(event.target.closest('[data-home]')){if(profile)renderHome();return;}
+ if(event.target.closest('[data-home]')){if(profile&&!loading)renderHome();return;}
  if(event.target.closest('[data-logout]')){logout();return;}
- const button=event.target.closest('[data-popover]');if(button){if(!profile)return;const type=button.dataset.popover,p=$('rim-portal-popover'),wasOpen=!p.hidden && p.dataset.panel===type;popoverClose();if(wasOpen)return;p.dataset.panel=type;
+ const button=event.target.closest('[data-popover]');if(button){if(!profile||loading)return;const type=button.dataset.popover,p=$('rim-portal-popover'),wasOpen=!p.hidden && p.dataset.panel===type;popoverClose();if(wasOpen)return;p.dataset.panel=type;
  p.innerHTML=type==='apps'?'<h3>Aplicaciones</h3><div class="rim-app-switch">'+apps.filter(a=>a.disponible).map(a=>'<button type="button" data-app="'+esc(a.id)+'">'+esc(a.nombre)+'</button>').join('')+'</div>':'<h3>'+esc(profile.nombre)+'</h3><p>'+esc(profile.email)+'</p><p>'+esc(profile.rol)+'</p><button type="button" class="rim-small-btn" data-logout>Cerrar sesión</button>';
  p.hidden=false;button.setAttribute('aria-expanded','true');return;}
  if(!event.target.closest('.rim-popover'))popoverClose();
  });
  root.addEventListener('keydown',e=>{if(e.key==='Escape')popoverClose();});
- $('rim-portal-reload').onclick=()=>{if(active)openApp(active,true);};$('rim-portal-newtab').onclick=()=>{if(active)openApp(active,false,true);};
+ $('rim-portal-reload').onclick=()=>{if(active&&!loading)iniciarPrecarga(true,active);};$('rim-portal-newtab').onclick=()=>{if(active&&!loading)openApp(active,false,true);};
+ $('rim-preload-retry').onclick=()=>iniciarPrecarga(true);
  $('rim-login-form').onsubmit=startLogin;$('rim-login-cancel').onclick=cancelLogin;$('rim-login-native').onclick=()=>restore(false);
  setInterval(async()=>{if(!token || document.hidden)return;const revision=epoch;try{await rpc('obtenerSesionPortal',[token]);}catch(error){if(revision!==epoch)return;if(/SESION_REQUERIDA/.test(error.message))loginShow('Tu sesión venció o fue cerrada. Ingresa nuevamente.');else toast('No se pudo comprobar la conexión del Portal.');}},60000);
  window.addEventListener('storage',e=>{if(e.key==='RIM_PORTAL_TOKEN_V1' && token && e.newValue!==token)loginShow('La sesión cambió en otra pestaña. Ingresa nuevamente.');});

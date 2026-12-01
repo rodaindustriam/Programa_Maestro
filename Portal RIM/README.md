@@ -9,6 +9,8 @@ Entrada de Apps Script para Ventas, Compras y Proceso PAM con una sesión centra
 - `ConexionModulos.gs`: pases de acceso de un uso y validación central de sesiones.
 - `appsscript.json`: manifiesto inicial privado. La guía explica el acceso requerido para la conexión entre servidores.
 
+**Cabecera única y precarga inicial:** [ACTUALIZACION_INTEGRADA.md](ACTUALIZACION_INTEGRADA.md). Si ya utilizas el Portal, aplica esta actualización sobre las mismas implementaciones.
+
 Instalación y propiedades: [INSTALACION.md](INSTALACION.md).
 
 Logística e Inventario conserva su acceso reservado en preparación; todavía no tiene aplicación de negocio implementada. Los permisos reales determinan qué iconos recibe cada usuario. El Portal no consulta ni modifica hojas de negocio.
