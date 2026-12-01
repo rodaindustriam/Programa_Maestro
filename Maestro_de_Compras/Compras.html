@@ -123,9 +123,156 @@
     }
     [hidden] { display:none !important; }
     button:disabled { opacity: .5; cursor: not-allowed; }
+    /* Identidad compartida con Portal RIM. Solo presentación de Compras. */
+    body.rim-compras {
+      --rim-ink: #27323c;
+      --rim-muted: #627281;
+      --rim-green: #16866f;
+      --rim-green-deep: #116451;
+      --rim-line: #dfe7eb;
+      --rim-surface: #ffffff;
+      --rim-shadow: 0 3px 6px #253d5b05, 0 12px 28px #253d5b08;
+      background:
+        linear-gradient(140deg, transparent 45%, #ffffff55 45%, #ffffff55 66%, transparent 66%),
+        radial-gradient(ellipse at 50% 12%, #ffffff 0%, transparent 62%),
+        radial-gradient(ellipse at 0% 65%, #dbeee8, transparent 65%),
+        radial-gradient(ellipse at 100% 100%, #dce4ef, transparent 65%), #edf2f5;
+      background-attachment: fixed;
+      color: var(--rim-ink);
+      font-size: 16px;
+      line-height: 1.5;
+    }
+    .rim-compras .font-black, .rim-compras .font-extrabold { font-weight: 650; }
+    .rim-compras .font-mono { font-family: 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
+    .rim-compras .text-xs { font-size: .875rem; line-height: 1.5; }
+    .rim-compras :is([class*="text-[8"], [class*="text-[9"], [class*="text-[10"], [class*="text-[11"]) { font-size: .75rem; line-height: 1.5; }
+    .rim-compras .text-slate-400 { color: #687b8c; }
+    .rim-compras button, .rim-compras input, .rim-compras select, .rim-compras textarea { transition: background-color .18s, border-color .18s, box-shadow .18s; }
+    .rim-compras :is(button, input, select, textarea):focus-visible { outline: 3px solid #16866f75; outline-offset: 3px; }
+    .rim-compras :is(input:not([type="hidden"]), select, textarea) { border-color: #d6e0e5; border-radius: 10px; background-color: #f8fafc; min-height: 38px; }
+    .rim-compras :is(input, select, textarea):focus { border-color: var(--rim-green); box-shadow: 0 0 0 3px #16866f10; }
+    .rim-compras input::placeholder, .rim-compras textarea::placeholder { color: #7a8a98; font-weight: 400; }
+    .rim-compras .compras-header { background: linear-gradient(115deg, #343c45, #22282f); box-shadow: 0 4px 18px #263e5412; padding: 0; border: 0; backdrop-filter: none; }
+    .rim-compras .rim-compras-topbar { padding: 18px 20px; flex-wrap: wrap; row-gap: 14px; }
+    .rim-compras .rim-compras-brand { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+    .rim-compras .rim-compras-wordmark { font-size: 27px; line-height: 1.35; font-weight: 800; letter-spacing: -1.8px; padding-right: 16px; border-right: 1px solid #ffffff25; position: relative; }
+    .rim-compras .rim-compras-wordmark:after { content: ''; position: absolute; bottom: -2px; left: 0; height: 2px; width: 36px; background: #5fc6aa; }
+    .rim-compras .rim-compras-brand strong { display: block; font-size: 14px; letter-spacing: -.01em; font-weight: 600; }
+    .rim-compras .rim-compras-brand small { display: block; font-size: 11px; margin-top: 2px; color: #bdc8d2; }
+    .rim-compras .rim-compras-actions { margin-left: auto; flex-wrap: wrap; gap: 8px; }
+    .rim-compras .rim-compras-actions > button, .rim-compras #btn-campana-compras { background: #ffffff08; border-color: #ffffff18; border-radius: 10px; min-width: 36px; min-height: 36px; box-shadow: none; }
+    .rim-compras .rim-compras-actions > button:hover, .rim-compras #btn-campana-compras:hover { background: #ffffff18; }
+    .rim-compras #live-indicator-badge { border: 0; background: #ffffff08; padding: 8px 10px; color: #a6decf; }
+    .rim-compras #live-indicator-badge span { font-size: 11px; font-weight: 500; text-transform: none; letter-spacing: 0; }
+    .rim-compras #lbl-usuario-conectado { max-width: 240px; overflow-wrap: anywhere; font-size: 12px; font-weight: 500; }
+    .rim-compras #badge-notif-compras { font-size: 10px; line-height: 1; animation: none; border-color: #29323b; }
+    .rim-compras .rim-compras-navigation { background: #ffffff; color: var(--rim-ink); border-bottom: 1px solid var(--rim-line); }
+    .rim-compras .rim-compras-tabs { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 10px 20px; background: none; border: 0; border-radius: 0; }
+    .rim-compras .rim-compras-tabs button[id] { color: var(--rim-muted); background: transparent; box-shadow: none; border-radius: 9px; padding: 9px 15px; font-size: 14px; font-weight: 500; min-height: 40px; }
+    .rim-compras .rim-compras-tabs button[id]:hover { color: var(--rim-green-deep); background: #f0f7f4; }
+    .rim-compras .rim-compras-tabs button[id][class*="bg-gradient-to-r"] { color: var(--rim-green-deep); background: #e8f5ef; box-shadow: inset 0 0 0 1px #cce7dd; }
+    .rim-compras .rim-compras-tabs button i { color: inherit; font-size: 13px; }
+    .rim-compras .rim-compras-tabs button span[id] { background: #ecf1f3; color: #4b6272; font-size: 11px; min-width: 21px; width: auto; height: 21px; padding: 0 5px; font-weight: 600; }
+    .rim-compras .rim-compras-tabs button[class*="bg-gradient-to-r"] span[id] { color: var(--rim-green-deep); background: #d2eade; }
+    .rim-compras .rim-compras-intro { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-top: 30px; padding-bottom: 16px; }
+    .rim-compras .rim-compras-eyebrow { color: var(--rim-muted); text-transform: uppercase; letter-spacing: .17em; font-size: 10px; font-weight: 600; margin-bottom: 8px; }
+    .rim-compras .rim-compras-intro h1 { font-size: 30px; letter-spacing: -.045em; line-height: 1.2; font-weight: 750; }
+    .rim-compras .rim-compras-intro h1 span { color: var(--rim-green-deep); }
+    .rim-compras .rim-compras-intro p:last-child { font-size: 14px; color: var(--rim-muted); margin-top: 9px; }
+    .rim-compras .rim-compras-app-icon { width: 62px; height: 62px; border-radius: 17px; border: 1px solid #ffffff; background: #ffffff; box-shadow: var(--rim-shadow); display: grid; place-items: center; flex: none; color: var(--rim-green); position: relative; isolation: isolate; }
+    .rim-compras .rim-compras-app-icon:before { content: ''; width: 42px; height: 42px; background: #d4eee4; position: absolute; z-index: -1; border-radius: 13px 4px 13px 4px; transform: rotate(-13deg); }
+    .rim-compras .rim-compras-app-icon i { font-size: 26px; }
+    .rim-compras .rim-compras-sync { margin-top: 0; padding-bottom: 4px; }
+    .rim-compras .rim-compras-sync > div:first-child { gap: 12px; font-size: 12px; }
+    .rim-compras .rim-compras-sync button { text-decoration: none; font-size: 12px; color: var(--rim-green-deep); font-weight: 600; }
+    .rim-compras .kpi-card, .rim-compras .filter-card { background: var(--rim-surface); border: 1px solid var(--rim-line); border-radius: 16px; box-shadow: var(--rim-shadow); }
+    .rim-compras .kpi-card:hover { transform: none; border-color: #cfdde1; box-shadow: var(--rim-shadow); }
+    .rim-compras #vista-dashboard > section:first-child .kpi-card { padding: 20px 18px; align-items: flex-start; }
+    .rim-compras #vista-dashboard > section:first-child .kpi-card h3 { font-size: 30px; line-height: 1.2; margin-top: 10px; color: var(--rim-ink); font-weight: 700; letter-spacing: -.045em; }
+    .rim-compras #vista-dashboard > section:first-child .kpi-card > div:first-child > span { font-size: 11px; letter-spacing: .04em; font-weight: 550; }
+    .rim-compras #vista-dashboard > section:first-child .kpi-card > div:last-child { width: 34px; height: 34px; border: 0; box-shadow: none; border-radius: 11px; font-size: 14px; }
+    .rim-compras #vista-dashboard > section:nth-child(2) .kpi-card { padding: 22px; }
+    .rim-compras #vista-dashboard h4 { text-transform: none; font-size: 14px; letter-spacing: -.015em; font-weight: 600; }
+    .rim-compras .rim-compras-callout { background: linear-gradient(115deg, #2c3b40, #204b40); color: #ffffff; padding: 24px; border-color: #31574c; box-shadow: 0 12px 28px #253d5b10; }
+    .rim-compras .rim-compras-callout h3 { font-size: 16px; font-weight: 600; }
+    .rim-compras .rim-compras-callout p { color: #c6ddd4; font-size: 13px; max-width: 660px; line-height: 1.6; }
+    .rim-compras button[class*="from-emerald-"], .rim-compras #btn-login-submit { background-image: none; background-color: var(--rim-green-deep); box-shadow: 0 3px 8px #11645116; font-weight: 600; }
+    .rim-compras button[class*="from-emerald-"]:hover, .rim-compras #btn-login-submit:hover { background-color: #0e5343; }
+    .rim-compras .filter-card { padding: 18px; gap: 16px; }
+    .rim-compras #vista-pedidos .filter-card > .relative { min-width: min(100%, 280px); }
+    .rim-compras .filter-card input { min-height: 40px; }
+    .rim-compras #vista-pedidos main { max-width: 1680px; }
+    .rim-compras .kanban-board { grid-template-columns: repeat(5, minmax(min(310px, calc(100vw - 48px)), 1fr)); gap: 16px; padding: 4px 1px 24px; scrollbar-width: thin; scrollbar-color: #a9c2b9 transparent; }
+    .rim-compras .kanban-col { border: 1px solid #dce5e9; background: #f1f5f7; min-height: 440px; border-radius: 16px; box-shadow: 0 5px 14px #253d5b04; }
+    .rim-compras .kanban-col-header { padding: 18px 16px 14px; border-bottom-width: 2px; border-radius: 16px 16px 0 0; }
+    .rim-compras .kanban-col-header h4 { text-transform: none; font-size: 14px; font-weight: 650; letter-spacing: -.02em; }
+    .rim-compras .kanban-col-header > span { display: none; }
+    .rim-compras .kanban-col-header p { margin-top: 6px; font-size: 12px; }
+    .rim-compras .kanban-dropzone { padding: 12px; gap: 12px; }
+    .rim-compras .kanban-dropzone.dragover { background: #16866f12; outline: 2px dashed #16866f; outline-offset: -4px; border: 0; }
+    .rim-compras .kanban-card { border: 1px solid #dce5e9; padding: 16px; border-radius: 13px; box-shadow: 0 4px 10px #253d5b06; }
+    .rim-compras .kanban-card:hover { box-shadow: 0 8px 20px #253d5b0e; border-color: #bed1cc; }
+    .rim-compras .kanban-card .truncate { white-space: normal; overflow-wrap: anywhere; }
+    .rim-compras .kanban-card select { max-width: 100%; font-size: 12px; }
+    .rim-compras .kanban-card > div:first-child { flex-wrap: wrap; gap: 8px; }
+    .rim-compras .kanban-card > div:nth-child(2) { padding: 12px; background: #f6f9fa; border-color: #e7edf0; }
+    .rim-compras .kanban-card .leading-tight { line-height: 1.65; }
+    .rim-compras #grilla-contactos-proveedores { gap: 18px; }
+    .rim-compras #grilla-contactos-proveedores .kpi-card { padding: 22px; }
+    .rim-compras #grilla-contactos-proveedores h4 { font-size: 16px; font-weight: 650; }
+    .rim-compras #grilla-contactos-proveedores .truncate { white-space: normal; overflow-wrap: anywhere; }
+    .rim-compras #vista-historico table { font-size: 14px; }
+    .rim-compras #vista-historico th { font-size: 11px; text-transform: none; letter-spacing: .02em; font-weight: 600; padding: 16px; }
+    .rim-compras #vista-historico td { padding: 16px; }
+    .rim-compras :is(#modal-form-proveedor, #modal-rubros-prov, #modal-comentarios-compras, #modal-proveedor, #compras-modal-actividad) { background: #18283273; backdrop-filter: blur(7px); }
+    .rim-compras :is(#modal-form-proveedor, #modal-rubros-prov, #modal-comentarios-compras, #modal-proveedor) > div { border-radius: 20px; box-shadow: 0 24px 70px #162c3f30; border: 1px solid #e2e8ec; }
+    .rim-compras :is(#modal-form-proveedor, #modal-rubros-prov, #modal-comentarios-compras, #modal-proveedor) > div > div:first-child { background: linear-gradient(115deg, #343c45, #263a35); border-color: #ffffff12; padding: 20px; }
+    .rim-compras :is(#modal-form-proveedor, #modal-rubros-prov, #modal-comentarios-compras, #modal-proveedor) h3 { font-size: 14px; text-transform: none; letter-spacing: 0; }
+    .rim-compras #dropdown-notif-compras { width: min(384px, calc(100vw - 32px)); border-radius: 16px; box-shadow: 0 20px 50px #263e5425; }
+    .rim-compras #overlay-login { background: #20332f5c; backdrop-filter: blur(9px); overflow-y: auto; }
+    .rim-compras .login-card { background: #ffffff; border-radius: 22px; padding: 32px; border-color: #ffffff; box-shadow: 0 24px 70px #162c3f25; }
+    .rim-compras .login-card h2 { font-size: 22px; font-weight: 700; margin-top: 14px; }
+    .rim-compras .login-card input { padding-top: 11px; padding-bottom: 11px; font-size: 14px; }
+    .rim-compras .login-card form button[type="submit"] { padding: 13px 12px; font-size: 14px; }
+    .rim-compras #texto-proveedor { font-family: 'Inter', sans-serif; font-size: 14px; line-height: 1.75; padding: 16px; }
+    @media (max-width: 767px) {
+      .rim-compras .rim-compras-topbar { padding: 16px; }
+      .rim-compras .rim-compras-brand small { font-size: 10px; }
+      .rim-compras .rim-compras-actions { gap: 6px; }
+      .rim-compras .rim-compras-tabs { padding: 9px 12px; gap: 5px; }
+      .rim-compras .rim-compras-tabs button[id] { padding: 9px 10px; font-size: 13px; flex: 1 1 auto; justify-content: center; }
+      .rim-compras .rim-compras-tabs button span[id] { font-size: 10px; }
+      .rim-compras .rim-compras-intro { padding-top: 23px; padding-bottom: 16px; gap: 12px; }
+      .rim-compras .rim-compras-intro h1 { font-size: 26px; }
+      .rim-compras .rim-compras-intro p:last-child { font-size: 13px; }
+      .rim-compras .rim-compras-app-icon { width: 52px; height: 52px; border-radius: 14px; }
+      .rim-compras .rim-compras-app-icon:before { width: 36px; height: 36px; }
+      .rim-compras #vista-dashboard > section:first-child .kpi-card { padding: 16px 13px; }
+      .rim-compras #vista-dashboard > section:first-child .kpi-card > div:last-child { width: 28px; height: 28px; font-size: 12px; margin-left: 3px; flex-shrink: 0; }
+      .rim-compras .rim-compras-callout { padding: 20px; }
+      .rim-compras .filter-card { padding: 16px; }
+      .rim-compras .filter-card > * { max-width: 100%; min-width: 0; }
+      .rim-compras #vista-pedidos .filter-card > .flex { width: 100%; display: grid; grid-template-columns: 86px minmax(0, 1fr); }
+      .rim-compras #vista-pedidos .filter-card select { width: 100%; min-width: 0; }
+      .rim-compras :is(input:not([type="hidden"]), select, textarea) { font-size: 16px; }
+      .rim-compras #filtro-historico { width: 100%; }
+      .rim-compras .login-card { padding: 26px 22px; }
+      .rim-compras #dropdown-notif-compras { position: fixed; top: 76px; right: 16px; }
+      .rim-compras .compras-header { position: relative; }
+    }
+    @media (max-width: 600px) {
+      .rim-compras .rim-compras-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (pointer: coarse) {
+      .rim-compras button { min-height: 44px; }
+      .rim-compras .kanban-card button, .rim-compras #grilla-contactos-proveedores button { min-width: 44px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .rim-compras *, .rim-compras *:before, .rim-compras *:after { animation: none !important; transition: none !important; }
+    }
   </style>
 </head>
-<body class="antialiased pb-20">
+<body class="rim-compras antialiased pb-20">
 
   <!-- OVERLAY DE LOGIN TRANSPARENTE -->
   <div id="overlay-login" class="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -181,47 +328,16 @@
 
     <!-- CABECERA PRINCIPAL COMPRAS -->
     <header class="compras-header text-white px-4 py-3.5 shadow-xl sticky top-0 z-30 border-b border-white/10">
-      <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+      <div class="rim-compras-topbar max-w-7xl mx-auto flex items-center justify-between gap-3">
         
-        <!-- Marca & Identidad -->
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-white/20 to-white/5 border border-white/20 flex items-center justify-center text-emerald-300 shadow-inner">
-            <i class="fa-solid fa-boxes-packing text-base"></i>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="font-black text-sm tracking-widest text-emerald-300 uppercase">RIM</span>
-              <span class="text-xs font-black bg-gradient-to-r from-emerald-100 via-slate-100 to-white bg-clip-text text-transparent">Gestión de Compras</span>
-            </div>
-            <p class="text-[10px] text-emerald-200/90 font-medium">Atención de Requerimientos y Reabastecimiento de Sedes</p>
-          </div>
+        <!-- Identidad compartida con Portal RIM -->
+        <div class="rim-compras-brand">
+          <span class="rim-compras-wordmark" aria-label="RIM">RIM</span>
+          <div><strong>Compras</strong><small>Rodaindustria Maracay</small></div>
         </div>
 
         <!-- Selector de Vistas / Pestañas & Navegación -->
-        <div class="flex items-center gap-2">
-          <!-- Pestañas de Vista -->
-          <div class="flex items-center bg-black/30 p-1 rounded-xl border border-white/10 text-xs font-bold">
-            <button onclick="cambiarVistaCompras('dashboard')" id="nav-btn-dashboard" class="px-3 py-1.5 rounded-lg transition-all bg-gradient-to-r from-emerald-600 to-teal-700 text-white shadow-sm flex items-center gap-1.5">
-              <i class="fa-solid fa-chart-pie text-emerald-200"></i>
-              <span>Dashboard</span>
-            </button>
-            <button onclick="cambiarVistaCompras('pedidos')" id="nav-btn-pedidos" class="px-3 py-1.5 rounded-lg transition-all text-slate-300 hover:text-white flex items-center gap-1.5">
-              <i class="fa-solid fa-boxes-packing"></i>
-              <span>Pedidos</span>
-              <span id="nav-badge-pedidos" class="w-4 h-4 rounded-full bg-white/20 text-white text-[10px] font-black flex items-center justify-center">0</span>
-            </button>
-            <button onclick="cambiarVistaCompras('historico')" id="nav-btn-historico" class="px-3 py-1.5 rounded-lg transition-all text-slate-300 hover:text-white flex items-center gap-1.5">
-              <i class="fa-solid fa-box-archive"></i>
-              <span>Histórico</span>
-              <span id="nav-badge-historico" class="w-4 h-4 rounded-full bg-emerald-500/30 text-emerald-300 text-[10px] font-black flex items-center justify-center">0</span>
-            </button>
-            <button onclick="cambiarVistaCompras('proveedores')" id="nav-btn-proveedores" class="px-3 py-1.5 rounded-lg transition-all text-slate-300 hover:text-white flex items-center gap-1.5">
-              <i class="fa-solid fa-address-book"></i>
-              <span>Proveedores</span>
-              <span id="nav-badge-proveedores" class="w-4 h-4 rounded-full bg-emerald-500/30 text-emerald-300 text-[10px] font-black flex items-center justify-center">0</span>
-            </button>
-          </div>
-
+        <div class="rim-compras-actions flex items-center gap-2">
           <!-- CAMPANA DE NOTIFICACIONES COMPRAS -->
           <div class="relative" id="contenedor-campana-compras">
             <button type="button" onclick="togglePanelNotificacionesCompras(event)" id="btn-campana-compras" title="Notificaciones de nuevos pedidos y notas de ventas" class="relative p-2 bg-white/10 hover:bg-white/20 rounded-xl text-slate-200 hover:text-white text-xs border border-white/15 transition-all cursor-pointer">
@@ -268,8 +384,41 @@
         </div>
 
       </div>
+      <nav class="rim-compras-navigation" aria-label="Secciones de Compras">
+          <!-- Pestañas de Vista -->
+          <div class="rim-compras-tabs max-w-7xl mx-auto">
+            <button onclick="cambiarVistaCompras('dashboard')" id="nav-btn-dashboard" class="px-3 py-1.5 rounded-lg transition-all bg-gradient-to-r from-emerald-600 to-teal-700 text-white shadow-sm flex items-center gap-1.5">
+              <i class="fa-solid fa-chart-pie text-emerald-200"></i>
+              <span>Resumen</span>
+            </button>
+            <button onclick="cambiarVistaCompras('pedidos')" id="nav-btn-pedidos" class="px-3 py-1.5 rounded-lg transition-all text-slate-300 hover:text-white flex items-center gap-1.5">
+              <i class="fa-solid fa-boxes-packing"></i>
+              <span>Pedidos</span>
+              <span id="nav-badge-pedidos" class="w-4 h-4 rounded-full bg-white/20 text-white text-[10px] font-black flex items-center justify-center">0</span>
+            </button>
+            <button onclick="cambiarVistaCompras('historico')" id="nav-btn-historico" class="px-3 py-1.5 rounded-lg transition-all text-slate-300 hover:text-white flex items-center gap-1.5">
+              <i class="fa-solid fa-box-archive"></i>
+              <span>Histórico</span>
+              <span id="nav-badge-historico" class="w-4 h-4 rounded-full bg-emerald-500/30 text-emerald-300 text-[10px] font-black flex items-center justify-center">0</span>
+            </button>
+            <button onclick="cambiarVistaCompras('proveedores')" id="nav-btn-proveedores" class="px-3 py-1.5 rounded-lg transition-all text-slate-300 hover:text-white flex items-center gap-1.5">
+              <i class="fa-solid fa-address-book"></i>
+              <span>Proveedores</span>
+              <span id="nav-badge-proveedores" class="w-4 h-4 rounded-full bg-emerald-500/30 text-emerald-300 text-[10px] font-black flex items-center justify-center">0</span>
+            </button>
+          </div>
+
+      </nav>
     </header>
-    <div class="max-w-7xl mx-auto px-4 mt-3 space-y-2">
+    <div class="rim-compras-intro max-w-7xl mx-auto px-4">
+      <div>
+        <p class="rim-compras-eyebrow">Espacio de trabajo RIM</p>
+        <h1>Maestro de <span>Compras</span></h1>
+        <p>Requerimientos, proveedores y reabastecimiento en un solo lugar.</p>
+      </div>
+      <div class="rim-compras-app-icon" aria-hidden="true"><i class="fa-solid fa-boxes-packing"></i></div>
+    </div>
+    <div class="rim-compras-sync max-w-7xl mx-auto px-4 mt-3 space-y-2">
       <div class="flex flex-wrap items-center gap-2 text-xs"><span id="compras-estado-carga" class="text-slate-500" role="status">Inicia sesión para cargar pedidos.</span><button type="button" onclick="cargarSolicitudes(false)" class="font-bold underline text-slate-600">Reintentar / Actualizar</button></div>
       <span id="compras-estado-comentarios" class="text-[10px] text-slate-500" role="status"></span><div id="compras-operaciones-pendientes" class="space-y-1"></div>
     </div>
@@ -467,7 +616,7 @@
 
       <!-- BOTÓN DESTACADO A PEDIDOS -->
       <section class="max-w-7xl mx-auto px-4 mt-2">
-        <div class="kpi-card p-4 rounded-2xl bg-gradient-to-r from-slate-900 via-[#163628] to-[#0f241b] text-white flex flex-wrap items-center justify-between gap-3 shadow-lg border-emerald-800/30">
+        <div class="rim-compras-callout kpi-card p-4 rounded-2xl bg-gradient-to-r from-slate-900 via-[#163628] to-[#0f241b] text-white flex flex-wrap items-center justify-between gap-3 shadow-lg border-emerald-800/30">
           <div class="flex items-center gap-3">
             <div class="w-12 h-12 rounded-xl bg-white/10 text-emerald-300 flex items-center justify-center text-2xl border border-white/15 shadow-inner">
               <i class="fa-solid fa-boxes-stacked"></i>
