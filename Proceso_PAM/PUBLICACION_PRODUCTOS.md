@@ -6,8 +6,8 @@ El formulario de Data ahora registra el artículo en el catálogo real de Ventas
 
 En **RIM - Proceso PAM**:
 
-1. Reemplaza **Código.gs** y el HTML **PAM** con sus versiones de esta carpeta.
-2. Crea un archivo de script **ProductosCatalogo.gs** y copia su contenido.
+1. Reemplaza **Código.gs**, **KommoReal.gs** y el HTML **PAM** con sus versiones de esta carpeta.
+2. Crea o actualiza el archivo de script **ProductosCatalogo.gs** y copia su contenido.
 3. En la barra izquierda del editor, abre **Servicios → + → Google Sheets API**, selecciona **v4**, identificador **Sheets**, y agrega el servicio. Si el proyecto usa un proyecto estándar de Google Cloud, comprueba también que **Google Sheets API** esté habilitada en ese proyecto.
 4. Publica **Nueva versión** de la implementación actual, conservando su URL, ejecución como propietario y acceso **Cualquier usuario**. El Portal seguirá utilizando la misma URL.
 
@@ -59,6 +59,22 @@ Los códigos que ya existen se bloquean para evitar duplicados. Esta pantalla cr
 
 La nueva referencia aparecerá en Ventas cuando se actualice su catálogo mediante el botón de actualización o la sincronización habitual. La publicación no recarga a la fuerza otras interfaces abiertas.
 
+## Recuperar el error CATALOGO_MARCADOR
+
+Si apareció **«CATALOGO_MARCADOR: Ubicación de publicación no válida»** y la fila sí existe, falló la interpretación de la ubicación del marcador después de insertar. No elimines el producto ni vuelvas a crearlo con otra operación.
+
+Esta versión normaliza los identificadores e índices devueltos por Sheets, admite el ID de hoja 0 omitido en JSON y, si la ubicación está incompleta, consulta la fila por el ID del marcador. Solo acepta una fila de Productos, fuera de la cabecera.
+
+Actualiza los cuatro archivos indicados arriba, publica una Nueva versión de la misma implementación y pulsa **Reabrir** en el Portal. Al cargar el tablero con Data o Administración se comprueban hasta cinco publicaciones pendientes de la cuenta (Administración puede recuperar las demás). Si tienen una fila marcada, código, marca, proveedor y precios correctos, se completa la confirmación sin insertar otra fila. No se mueve el lead automáticamente.
+
+El botón de publicación desaparece al confirmar. Si la fila existe pero aún no se pueden validar sus precios, se muestra **Confirmar registro existente** con el error correspondiente. Un envío antiguo guardado en el navegador también se reconcilia antes de permitir el pase del lead.
+
+Para investigar un caso que siga pendiente, la cuenta propietaria puede ejecutar **diagnosticarPublicacionesPAM**. Solo consulta los últimos cinco pendientes y muestra su marcador, fila resuelta y último error; no imprime credenciales ni inserta productos.
+
+El catálogo real y la solicitud PAM son los registros principales. Un fallo al actualizar la ficha auxiliar antigua o anotar actividad se devuelve como advertencia y no convierte una inserción verificada en una publicación fallida. Se conserva la comprobación `KOMMO_CATALOGO` antes del pase.
+
+La consulta del orden calcula una sola huella para todo el catálogo. El guardado reutiliza la lectura inicial y revalida el orden con una consulta reducida; al confirmar, el navegador actualiza la tarjeta con la respuesta, sin volver a descargar todos los embudos. La sincronización periódica con Kommo continúa.
+
 ## Si se interrumpe el registro
 
 La inserción de la fila, sus datos, fórmulas y marcador de operación se envían en un lote atómico de Google Sheets. El marcador es metadata asociada a la fila; no añade columnas ni pestañas.
@@ -67,7 +83,7 @@ Si la respuesta se pierde, se comprueba el marcador antes de reintentar. No se i
 
 - **CATALOGO_POSICION:** cambió el orden. Antes de enviar, actualiza el selector. Si el envío ya está pendiente y aún no insertó el artículo, utiliza **Revisar ubicación** en el aviso del envío; confirma la nueva posición para recuperar esa misma operación.
 - **CATALOGO_DETAL:** el producto ya tiene una fila, pero sus fórmulas no devolvieron precios positivos. Corrige las fórmulas y usa **Reintentar** sobre el mismo envío.
-- **CATALOGO_UBICACION:** el producto está registrado, pero los vecinos no coinciden. Revisa su ubicación real en la hoja; no se duplicará automáticamente ni se moverá otra fila por cuenta propia.
+- **CATALOGO_MARCADOR:** no se pudo resolver con seguridad la fila marcada. Conserva el envío y revisa el diagnóstico; no se vuelve a insertar a ciegas. Si los vecinos cambiaron después de insertar, se muestra una advertencia de ubicación sin duplicar ni mover el producto.
 - **CATALOGO_DUPLICADO:** el código ya existe; no se escribió sobre él.
 - **CATALOGO_SERVICIO / CATALOGO_API:** revisa el servicio Sheets v4 y su habilitación en Google Cloud. Conserva el envío pendiente para reintentar si ya quedó registrado en la bitácora.
 
@@ -82,6 +98,6 @@ node Proceso_PAM/tests/productos-catalogo.test.js
 node Proceso_PAM/tests/productos-browser.test.js
 ```
 
-Cubren orden e inserción entre vecinos, conservación de existencias, cálculo de precios, fórmulas matriciales al inicio, códigos duplicados, cambios de catálogo, respuesta perdida, reubicación de un envío pendiente, fichas antiguas y texto que debe guardarse como texto. El navegador verifica la sugerencia, la rueda con teclado, la confirmación obligatoria, la publicación y tamaños móviles.
+Cubren orden e inserción entre vecinos, conservación de existencias, cálculo de precios, fórmulas matriciales al inicio, códigos duplicados, cambios de catálogo, respuesta perdida, reubicación de un envío pendiente, fichas antiguas y texto que debe guardarse como texto. También cubren el error posterior a la inserción, índices como texto, ID de hoja 0 omitido, recuperación por metadata y rechazo de rangos ambiguos. El navegador verifica la sugerencia, la rueda con teclado, la confirmación obligatoria, la publicación, tamaños móviles, la desaparición del botón, la recuperación de un envío local antiguo y el pase a Kommo sin una recarga completa.
 
 Las pruebas de navegador requieren Playwright y Chromium. Configura `CHROMIUM_PATH` si Chromium está en otra ruta. La escritura real sobre tu hoja debe comprobarse después de habilitar el servicio y publicar la nueva versión.

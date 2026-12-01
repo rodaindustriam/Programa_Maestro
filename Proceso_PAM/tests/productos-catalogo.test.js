@@ -73,4 +73,33 @@ function payload(e,fila=3,codigo='6205 SKF'){
  const e=setup(),d=payload(e);e.ctx.Sheets=undefined;assert.throws(()=>e.ctx.publicarPAMPrueba(d),/CATALOGO_SERVICIO/);assert.equal(e.h.rows.length,4);
 }
 
-console.log('Productos: inserción ordenada, vecinos y stock conservados, precios calculados, matriz en primera fila, duplicados, posición obsoleta, respuesta perdida, reubicación y texto literal: OK.');
+{
+ const e=setup();e.h.testSheetId=0;e.sheetsAPI.omitZero();e.sheetsAPI.stringIndices();
+ const d=payload(e),buscar=e.ctx.pamBuscarProductoPublicado_;let simularBug=true;
+ e.ctx.pamBuscarProductoPublicado_=(...args)=>{const p=buscar(...args);if(p&&simularBug)throw Error('CATALOGO_MARCADOR: Ubicación de publicación no válida.');return p;};
+ assert.throws(()=>e.ctx.publicarPAMPrueba(d),/CATALOGO_MARCADOR/);assert.equal(e.h.rows.filter(f=>f[0]==='6205 SKF').length,1);
+ simularBug=false;const tablero=e.ctx.obtenerDatosTableroPAM(undefined,undefined,d.operacion),p=tablero.lista.find(p=>p.id===e.p.id);
+ assert.equal(p.publicado_productos,true);assert.equal(p.producto_registrado,true);assert(!tablero.pendientes.some(p=>p.operacion===d.operacion));assert(tablero.confirmadas.includes(d.operacion));assert.equal(e.sheetsAPI.batches,1);
+ assert.equal(e.ctx.moverLeadDisponibleKommoPAM({id:e.p.id,confirmar_disponibilidad:'on'}).exito,true);
+}
+{
+ const e=setup(),hoja=e.book.getSheetByName('PAM_Catalogo_Fichas'),range=hoja.getRange.bind(hoja);hoja.getRange=(...args)=>{const r=range(...args);r.setValues=()=>{throw Error('No se puede introducir una fórmula en una matriz.');};return r;};
+ const res=e.ctx.publicarPAMPrueba(payload(e));assert.equal(res.exito,true);assert(res.advertencia.includes('ficha auxiliar'));assert.equal(e.ctx.moverLeadDisponibleKommoPAM({id:e.p.id,confirmar_disponibilidad:'on'}).exito,true);assert.equal(e.sheetsAPI.batches,1);
+}
+{
+ const e=setup(),hash=e.ctx.Utilities.computeDigest;let llamadas=0;e.ctx.Utilities.computeDigest=(...a)=>{llamadas++;return hash(...a);};
+ e.ctx.pamOrdenProductos_(e.book);assert.equal(llamadas,1,'El índice completo requiere un hash, no un hash por producto');
+}
+
+{
+ const e=setup(),d=payload(e);e.ctx.publicarPAMPrueba(d);
+ const meta=e.sheetsAPI.metadata[0];assert.equal(e.ctx.pamFilaMarcador_(e.book,{metadataId:meta.metadataId,location:{}}).fila,3,'La ubicación incompleta se resuelve por ID');
+ const api=e.ctx.Sheets.Spreadsheets.Values,original=api.batchGetByDataFilter;
+ for(const range of ["'Otra hoja'!A3:P3","'Productos'!A3:P4","'Productos'!A1:P1"]){api.batchGetByDataFilter=()=>({valueRanges:[{valueRange:{range}}]});assert.throws(()=>e.ctx.pamFilaMarcador_(e.book,{metadataId:meta.metadataId,location:{}}),/CATALOGO_MARCADOR/);}
+ api.batchGetByDataFilter=original;
+}
+{
+ const e=setup(),api=e.ctx.Sheets.Spreadsheets.Values,get=api.get;api.get=(...a)=>{const res=get(...a);for(const f of res.values)if(f[0]==='6205 SKF')f.splice(12,4);return res;};
+ assert.throws(()=>e.ctx.publicarPAMPrueba(payload(e)),/CATALOGO_PENDIENTE|CATALOGO_DETAL/);assert.equal(e.sheetsAPI.batches,1);
+}
+console.log('Productos: inserción, fórmulas, protección de duplicados, recuperación de CATALOGO_MARCADOR, ubicación incompleta, confirmación auxiliar y un único hash: OK.');

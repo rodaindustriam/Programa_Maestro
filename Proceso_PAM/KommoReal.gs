@@ -159,12 +159,13 @@ function moverLeadDisponibleKommoPAM(datos,token) {
   return pamConBloqueo_(function(){
     var libro=pamLibro_(),hojas=pamPreparar_(libro),principal=pamBuscar_(hojas.solicitudes,pamTexto_(datos.id,100));
     if(!principal || principal.objeto.ORIGEN!=='KOMMO')throw new Error('KOMMO_SOLICITUD: Selecciona una solicitud real de Kommo.');
+    var pendientesIniciales=pamFilas_(hojas.operaciones,8);var objetivos=pamFilas_(hojas.solicitudes,PAM_COLUMNAS_.length).filter(function(f){return String(f[1])===String(principal.objeto.ID_LEAD_KOMMO);}).map(function(f){return f[0];});pamRecuperarRegistradas_(hojas,perfil,pendientesIniciales,objetivos);principal=pamBuscar_(hojas.solicitudes,pamTexto_(datos.id,100));
     var o=principal.objeto,registros=pamFilas_(hojas.solicitudes,PAM_COLUMNAS_.length).map(function(f,i){return {fila:i+2,objeto:pamObjeto_(f)};})
       .filter(function(r){return r.objeto.ORIGEN==='KOMMO' && String(r.objeto.ID_LEAD_KOMMO)===String(o.ID_LEAD_KOMMO);});
     var catalogo=pamFilas_(hojas.catalogo,19),pendientes=pamFilas_(hojas.operaciones,8);
     registros.forEach(function(r){
       if(String(r.objeto.PIPELINE_ID)!==String(o.PIPELINE_ID) || r.objeto.ETAPA_PAM!=='DISPONIBLE')throw new Error('KOMMO_PRODUCTOS: El lead tiene artículos pendientes o registros de otro embudo.');
-      if(!catalogo.some(function(f){return String(f[16])===r.objeto.ID_PAM && String(pamLeerCelda_(f[0]))===String(r.objeto.CODIGO_MAESTRO);}))throw new Error('KOMMO_PRODUCTOS: Falta la ficha preparada de un artículo.');
+      if(!pendientes.some(function(p){if(p[2]!==r.objeto.ID_PAM || p[4]!=='CONFIRMADO')return false;return !!JSON.parse(p[6]||'{}').publicado_productos;}) && !catalogo.some(function(f){return String(f[16])===r.objeto.ID_PAM && String(pamLeerCelda_(f[0]))===String(r.objeto.CODIGO_MAESTRO);}))throw new Error('KOMMO_PRODUCTOS: Falta la ficha preparada de un artículo.');
       if(pendientes.some(function(p){return p[2]===r.objeto.ID_PAM && p[4]==='PENDIENTE';}))throw new Error('KOMMO_PENDIENTE: Confirma primero los envíos pendientes del cliente.');
     });
     // La ficha PAM no equivale a publicación en Ventas: comprobar el catálogo real sin modificarlo.

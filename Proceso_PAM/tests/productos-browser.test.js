@@ -5,8 +5,8 @@ const {realEnvironment,basic,procure}=require('./kommo-real.test.js');
  e.ctx.activarPilotoRealPAM();const solicitud=e.ctx.guardarSolicitudPAM({...basic(),lead_id:'3001'});let p=e.ctx.obtenerDatosTableroPAM().lista.find(p=>p.id===solicitud.id);e.ctx.guardarProcuraPAM(procure(p));
  const html=fs.readFileSync('Proceso_PAM/PAM.html','utf8'),browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
  try{
- const page=await browser.newPage({viewport:{width:1280,height:1050}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.exposeFunction('pamTest',({name,args})=>{try{return {result:JSON.parse(JSON.stringify(e.ctx[name](...args)))}}catch(error){return {error:error.message}}});
+ const llamadas=[];const page=await browser.newPage({viewport:{width:1280,height:1050}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.exposeFunction('pamTest',({name,args})=>{llamadas.push(name);try{return {result:JSON.parse(JSON.stringify(e.ctx[name](...args)))}}catch(error){return {error:error.message}}});
  await page.addInitScript(()=>{window.google={script:{run:new Proxy({},{get(_t,key){let success,failure;const r=new Proxy({},{get(_a,k){if(k==='withSuccessHandler')return f=>{success=f;return r};if(k==='withFailureHandler')return f=>{failure=f;return r};if(k==='obtenerOrdenProductosPAM'&&window.pamSimularVersionAnterior)return undefined;return (...args)=>window.pamTest({name:k,args}).then(a=>a.error?failure({message:a.error}):success(a.result));}});return r[key];}})}};});
  await page.route('https://pam-productos.test/',r=>r.fulfill({body:html,contentType:'text/html'}));await page.goto('https://pam-productos.test/');
  await page.waitForFunction(()=>pamAccesoListo&&!pamCargando&&solicitudesPAM.length>0);await page.locator('#tab-procura').click();await page.getByRole('button',{name:'Preparar producto',exact:true}).click();
@@ -22,9 +22,20 @@ const {realEnvironment,basic,procure}=require('./kommo-real.test.js');
  await page.locator('#pam-producto-confirmar').check();assert.equal(await page.getByRole('button',{name:'Publicar en Ventas',exact:true}).isEnabled(),true);
  for(const width of [390,320]){await page.setViewportSize({width,height:900});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert(await page.locator('#pam-producto-centro').isVisible());}await page.setViewportSize({width:1280,height:1050});await page.locator('#pam-producto-rueda').scrollIntoViewIfNeeded();
  const artefacts=process.env.RIM_ARTIFACT_DIR||'/tmp';await page.screenshot({path:path.join(artefacts,'pam-productos-selector.png'),fullPage:true});
+ const lecturasAntes=llamadas.filter(n=>n==='obtenerDatosTableroPAM').length;
  await page.getByRole('button',{name:'Publicar en Ventas',exact:true}).click();await page.waitForFunction(()=>!pamGuardando&&!pamCargando&&!document.getElementById('modal-data').open);
  assert.deepEqual(h.rows.slice(1).map(f=>f[0]),['6204 SKF','6205 SKF','6206 SKF']);assert.equal(e.sheetsAPI.metadata.length,1);assert.match(await page.locator('#lista-DISPONIBLE').textContent(),/Publicado en el catálogo de Ventas/);
 
- assert.deepEqual(errors,[]);console.log('Navegador: sugerencia entre referencias, rueda por teclado, confirmación obligatoria, inserción real simulada y ficha publicada: OK.');
+ assert.equal(llamadas.filter(n=>n==='obtenerDatosTableroPAM').length,lecturasAntes,'La confirmación actualiza la tarjeta sin recargar todos los embudos');
+ assert.equal(await page.getByRole('button',{name:'Publicar ficha en Ventas',exact:true}).count(),0);
+ // Reproduce un envío local antiguo, aunque el servidor ya confirmó la fila.
+ const op=e.book.getSheetByName('PAM_Operaciones').rows.find(r=>r[1]==='PUBLICAR_PRUEBA');
+ await page.evaluate(({id,operacion})=>pamGuardarPendiente({nombre:'publicarPAMPrueba',datos:{id,operacion}}),{id:solicitud.id,operacion:op[0]});
+ await page.getByRole('button',{name:'Mover a Ya disponible',exact:true}).click();await page.locator('#form-estado [name=confirmar_disponibilidad]').check();
+ await page.getByRole('button',{name:'Confirmar pase en Kommo',exact:true}).click();
+ await page.waitForFunction(()=>!pamGuardando&&!document.getElementById('modal-estado').open);
+ assert.equal(await page.evaluate(()=>pamPendienteLocal),null);assert.equal(e.sheetsAPI.batches,1);
+ assert(await page.evaluate(()=>solicitudesPAM.some(p=>p.lead_id==='3001' && p.estado_cliente==='Ya disponible')));
+ assert.deepEqual(errors,[]);console.log('Navegador: sugerencia entre referencias, rueda por teclado, confirmación obligatoria, inserción simulada, botón retirado, actualización directa, envío local reconciliado y pase confirmado: OK.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

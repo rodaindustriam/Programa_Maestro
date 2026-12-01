@@ -151,11 +151,12 @@ function pamPublico_(o) {
   };
 }
 
-function obtenerDatosTableroPAM(rol, embudoDemo) {
+function obtenerDatosTableroPAM(rol, embudoDemo, pendienteLocal) {
   var perfil = pamPerfilDemo_(rol);
   var reales = pamModoReal_() ? pamKommoListadoLeads_(perfil) : null;
   return pamConBloqueo_(function() {
     var hojas = pamPreparar_(pamLibro_());
+    var operacionesTablero=pamFilas_(hojas.operaciones,8),recuperadas=pamRecuperarRegistradas_(hojas,perfil,operacionesTablero);
     var lista = pamFilas_(hojas.solicitudes, PAM_COLUMNAS_.length).filter(function(f) { return f[0]; })
       .map(function(f) { return pamPublico_(pamObjeto_(f)); }).reverse();
     var publicados = pamFilas_(hojas.catalogo, 19);
@@ -166,16 +167,16 @@ function obtenerDatosTableroPAM(rol, embudoDemo) {
         p.detal_div = typeof fila[13] === 'number' && isFinite(fila[13]) ? fila[13] : null;
       }
     });
-    var pendientes = pamFilas_(hojas.operaciones, 8).filter(function(f) { return f[4] === 'PENDIENTE' && (!perfil.real || f[7]===perfil.email); })
-      .map(function(f) { var plan=JSON.parse(f[5]);return { operacion: f[0], id: f[2], tipo: f[1], origen: plan.objeto && plan.objeto.ORIGEN || 'DEMO' }; });
+    var pendientes = operacionesTablero.filter(function(f) { return f[4] === 'PENDIENTE' && (!perfil.real || f[7]===perfil.email || (perfil.rol==='administrador' && f[1]==='PUBLICAR_PRUEBA')); })
+      .map(function(f) { var plan=JSON.parse(f[5]);return { operacion: f[0], id: f[2], tipo: f[1], origen: plan.objeto && plan.objeto.ORIGEN || 'DEMO',producto_registrado:!!recuperadas.registrados[f[2]],error:recuperadas.errores[f[0]] || '' }; });
     if (!reales) lista = lista.filter(function(p){return p.origen !== 'KOMMO';});
     pendientes = pendientes.filter(function(p){return (p.origen === 'KOMMO') === !!reales;});
     if (reales) {
       lista = pamKommoCombinarTablero_(lista, reales);
     }
     var publicaciones=new Set();
-    if(reales)pamFilas_(hojas.operaciones,8).forEach(function(op){if(op[1]==='PUBLICAR_PRUEBA' && op[4]==='CONFIRMADO'){var respuesta=JSON.parse(op[6]||'{}');if(respuesta.publicado_productos)publicaciones.add(String(op[2]));}});
-    lista.forEach(function(p){p.publicado_productos=publicaciones.has(p.id);});
+    if(reales)operacionesTablero.forEach(function(op){if(op[1]==='PUBLICAR_PRUEBA' && op[4]==='CONFIRMADO'){var respuesta=JSON.parse(op[6]||'{}');if(respuesta.publicado_productos)publicaciones.add(String(op[2]));}});
+    lista.forEach(function(p){p.publicado_productos=publicaciones.has(p.id);p.producto_registrado=p.publicado_productos||!!recuperadas.registrados[p.id];});
     if (!perfil.interno) {
       if(reales){lista=lista.filter(function(p){return perfil.embudo_id && p.pipeline_id===perfil.embudo_id && !p.fuera_circuito && p.drd_etapa!=='PROCESANDO';}).map(pamComercial_);}
       else {var embudo=pamEmbudoDemo_(embudoDemo || PAM_EMBUDOS_DEMO_[0].id);lista=lista.filter(function(p){return String(p.embudo_origen || p.asesora).toUpperCase()===embudo.nombre;}).map(pamComercial_);}
@@ -185,7 +186,7 @@ function obtenerDatosTableroPAM(rol, embudoDemo) {
     return {
       exito: true, modo: reales ? 'KOMMO_REAL' : 'PRUEBA', kommo_conectado: !!reales, perfil: perfil,
       embudos: reales ? pamKommoMapa_().embudos.filter(function(e){return perfil.interno || e.pipeline_id===perfil.embudo_id;}).map(function(e){return {id:e.pipeline_id,nombre:e.nombre};}) : PAM_EMBUDOS_DEMO_, lista: lista, pendientes: pendientes,
-      asesoras: Array.from(new Set(lista.map(function(p) { return p.asesora; }).filter(Boolean))).sort(),
+      confirmadas:operacionesTablero.filter(function(op){return op[4]==='CONFIRMADO' && (op[0]===pendienteLocal || recuperadas.confirmados.some(function(c){return c.operacion===op[0];})) && (op[7]===perfil.email || perfil.rol==='administrador');}).map(function(op){return op[0];}),asesoras: Array.from(new Set(lista.map(function(p) { return p.asesora; }).filter(Boolean))).sort(),
       proveedores: perfil.interno ? pamLeerProveedores_(pamLibro_()) : []
     };
   });
@@ -221,7 +222,37 @@ function pamBuscar_(hoja, id) {
   return null;
 }
 
-function pamAplicarOperacion_(hojas, filaOperacion, operacion) {
+function pamAplicarOperacion_(hojas,filaOperacion,operacion,contexto,productoConfirmado){
+ var plan=JSON.parse(operacion[5]);
+ try{
+  if(!plan.productos)return pamAplicarOperacionAnterior_(hojas,filaOperacion,operacion);
+  var objeto=plan.objeto,actual=pamBuscar_(hojas.solicitudes,objeto.ID_PAM);
+  if(actual && actual.objeto.ULTIMA_OPERACION!==operacion[0] && actual.objeto.VERSION!==plan.versionAnterior)throw new Error('El registro cambió. Revisa el envío pendiente.');
+  var publicado=productoConfirmado||pamPublicarProducto_(pamLibro_(),plan.productos,objeto,operacion[0],contexto);
+  objeto.PRECIO_DETAL_BCV=publicado.detalle[0];objeto.PRECIO_DETAL_DIV=publicado.detalle[1];
+  var avisos=[];if(publicado.advertencia)avisos.push(publicado.advertencia);
+  // La ficha auxiliar no puede convertir una inserción correcta en un fallo.
+  try{pamFichaProductoAuxiliar_(hojas,plan,operacion,publicado);}catch(error){avisos.push('El producto está registrado; la ficha auxiliar quedó pendiente: '+String(error.message||'').slice(0,250));}
+  if(!actual || actual.objeto.ULTIMA_OPERACION!==operacion[0])hojas.solicitudes.getRange(actual?actual.fila:hojas.solicitudes.getLastRow()+1,1,1,PAM_COLUMNAS_.length).setValues([pamFilaObjeto_(objeto)]);
+  var eventos=pamFilas_(hojas.eventos,7);
+  try{if(!eventos.some(function(e){return e[0]===operacion[0];}))hojas.eventos.getRange(hojas.eventos.getLastRow()+1,1,1,7).setValues([[operacion[0],objeto.FECHA_ACTUALIZACION,objeto.ID_PAM,operacion[1],plan.etapaAnterior,objeto.ETAPA_PAM,pamCelda_(operacion[7])]]);}catch(error){avisos.push('El producto está registrado; la anotación de actividad quedó pendiente.');}
+  var solicitud=pamPublico_(objeto);solicitud.publicado_productos=true;solicitud.producto_registrado=true;
+  var res={exito:true,id:objeto.ID_PAM,modo:'KOMMO_REAL',publicado_productos:true,fila_productos:publicado.fila,solicitud:solicitud,advertencia:avisos.join(' '),operacion:operacion[0]};
+  hojas.operaciones.getRange(filaOperacion,5,1,3).setValues([['CONFIRMADO',operacion[5],JSON.stringify(res)]]);SpreadsheetApp.flush();return res;
+ }catch(error){
+  try{hojas.operaciones.getRange(filaOperacion,7).setValue(JSON.stringify({exito:false,etapa:plan.productos?'CONFIRMACION_PRODUCTO':'OPERACION_PAM',mensaje:String(error.message||'Error al confirmar el envío.').slice(0,600)}));SpreadsheetApp.flush();}catch(ignorado){}
+  throw error;
+ }
+}
+function pamFichaProductoAuxiliar_(hojas,plan,operacion,publicado){
+ var filas=pamFilas_(hojas.catalogo,19),i=filas.findIndex(function(f){return String(f[16])===plan.objeto.ID_PAM;}),destino=i>=0?i+2:plan.filaCatalogo||hojas.catalogo.getLastRow()+1;
+ var existente=filas[destino-2];if(existente && existente[16] && String(existente[16])!==plan.objeto.ID_PAM)throw new Error('La fila auxiliar está ocupada por otra ficha.');
+ hojas.catalogo.getRange(destino,1,1,12).setValues([plan.catalogo.slice(0,12).map(pamCelda_)]);
+ hojas.catalogo.getRange(destino,15,1,5).setValues([plan.catalogo.slice(14).map(pamCelda_)]);
+ // M:N de la ficha antigua pueden contener matrices; no escribir sobre ellas.
+}
+
+function pamAplicarOperacionAnterior_(hojas, filaOperacion, operacion) {
   var plan = JSON.parse(operacion[5]), objeto = plan.objeto;
   var actual = pamBuscar_(hojas.solicitudes, objeto.ID_PAM);
   if (actual && actual.objeto.ULTIMA_OPERACION !== operacion[0] && actual.objeto.VERSION !== plan.versionAnterior) {
@@ -404,7 +435,7 @@ function pamGuardar_(tipo, datos, rol) {
     var operacion = [opId,tipo,o.ID_PAM,new Date().toISOString(),'PENDIENTE',json,'',autor];
     hojas.operaciones.getRange(filaOperacion, 1, 1, 8).setValues([operacion]);
     SpreadsheetApp.flush();
-    return pamAplicarOperacion_(hojas, filaOperacion, operacion);
+    return pamAplicarOperacion_(hojas, filaOperacion, operacion,productos && productos.contexto);
   });
 }
 
