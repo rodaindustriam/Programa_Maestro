@@ -1,5 +1,7 @@
 # Proceso PAM · Primera prueba funcional
 
+**Publicación en el catálogo real:** consulta [PUBLICACION_PRODUCTOS.md](PUBLICACION_PRODUCTOS.md). Data puede insertar el producto en Productos con un selector de ubicación; las descripciones de fichas separadas o pruebas de este documento corresponden a versiones anteriores.
+
 **Actualización para el equipo:** consulta [ACCESO_EQUIPO.md](ACCESO_EQUIPO.md) para el D.R.D. PAM/PAM VIP/Ya disponible, el acceso Google y los permisos reales. Las instrucciones de prueba privada de este documento describen la fase anterior.
 
 Aplicación de Apps Script independiente de Maestro de Ventas y Maestro de Compras.

@@ -143,6 +143,14 @@ body.rim-pam {
 .pam-user{color:#e8eef4;font-size:12px}.pam-login{position:fixed;inset:0;z-index:1000;background:linear-gradient(135deg,#edf2f5,#e1e8ed);display:grid;place-items:center;padding:20px}.pam-login[hidden]{display:none}
 .pam-login form{max-width:440px;width:100%;background:#fff;border:1px solid #d9e3e9;border-radius:20px;box-shadow:0 20px 60px #253d5b18;padding:30px;display:grid;gap:15px}.pam-login h1{font-size:25px;margin:0}.pam-login p{margin:0;color:#627281;font-size:13px}.pam-login input{width:100%}
 #proc-clientes{margin-top:24px}#proc-clientes-lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px;max-height:480px;overflow:auto;padding:4px}
+
+.pam-producto-posicion{border:1px solid #d7e4ef;border-radius:15px;padding:16px;background:#f7fafc;display:grid;gap:12px}
+.pam-producto-posicion h3{margin:0;font-size:15px;color:#284860}.pam-producto-sugerencias{display:flex;gap:7px;flex-wrap:wrap}.rim-pam .pam-producto-sugerencias .btn{font-size:11px;padding:6px 9px;max-width:100%;white-space:normal}
+.pam-producto-rueda{border-radius:14px;background:linear-gradient(#f0f5f8,#fff 30%,#fff 70%,#f0f5f8);padding:12px 14px;display:grid;gap:9px;touch-action:pan-x;outline:none;user-select:none}
+.pam-producto-rueda:focus-visible{box-shadow:0 0 0 3px #9cc2e7}
+.pam-producto-vecino{width:100%;border:0;background:transparent;color:#718391;text-align:center;padding:7px 10px;font-size:13px;cursor:pointer;min-height:52px}.pam-producto-vecino span{display:block;font-size:10px;margin:3px;color:#8797a3}.pam-producto-vecino strong{font-weight:500;display:block;overflow-wrap:anywhere}
+.pam-producto-nuevo{border:1px solid #9dc1e3;border-radius:12px;background:#eef6fe;box-shadow:0 6px 18px #2f619912;padding:15px 18px;text-align:center;color:#1b507f}.pam-producto-nuevo small{display:block;letter-spacing:.08em;text-transform:uppercase;font-size:10px;margin-bottom:7px}.pam-producto-nuevo strong{font-size:17px;display:block;overflow-wrap:anywhere}.pam-producto-nuevo p{font-size:12px;margin:6px 0 0}
+.pam-producto-control{display:flex;align-items:center;justify-content:space-between;gap:10px}.pam-producto-control input{max-width:100px;text-align:center}.pam-producto-error{color:#9d4e25;font-size:12px;line-height:1.6}
 </style>
 </head>
 <body class="rim-pam">
@@ -219,6 +227,20 @@ body.rim-pam {
     <div><label for="data-descripcion">Descripción comercial *</label><textarea id="data-descripcion" name="descripcion" required maxlength="1000" rows="2"></textarea></div>
     <div class="form-section"><h3>Precios en USD</h3><p class="help">Ingresa solo mayor BCV y mayor divisa. El detal se calcula con las fórmulas de Productos, dentro del catálogo PAM de prueba.</p></div>
     <div class="grid-2"><div><label for="data-mayor-bcv">Mayor a tasa BCV *</label><input id="data-mayor-bcv" name="precio_bcv" type="number" required min="0.01" max="1000000000" step="0.01"></div><div><label for="data-mayor-div">Mayor en divisa *</label><input id="data-mayor-div" name="precio_div" type="number" required min="0.01" max="1000000000" step="0.01"></div></div>
+    <section id="pam-producto-posicion" class="pam-producto-posicion" hidden aria-label="Ubicación del producto en el catálogo">
+      <div><h3>Ubicación en Productos</h3><p class="help">El nuevo producto quedará entre las dos referencias que ves. Puedes desplazar la rueda o usar las flechas del teclado.</p></div>
+      <p id="pam-producto-estado" class="help" role="status">Consultando el orden del catálogo…</p>
+      <div id="pam-producto-sugerencias" class="pam-producto-sugerencias" aria-label="Posiciones sugeridas"></div>
+      <div id="pam-producto-rueda" class="pam-producto-rueda" role="spinbutton" tabindex="0" aria-label="Fila de inserción del nuevo producto" aria-valuemin="2" aria-valuenow="2">
+        <button class="pam-producto-vecino" type="button" id="pam-producto-anterior" onclick="pamDesplazarProducto(-1)"></button>
+        <div class="pam-producto-nuevo"><small>Nuevo producto</small><strong id="pam-producto-centro">Introduce el código</strong><p id="pam-producto-precios"></p></div>
+        <button class="pam-producto-vecino" type="button" id="pam-producto-siguiente" onclick="pamDesplazarProducto(1)"></button>
+      </div>
+      <div class="pam-producto-control"><span class="help" id="pam-producto-fila-texto"></span><label for="pam-producto-fila">Fila de inserción<input id="pam-producto-fila" type="number" min="2" step="1" value="2" oninput="pamElegirFilaProducto(Number(this.value))"></label></div>
+      <input type="hidden" name="productos_fila"><input type="hidden" name="productos_revision"><input type="hidden" name="productos_codigo">
+      <label class="form-check"><input id="pam-producto-confirmar" name="confirmar_ubicacion" type="checkbox" onchange="pamBotonProducto()"> Confirmo la ubicación entre estos dos artículos.</label>
+      <button class="btn quiet" type="button" onclick="pamCargarOrdenProductos()">Actualizar orden del catálogo</button>
+    </section>
     <details><summary>Medidas y otras referencias (opcional)</summary><div class="grid-2"><div><label for="data-interna">Medida interna mm</label><input id="data-interna" name="interna" type="number" min="0" max="1000000000" step="any"></div><div><label for="data-externa">Medida externa mm</label><input id="data-externa" name="externa" type="number" min="0" max="1000000000" step="any"></div><div><label for="data-ancho">Ancho mm</label><input id="data-ancho" name="ancho" type="number" min="0" max="1000000000" step="any"></div><div><label for="data-referencias">Otras referencias</label><input id="data-referencias" name="referencias" maxlength="500"></div></div></details>
     <p class="help">Se guardará en PAM_Catalogo_Prueba. Este paso no publica en Ventas ni mueve el lead en Kommo.</p>
   </div><div class="dialog-footer"><button type="button" class="btn" onclick="cerrarModal('modal-data')">Cancelar</button><button class="btn green" type="submit">Publicar en prueba</button></div>
@@ -245,6 +267,7 @@ body.rim-pam {
 <div id="toast" class="toast" role="status" hidden></div>
 <script>
 let pamToken='',pamUsuario=null,pamEquipo=false,pamAccesoListo=false,pamLoginTimer,pamLoginRevision=0,pamVentanaAcceso=null;
+let pamOrdenProducto=null,pamFilaProducto=2,pamRevisionProducto=0,pamOpProducto='',pamProductoTimer;
 let pamReal = false, pamClientePendiente = false, pamRevisionCliente = 0, pamUltimaCarga = 0;
 let pamRolDemo = 'administrador', pamVista = 'drd', pamRevisionPerfil = 0, pamEmbudos = [], pamPermisos = {interno:true,procura:true,data:true};
 let solicitudesPAM = [], proveedoresPAM = [], soloVIP = false, pamCargando = false, pamGuardando = false;
@@ -259,16 +282,17 @@ function pamAplicarModoReal() {
   if(!pamReal)return;
   document.querySelector('.notice').hidden=true;
   if(pamUsuario)pamRolDemo=pamUsuario.rol;
-  PAM_ESTADO.DISPONIBLE='Ficha preparada';PAM_ACCIONES.PUBLICAR_PRUEBA='Ficha preparada en PAM';
+  PAM_ESTADO.DISPONIBLE='Productos preparados';PAM_ACCIONES.PUBLICAR_PRUEBA='Producto preparado por Data';
   const tituloKommo=document.getElementById('titulo-kommo');tituloKommo.textContent='Integración Kommo';tituloKommo.nextElementSibling.textContent='Cuenta rodaindustriam';
   const ayudasKommo=document.querySelectorAll('#modal-kommo .dialog-body > .help');ayudasKommo[0].textContent='El tablero consulta leads reales de los cuatro embudos configurados. Las piezas y cantidades se registran manualmente en D.R.D.';ayudasKommo[ayudasKommo.length-1].textContent='El pase a Ya disponible cambia la etapa real del lead tras comprobar sus artículos y el catálogo de Ventas. El acceso se limita a los permisos de cada perfil.';
   document.querySelectorAll('#modal-kommo .mapping tr').forEach(f=>{if(f.cells[0].textContent==='Productos y cantidades')f.cells[1].textContent='Registro manual en D.R.D.';});
   document.getElementById('titulo-estado').textContent='Mover lead a Ya disponible';
-  document.querySelector('#form-estado .help').textContent='Este botón cambia la etapa real en Kommo. Se comprobarán todos los artículos del lead y que sus códigos existan en el catálogo de Ventas.';
+  document.querySelectorAll('#form-estado .dialog-body > p.help').forEach(p=>p.textContent='Este botón cambia la etapa real en Kommo. Se comprueban todos los artículos del lead y que sus códigos existan en Productos de Ventas.');
   document.querySelector('#form-estado button[type=submit]').textContent='Confirmar pase en Kommo';
-  document.querySelector('#form-data button[type=submit]').textContent='Guardar ficha PAM';
-  document.querySelector('#form-data .dialog-body > p.help').textContent='La ficha queda preparada en PAM. El producto debe existir en el catálogo de Ventas antes de mover el lead a Ya disponible.';
-  document.querySelector('#vista-procura .ready .stage-head h2').textContent='Ficha preparada';
+  document.querySelector('#form-data button[type=submit]').textContent='Publicar en Ventas';
+  document.querySelector('#form-data .form-section p.help').textContent='El detal se calcula con las fórmulas de Productos. No se ingresa manualmente.';
+  document.querySelector('#form-data .dialog-body > p.help').textContent='Se insertará una fila nueva en Productos en la ubicación confirmada. El detal se calcula en la hoja. El pase a Ya disponible se realiza por separado.';
+  document.querySelector('#vista-procura .ready .stage-head h2').textContent='Productos preparados';
   document.querySelector('#vista-procura .ready .stage-head p').textContent='Revisar producto y disponibilidad antes del pase';
   document.querySelector('label[for="new-embudo-demo"]').textContent='Embudo de Kommo';
   document.querySelector('#form-solicitud details summary').textContent='Vinculación real con Kommo';
@@ -341,7 +365,7 @@ function pamMostrarPendientes() {
     const fila=document.createElement('div');fila.className='pending-row';
     const texto=document.createElement('span');texto.textContent=p.id + ' · Envío por confirmar';
     const boton=document.createElement('button');boton.className='btn';boton.textContent='Reintentar';boton.disabled=pamGuardando;
-    boton.onclick=()=>reintentarPAM(p.operacion);fila.append(texto,boton);lista.append(fila);
+    boton.onclick=()=>reintentarPAM(p.operacion);fila.append(texto,boton);if(pamReal && pamPermisos.data && ['PUBLICAR_PRUEBA','publicarPAMPrueba'].includes(p.tipo)){const ubicar=document.createElement('button');ubicar.className='btn';ubicar.textContent='Revisar ubicación';ubicar.disabled=pamGuardando;ubicar.onclick=()=>pamAbrirProductoPendiente(p.operacion);fila.append(ubicar);}lista.append(fila);
   });
   document.getElementById('pendientes').hidden=!mapa.size;
 }
@@ -417,7 +441,7 @@ function cambiarVistaPAM(vista) {
 }
 function cambiarPerfilDemo() {
   if(pamGuardando)return;
-  pamRolDemo=document.getElementById('perfil-demo').value;pamRevisionPerfil++;
+  pamLimpiarSelectorProducto();pamRolDemo=document.getElementById('perfil-demo').value;pamRevisionPerfil++;
   pamPermisos={interno:pamRolDemo!=='ventas',procura:['procura','administrador'].includes(pamRolDemo),data:['data','administrador'].includes(pamRolDemo)};
   solicitudesPAM=[];proveedoresPAM=[];pamPendientesServidor=[];pamPendienteLocal=null;
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());
@@ -512,10 +536,11 @@ function pamTarjeta(p) {
     extra='<div class="card-detail"><p><b>'+pamEsc(p.proveedor)+'</b> · Costo '+pamDinero(p.costo)+'</p><p>'+pamEsc(p.plazo)+'</p></div>';
     accion=(pamPermisos.data?'<button class="btn primary" data-accion="data" data-id="'+id+'">Preparar producto</button>':'')+(pamPermisos.procura?'<button class="btn" data-accion="procura" data-id="'+id+'">Procura</button>':'');
   } else {
-    extra='<div class="card-detail ready-info"><p><b>'+pamEsc(p.codigo_maestro)+'</b></p><p>Mayor BCV '+pamDinero(p.precio_bcv)+' · Divisa '+pamDinero(p.precio_div)+'</p><p>'+(pamReal?'Ficha preparada en PAM. Verifica su publicación en Ventas antes del pase.':'Guardado en catálogo de prueba · Kommo sin conexión')+'</p></div>';
+    extra='<div class="card-detail ready-info"><p><b>'+pamEsc(p.codigo_maestro)+'</b></p><p>Mayor BCV '+pamDinero(p.precio_bcv)+' · Divisa '+pamDinero(p.precio_div)+'</p><p>'+(pamReal?(p.publicado_productos?'Publicado en el catálogo de Ventas.':'Ficha anterior: verifica su registro en Ventas antes del pase.'):'Guardado en catálogo de prueba · Kommo sin conexión')+'</p></div>';
   }
   if (p.etapa==='DISPONIBLE') {
     accion='<button class="btn" data-accion="ficha" data-id="'+id+'">'+(pamReal?'Ver ficha PAM':'Ver ficha de prueba')+'</button>';
+    if(pamReal && pamPermisos.data && !p.publicado_productos)accion+='<button class="btn primary" data-accion="data" data-id="'+id+'">Publicar ficha en Ventas</button>';
     if(pamPermisos.data && (!String(p.estado_cliente).startsWith('Ya disponible') || p.pase_pendiente)){
       const pendientes=solicitudesPAM.some(x=>(p.lead_id?x.lead_id===p.lead_id:x.id===p.id) && x.etapa!=='DISPONIBLE');
       accion+='<button class="btn green" data-accion="mover" data-id="'+id+'"'+(pendientes?' disabled title="El cliente tiene otros productos pendientes"':'')+'>'+(pamReal?(p.pase_pendiente?'Revisar / reintentar pase':'Mover a Ya disponible'):'Ya disponible · demo')+'</button>';
@@ -601,7 +626,9 @@ function abrirModalData(id) {
     precio_bcv:p.precio_bcv || '',precio_div:p.precio_div || ''}));
   pamOpcionesProveedor('data',pamCodigoProveedor(p));
   document.getElementById('data-ref-procura').textContent=p.proveedor+' · Costo '+pamDinero(p.costo)+' · '+p.plazo;
-  document.getElementById('modal-data').showModal();
+  pamLimpiarSelectorProducto();document.getElementById('pam-producto-posicion').hidden=!pamReal;
+  document.getElementById('pam-producto-confirmar').required=pamReal;
+  document.getElementById('modal-data').showModal();if(pamReal)pamCargarOrdenProductos();
 }
 function abrirFicha(id) {
   if(!pamPermisos.interno)return;
@@ -614,7 +641,7 @@ function abrirFicha(id) {
     ['Mayor BCV',pamDinero(p.precio_bcv)],['Mayor divisa',pamDinero(p.precio_div)],
     ['Detal BCV',p.detal_bcv>0?pamDinero(p.detal_bcv):'Se calcula en la hoja'],['Detal divisa',p.detal_div>0?pamDinero(p.detal_div):'Se calcula en la hoja'],
     ['Medidas interna / externa / ancho',[p.interna,p.externa,p.ancho].map(v=>v==='' || v==null?'—':v).join(' / ')+' mm'],
-    ['Otras referencias',p.referencias],['Lead Kommo',p.lead_id],['Embudo',p.embudo_origen],['Integración','Sin conexión con Kommo']
+    ['Otras referencias',p.referencias],['Lead Kommo',p.lead_id],['Embudo',p.embudo_origen],['Integración',pamReal?'Conexión real con Kommo':'Sin conexión con Kommo'],['Catálogo',p.publicado_productos?'Publicado en Productos':'Ficha PAM / pendiente de verificación']
   ];
   document.getElementById('ficha-contenido').innerHTML='<table class="mapping"><tbody>'+campos.map(([nombre,valor])=>
     '<tr><th scope="row">'+pamEsc(nombre)+'</th><td>'+pamEsc(valor==='' || valor==null?'—':valor)+'</td></tr>'
@@ -622,7 +649,7 @@ function abrirFicha(id) {
   document.getElementById('modal-ficha').showModal();
 }
 function abrirIntegracion() { if(!pamPermisos.interno){mostrarToast(document.getElementById('btn-integracion').title);return;}document.getElementById('modal-kommo').showModal(); }
-function cerrarModal(id) { if(!pamGuardando) document.getElementById(id).close(); }
+function cerrarModal(id) { if(!pamGuardando){document.getElementById(id).close();if(id==='modal-data')pamLimpiarSelectorProducto();} }
 function pamDatosForm(nombre) {
   const form=document.getElementById('form-'+nombre);
   if(!form.reportValidity())return null;
@@ -638,7 +665,7 @@ function pamOcupado(valor) {
   pamGuardando=valor;
   document.getElementById('perfil-demo').disabled=valor;document.getElementById('mi-embudo-demo').disabled=valor;
   document.querySelectorAll('dialog form button').forEach(b=>b.disabled=valor);
-  pamMostrarPendientes();
+  pamMostrarPendientes();pamBotonProducto();
 }
 async function pamEnviar(nombre, datos, formulario) {
   if(pamGuardando)return;
@@ -650,8 +677,8 @@ async function pamEnviar(nombre, datos, formulario) {
     const res=await pamRpc(nombre,[datos]);
     if(!res || !res.exito)throw new Error(res && res.error || 'No se confirmó la operación.');
     pamGuardarPendiente(null);
-    if(formulario)document.getElementById('modal-'+formulario).close();
-    mostrarToast(nombre==='publicarPAMPrueba'?(pamReal?'Ficha guardada en PAM.':'Producto guardado en el catálogo de prueba.'):(nombre==='moverLeadDisponibleDemoPAM' && pamReal?'Lead actualizado en Kommo.':'Cambios guardados.'));
+    if(formulario)document.getElementById('modal-'+formulario).close();if(formulario==='data')pamLimpiarSelectorProducto();
+    mostrarToast(nombre==='publicarPAMPrueba'?(pamReal?'Producto publicado en el catálogo de Ventas.':'Producto guardado en el catálogo de prueba.'):(nombre==='moverLeadDisponibleDemoPAM' && pamReal?'Lead actualizado en Kommo.':'Cambios guardados.'));
   } catch(error) {
     const caja=document.getElementById('error-'+formulario);if(caja){caja.textContent=error.message;caja.hidden=false;}else mostrarToast(error.message);
     let registrada = true;
@@ -668,7 +695,12 @@ async function pamEnviar(nombre, datos, formulario) {
 }
 function guardarSolicitud() { if(pamReal && !document.getElementById('new-lead').value){mostrarToast('Selecciona un cliente de Kommo y espera a que cargue sus datos.');return;} if(pamClientePendiente){mostrarToast('Espera a que se cargue el cliente de Kommo.');return;} const datos=pamDatosForm('solicitud');if(datos)pamEnviar('guardarSolicitudPAM',datos,'solicitud'); }
 function guardarProcura() { const datos=pamDatosForm('procura');if(datos)pamEnviar('guardarProcuraPAM',datos,'procura'); }
-function publicarEnPrueba() { const datos=pamDatosForm('data');if(datos)pamEnviar('publicarPAMPrueba',datos,'data'); }
+function publicarEnPrueba() {
+ if(pamReal && (!pamOrdenProducto || !pamProductoCodigoValido() || !document.getElementById('pam-producto-confirmar').checked)){mostrarToast('Revisa el código y confirma su ubicación en Productos.');return;}
+ const datos=pamDatosForm('data');if(!datos)return;
+ if(pamOpProducto){pamReubicarProductoPendiente(datos);return;}
+ pamEnviar('publicarPAMPrueba',datos,'data');
+}
 async function reintentarPAM(operacion) {
   if(pamGuardando)return;pamOcupado(true);
   try {
@@ -713,6 +745,108 @@ document.querySelector('.shell').addEventListener('click',event=>{
   if(acciones[boton.dataset.accion])acciones[boton.dataset.accion](boton.dataset.id);
 });
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('cancel',event=>{if(pamGuardando)event.preventDefault();}));
+function pamClaveCodigoProducto(texto){return String(texto||'').normalize('NFKC').trim().replace(/\s+/g,' ').toUpperCase();}
+function pamProductoCodigoValido(){
+ const codigo=pamClaveCodigoProducto(document.getElementById('data-codigo').value);
+ return !!codigo && !!pamOrdenProducto && !pamOrdenProducto.items.some(p=>pamClaveCodigoProducto(p.codigo)===codigo);
+}
+function pamBotonProducto(){
+ const boton=document.querySelector('#form-data button[type=submit]');
+ boton.disabled=pamGuardando || (pamReal && (!pamProductoCodigoValido() || !document.getElementById('pam-producto-confirmar').checked));
+ boton.textContent=pamGuardando?'Guardando…':pamOpProducto?'Reubicar y confirmar envío':pamReal?'Publicar en Ventas':'Publicar en prueba';
+}
+function pamLimpiarSelectorProducto(){
+ pamRevisionProducto++;pamOrdenProducto=null;pamOpProducto='';clearTimeout(pamProductoTimer);
+ const form=document.getElementById('form-data');
+ form.querySelectorAll('input,textarea,select').forEach(e=>{e.disabled=e.id==='data-proveedor';});
+ ['productos_fila','productos_revision','productos_codigo'].forEach(k=>form.elements[k].value='');
+ document.getElementById('pam-producto-confirmar').checked=false;
+ document.getElementById('pam-producto-sugerencias').replaceChildren();pamBotonProducto();
+}
+async function pamCargarOrdenProductos(){
+ const revision=++pamRevisionProducto;pamOrdenProducto=null;document.getElementById('pam-producto-confirmar').checked=false;
+ const estado=document.getElementById('pam-producto-estado');estado.textContent='Consultando el orden de Productos…';pamBotonProducto();
+ try{
+  const res=await pamRpc('obtenerOrdenProductosPAM');if(revision!==pamRevisionProducto)return;
+  if(!res || !res.exito || !Array.isArray(res.items))throw new Error('No se pudo consultar el catálogo.');
+  pamOrdenProducto=res;document.getElementById('pam-producto-fila').max=res.ultima;
+  document.getElementById('pam-producto-rueda').setAttribute('aria-valuemax',String(res.ultima));pamSugerirProducto();
+ }catch(error){if(revision!==pamRevisionProducto)return;estado.textContent=error.message;estado.classList.add('pam-producto-error');pamBotonProducto();}
+}
+function pamSugerenciasProducto(codigo,items){
+ const clave=pamClaveCodigoProducto(codigo),collator=new Intl.Collator('es',{numeric:true,sensitivity:'base'});
+ const base=clave.match(/\d{2,}/)?.[0]||'';
+ function puntos(texto){
+  const c=pamClaveCodigoProducto(texto);let prefijo=0;while(prefijo<Math.min(clave.length,c.length) && clave[prefijo]===c[prefijo])prefijo++;
+  return prefijo*8+(base && c.includes(base)?50:0)+(base && c.startsWith(base.slice(0,2))?12:0);
+ }
+ const filas=[];
+ for(let i=0;i<=items.length;i++){
+  const antes=items[i-1],despues=items[i];let score=puntos(antes?.codigo||'')+puntos(despues?.codigo||'');
+  if(antes && despues && collator.compare(antes.codigo,clave)<=0 && collator.compare(clave,despues.codigo)<=0)score+=14;
+  else if((!antes && despues && collator.compare(clave,despues.codigo)<=0)||(!despues && antes && collator.compare(antes.codigo,clave)<=0))score+=8;
+  filas.push({fila:i+2,score});
+ }
+ return filas.sort((a,b)=>b.score-a.score||a.fila-b.fila).slice(0,5);
+}
+function pamSugerirProducto(){
+ if(!pamReal || !pamOrdenProducto)return;
+ const codigo=document.getElementById('data-codigo').value.trim().toUpperCase(),items=pamOrdenProducto.items;
+ document.getElementById('pam-producto-confirmar').checked=false;
+ const similares=pamSugerenciasProducto(codigo,items),contenedor=document.getElementById('pam-producto-sugerencias');contenedor.replaceChildren();
+ similares.slice(0,3).forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=(i===0?'Sugerida · ':'')+'Fila '+p.fila;b.title=(items[p.fila-3]?.codigo||'Inicio del catálogo')+' / '+(items[p.fila-2]?.codigo||'Final del catálogo');b.onclick=()=>pamElegirFilaProducto(p.fila);contenedor.append(b);});
+ pamElegirFilaProducto(similares[0]?.fila||2);
+}
+function pamElegirFilaProducto(fila){
+ if(!pamOrdenProducto || !Number.isInteger(fila))return;
+ const cambio=fila-pamFilaProducto;
+ pamFilaProducto=Math.min(pamOrdenProducto.ultima,Math.max(2,fila));document.getElementById('pam-producto-confirmar').checked=false;
+ const form=document.getElementById('form-data'),codigo=document.getElementById('data-codigo').value.trim().toUpperCase(),items=pamOrdenProducto.items;
+ form.elements.productos_fila.value=pamFilaProducto;form.elements.productos_revision.value=pamOrdenProducto.revision;form.elements.productos_codigo.value=codigo;
+ const anterior=items[pamFilaProducto-3],siguiente=items[pamFilaProducto-2];
+ function vecino(id,p,limite){const el=document.getElementById(id);el.replaceChildren();const code=document.createElement('strong'),meta=document.createElement('span');code.textContent=p?(p.codigo||p.descripcion||'Fila sin código'):limite;meta.textContent=p?'Fila '+p.fila+(p.marca?' · '+p.marca:''):' ';el.append(code,meta);}
+ vecino('pam-producto-anterior',anterior,'Inicio del catálogo');vecino('pam-producto-siguiente',siguiente,'Final del catálogo');
+ document.getElementById('pam-producto-centro').textContent=codigo||'Introduce el código';
+ document.getElementById('pam-producto-precios').textContent='Mayor BCV '+pamDinero(form.elements.precio_bcv.value)+' · Divisa '+pamDinero(form.elements.precio_div.value);
+ document.getElementById('pam-producto-fila').value=pamFilaProducto;
+ document.getElementById('pam-producto-fila-texto').textContent='Se creará la fila '+pamFilaProducto+'. Los artículos siguientes se desplazarán una fila.';
+ const rueda=document.getElementById('pam-producto-rueda');rueda.setAttribute('aria-valuenow',String(pamFilaProducto));rueda.setAttribute('aria-valuetext','Entre '+(anterior?.codigo||'inicio')+' y '+(siguiente?.codigo||'final'));
+ const estado=document.getElementById('pam-producto-estado'),duplicado=items.find(p=>pamClaveCodigoProducto(p.codigo)===pamClaveCodigoProducto(codigo));
+ estado.textContent=duplicado?'Este código ya existe en la fila '+duplicado.fila+'. No se duplicará ni se sobrescribirá.':pamOrdenProducto.items.length+' filas de referencia · Elige y confirma la ubicación.';
+ estado.classList.toggle('pam-producto-error',!!duplicado);pamBotonProducto();
+ if(cambio && !matchMedia('(prefers-reduced-motion: reduce)').matches)['pam-producto-anterior','pam-producto-siguiente'].forEach(id=>{const el=document.getElementById(id);if(typeof el.animate==='function')el.animate([{opacity:.35,transform:'translateY('+(cambio>0?10:-10)+'px)'},{opacity:1,transform:'translateY(0)'}],{duration:160,easing:'ease-out'});});
+}
+function pamDesplazarProducto(delta){pamElegirFilaProducto(pamFilaProducto+delta);}
+async function pamAbrirProductoPendiente(operacion){
+ try{
+ const res=await pamRpc('obtenerEnvioProductoPendientePAM',[operacion]);abrirModalData(res.datos.id);
+ const form=document.getElementById('form-data');Object.entries(res.datos).forEach(([k,v])=>{const e=form.elements.namedItem(k);if(e && e.type!=='checkbox')e.value=v;});
+ pamOpProducto=operacion;
+ form.querySelectorAll('input,textarea,select').forEach(e=>{if(!e.closest('#pam-producto-posicion'))e.disabled=true;});
+ document.getElementById('pam-producto-estado').textContent='Elige una nueva ubicación para el mismo producto del envío pendiente.';pamBotonProducto();
+ }catch(error){mostrarToast(error.message);}
+}
+async function pamReubicarProductoPendiente(datos){
+ const id=pamOpProducto;if(!id)return;pamOcupado(true);
+ try{
+ const res=await pamRpc('reubicarEnvioProductoPAM',[Object.assign({},datos,{operacion:id})]);if(!res.exito)throw new Error('No se confirmó la publicación.');
+ if(pamPendienteLocal?.datos.operacion===id)pamGuardarPendiente(null);
+ document.getElementById('modal-data').close();pamLimpiarSelectorProducto();mostrarToast('Producto publicado en la ubicación confirmada.');
+ }catch(error){document.getElementById('error-data').textContent=error.message;document.getElementById('error-data').hidden=false;}
+ finally{pamOcupado(false);await cargarDatosPAM();}
+}
+document.getElementById('data-codigo').addEventListener('input',()=>{
+ document.getElementById('pam-producto-confirmar').checked=false;pamBotonProducto();clearTimeout(pamProductoTimer);pamProductoTimer=setTimeout(pamSugerirProducto,200);
+});
+['data-mayor-bcv','data-mayor-div'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{if(pamOrdenProducto)pamElegirFilaProducto(pamFilaProducto);}));
+const pamRuedaProducto=document.getElementById('pam-producto-rueda');
+pamRuedaProducto.addEventListener('keydown',e=>{const pasos={ArrowUp:-1,ArrowDown:1,PageUp:-10,PageDown:10};if(e.key in pasos){e.preventDefault();pamDesplazarProducto(pasos[e.key]);}else if(e.key==='Home'||e.key==='End'){e.preventDefault();pamElegirFilaProducto(e.key==='Home'?2:pamOrdenProducto?.ultima||2);}});
+pamRuedaProducto.addEventListener('wheel',e=>{if(!pamOrdenProducto || Math.abs(e.deltaY)<3)return;e.preventDefault();pamDesplazarProducto(e.deltaY>0?1:-1);},{passive:false});
+let pamProductoTouch=null;
+pamRuedaProducto.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;pamProductoTouch=e.clientY;pamRuedaProducto.setPointerCapture(e.pointerId);});
+pamRuedaProducto.addEventListener('pointerup',e=>{if(pamProductoTouch==null)return;const d=pamProductoTouch-e.clientY;pamProductoTouch=null;if(Math.abs(d)>25)pamDesplazarProducto(Math.sign(d)*Math.max(1,Math.floor(Math.abs(d)/45)));});
+pamRuedaProducto.addEventListener('pointercancel',()=>pamProductoTouch=null);
+
 function pamPublicRpc(nombre,args=[]) {
  return new Promise((resolve,reject)=>{google.script.run.withSuccessHandler(resolve).withFailureHandler(e=>reject(new Error(e.message||String(e))))[nombre](...args);});
 }
@@ -726,7 +860,7 @@ function pamActualizarUsuario() {
  document.getElementById('pam-salir').hidden=!pamToken;
 }
 function pamPedirAcceso() {
- pamCancelarAcceso();document.getElementById('pam-login-msg').textContent='';
+ pamLimpiarSelectorProducto();pamCancelarAcceso();document.getElementById('pam-login-msg').textContent='';
  pamAccesoListo=false;pamRevisionPerfil++;pamRevisionCliente++;pamActividadRevision++;
  pamToken='';pamUsuario=null;try{localStorage.removeItem('PAM_TOKEN_V1');}catch(e){}
  solicitudesPAM=[];proveedoresPAM=[];pamPendientesServidor=[];pamPendienteLocal=null;

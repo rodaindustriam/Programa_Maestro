@@ -1,5 +1,7 @@
 # Proceso PAM · Acceso del equipo
 
+**Publicación en el catálogo real:** consulta [PUBLICACION_PRODUCTOS.md](PUBLICACION_PRODUCTOS.md). Data puede insertar el producto en Productos con un selector de ubicación; las descripciones de fichas separadas o pruebas de este documento corresponden a versiones anteriores.
+
 Esta actualización incorpora identidad Google y permisos del lado del servidor. El D.R.D. muestra **PAM**, **PAM VIP** y **Ya disponible**. Los clientes en procesamiento se consultan en una sección de **Procura y Data**, disponible para Procura y Administración. La pieza y cantidad siguen registrándose manualmente; Kommo aporta los datos del cliente y su embudo.
 
 ## Archivos que debes actualizar

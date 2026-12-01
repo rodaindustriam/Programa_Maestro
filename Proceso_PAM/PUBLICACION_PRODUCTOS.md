@@ -1,0 +1,79 @@
+# Proceso PAM · Publicar directamente en Productos
+
+El formulario de Data ahora registra el artículo en el catálogo real de Ventas cuando se pulsa **Publicar en Ventas**, después de ingresar los precios y confirmar su ubicación. El pase del lead en Kommo continúa como una acción separada y conserva el error `KOMMO_CATALOGO` si el código no aparece en Productos.
+
+## Actualizar el proyecto PAM
+
+En **RIM - Proceso PAM**:
+
+1. Reemplaza **Código.gs** y el HTML **PAM** con sus versiones de esta carpeta.
+2. Crea un archivo de script **ProductosCatalogo.gs** y copia su contenido.
+3. En la barra izquierda del editor, abre **Servicios → + → Google Sheets API**, selecciona **v4**, identificador **Sheets**, y agrega el servicio. Si el proyecto usa un proyecto estándar de Google Cloud, comprueba también que **Google Sheets API** esté habilitada en ese proyecto.
+4. Publica **Nueva versión** de la implementación actual, conservando su URL, ejecución como propietario y acceso **Cualquier usuario**. El Portal seguirá utilizando la misma URL.
+
+No necesitas modificar Ventas, Compras, el Portal ni sus propiedades para esta actualización. Se conservan los accesos de Paul y Administración para Data y los permisos actuales del resto del equipo.
+
+El manifiesto del respaldo incluye la dependencia de Sheets v4. **No sustituyas el manifiesto completo si tu implementación ya funciona:** agregar el servicio desde Servicios mantiene su configuración de acceso. Los scopes de hojas de cálculo y solicitudes externas ya estaban presentes.
+
+## Elegir la ubicación
+
+Al abrir **Preparar producto**, Data completa el código, marca, descripción y precios mayor BCV y divisa. No ingresa el detal.
+
+La sección **Ubicación en Productos** consulta el orden físico del catálogo y sugiere posiciones por la referencia y los códigos similares. La sugerencia no reordena la hoja y no se publica automáticamente al escribir un precio.
+
+El selector muestra:
+
+- Arriba, en menor tamaño: la referencia que quedará antes.
+- En el centro: el producto nuevo y sus precios.
+- Abajo, en menor tamaño: la referencia que quedará después.
+
+Puedes desplazarte con la rueda del ratón, deslizar el área central en pantalla táctil, pulsar las referencias vecinas o utilizar flechas arriba/abajo del teclado. PageUp/PageDown avanzan diez posiciones; Inicio/Fin llevan a los extremos. También puedes indicar directamente la fila de inserción. Las posiciones sugeridas permiten saltar rápidamente a referencias cercanas.
+
+Confirma la ubicación con la casilla y pulsa **Publicar en Ventas**. Cambiar el código, los precios o la ubicación vuelve a pedir la confirmación. Si otra persona cambió el orden del catálogo, actualiza el selector y revisa los dos vecinos antes de guardar.
+
+Para una ficha que ya estaba preparada con la versión anterior, la tarjeta de Data incluye **Publicar ficha en Ventas**. Abre el mismo formulario con sus datos y permite insertarla ahora en Productos, sin volver a pasar por Procura.
+
+## Qué se escribe
+
+Se inserta una fila completa nueva en la posición elegida. Los artículos posteriores se desplazan una fila. No se utiliza una fila existente para sobrescribir otro producto ni se añaden columnas.
+
+Los campos del producto se escriben en las columnas A:P utilizadas por Ventas: código, marca, medidas, referencias, descripción, tres existencias iniciales en cero, precios mayor BCV/divisa y proveedor autorizado. Se conserva el formato y la validación de datos de la zona. El indicador de original se inicia desactivado, respetando si la columna utiliza una casilla.
+
+Las columnas M:N se calculan con las fórmulas existentes de Productos:
+
+- Para fórmulas por fila se copia la fórmula de una fila cercana, ajustando sus referencias.
+- Para fórmulas matriciales se mantiene la raíz. Si se inserta en la primera fila de productos, la raíz matricial se conserva en M2/N2 para incluir el artículo nuevo.
+- Si no se encuentran fórmulas o no se obtienen dos precios positivos, el envío no se da por completado.
+
+No se inventa un porcentaje de margen. Las existencias de los artículos que ya estaban en el catálogo se conservan. La ficha PAM y su bitácora guardan el registro y los precios calculados del artículo publicado.
+
+Los códigos que ya existen se bloquean para evitar duplicados. Esta pantalla crea productos nuevos; no reemplaza ni actualiza el precio de una ficha existente. Revisa el registro existente antes de continuar.
+
+La nueva referencia aparecerá en Ventas cuando se actualice su catálogo mediante el botón de actualización o la sincronización habitual. La publicación no recarga a la fuerza otras interfaces abiertas.
+
+## Si se interrumpe el registro
+
+La inserción de la fila, sus datos, fórmulas y marcador de operación se envían en un lote atómico de Google Sheets. El marcador es metadata asociada a la fila; no añade columnas ni pestañas.
+
+Si la respuesta se pierde, se comprueba el marcador antes de reintentar. No se inserta una segunda fila para el mismo envío. La solicitud PAM solo se confirma una vez verificados el producto, sus precios y su ubicación.
+
+- **CATALOGO_POSICION:** cambió el orden. Antes de enviar, actualiza el selector. Si el envío ya está pendiente y aún no insertó el artículo, utiliza **Revisar ubicación** en el aviso del envío; confirma la nueva posición para recuperar esa misma operación.
+- **CATALOGO_DETAL:** el producto ya tiene una fila, pero sus fórmulas no devolvieron precios positivos. Corrige las fórmulas y usa **Reintentar** sobre el mismo envío.
+- **CATALOGO_UBICACION:** el producto está registrado, pero los vecinos no coinciden. Revisa su ubicación real en la hoja; no se duplicará automáticamente ni se moverá otra fila por cuenta propia.
+- **CATALOGO_DUPLICADO:** el código ya existe; no se escribió sobre él.
+- **CATALOGO_SERVICIO / CATALOGO_API:** revisa el servicio Sheets v4 y su habilitación en Google Cloud. Conserva el envío pendiente para reintentar si ya quedó registrado en la bitácora.
+
+Los envíos de prueba anteriores que todavía estén pendientes mantienen su comportamiento original. Esta actualización no publica de forma masiva las fichas históricas ni mueve leads automáticamente.
+
+## Validación
+
+Las pruebas usan Sheets y Kommo simulados:
+
+```bash
+node Proceso_PAM/tests/productos-catalogo.test.js
+node Proceso_PAM/tests/productos-browser.test.js
+```
+
+Cubren orden e inserción entre vecinos, conservación de existencias, cálculo de precios, fórmulas matriciales al inicio, códigos duplicados, cambios de catálogo, respuesta perdida, reubicación de un envío pendiente, fichas antiguas y texto que debe guardarse como texto. El navegador verifica la sugerencia, la rueda con teclado, la confirmación obligatoria, la publicación y tamaños móviles.
+
+Las pruebas de navegador requieren Playwright y Chromium. Configura `CHROMIUM_PATH` si Chromium está en otra ruta. La escritura real sobre tu hoja debe comprobarse después de habilitar el servicio y publicar la nueva versión.

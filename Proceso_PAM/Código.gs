@@ -1,6 +1,5 @@
 // PROCESO PAM · Aplicación independiente, conectada al libro central.
-// Primera versión de prueba. Todas las escrituras se limitan a pestañas PAM_.
-// La publicación real en Productos y los envíos a Kommo se habilitarán después.
+// Data puede publicar en Productos con ubicación confirmada; se conserva la demo aislada.
 var PAM_LIBRO_ID_ = '1qzuGTk_Jvof6OTY2_WPiBjdpITWfeCibv0HNihKGCTA';
 var PAM_COLUMNAS_ = [
   'ID_PAM','ID_LEAD_KOMMO','FECHA_CREACION','ASESORA','CLIENTE','TELEFONO','ULTIMOS_4','PRIORIDAD',
@@ -162,7 +161,7 @@ function obtenerDatosTableroPAM(rol, embudoDemo) {
     var publicados = pamFilas_(hojas.catalogo, 19);
     lista.forEach(function(p) {
       var fila = publicados.find(function(f) { return String(f[16]) === p.id; });
-      if (fila) {
+      if (fila && !pamModoReal_()) {
         p.detal_bcv = typeof fila[12] === 'number' && isFinite(fila[12]) ? fila[12] : null;
         p.detal_div = typeof fila[13] === 'number' && isFinite(fila[13]) ? fila[13] : null;
       }
@@ -174,6 +173,9 @@ function obtenerDatosTableroPAM(rol, embudoDemo) {
     if (reales) {
       lista = pamKommoCombinarTablero_(lista, reales);
     }
+    var publicaciones=new Set();
+    if(reales)pamFilas_(hojas.operaciones,8).forEach(function(op){if(op[1]==='PUBLICAR_PRUEBA' && op[4]==='CONFIRMADO'){var respuesta=JSON.parse(op[6]||'{}');if(respuesta.publicado_productos)publicaciones.add(String(op[2]));}});
+    lista.forEach(function(p){p.publicado_productos=publicaciones.has(p.id);});
     if (!perfil.interno) {
       if(reales){lista=lista.filter(function(p){return perfil.embudo_id && p.pipeline_id===perfil.embudo_id && !p.fuera_circuito && p.drd_etapa!=='PROCESANDO';}).map(pamComercial_);}
       else {var embudo=pamEmbudoDemo_(embudoDemo || PAM_EMBUDOS_DEMO_[0].id);lista=lista.filter(function(p){return String(p.embudo_origen || p.asesora).toUpperCase()===embudo.nombre;}).map(pamComercial_);}
@@ -225,6 +227,7 @@ function pamAplicarOperacion_(hojas, filaOperacion, operacion) {
   if (actual && actual.objeto.ULTIMA_OPERACION !== operacion[0] && actual.objeto.VERSION !== plan.versionAnterior) {
     throw new Error('El registro cambió. Revisa la operación pendiente antes de continuar.');
   }
+  var publicadoProducto=plan.productos?pamPublicarProducto_(pamLibro_(),plan.productos,objeto,operacion[0]):null;
   if (plan.catalogo) {
     var catalogo = pamFilas_(hojas.catalogo, 19);
     var propio = catalogo.findIndex(function(f) { return String(f[16]) === objeto.ID_PAM; });
@@ -236,19 +239,27 @@ function pamAplicarOperacion_(hojas, filaOperacion, operacion) {
     });
     if (conflicto >= 0 && !pamModoReal_()) throw new Error('Ese código ya existe en el catálogo PAM de prueba para otra solicitud.');
     var existente = catalogo[filaDestino - 2];
-    if (existente && existente[17] && String(existente[17]) !== operacion[0]) {
+    if (existente && existente[17] && String(existente[17]) !== operacion[0] && (!plan.productos || String(existente[16])!==objeto.ID_PAM)) {
       throw new Error('La fila de catálogo corresponde a otra publicación.');
     }
     // M:N son columnas calculadas. No escribir ni valores ni vacíos sobre sus resultados.
     hojas.catalogo.getRange(filaDestino, 1, 1, 12).setValues([plan.catalogo.slice(0, 12).map(pamCelda_)]);
     hojas.catalogo.getRange(filaDestino, 15, 1, 5).setValues([plan.catalogo.slice(14).map(pamCelda_)]);
     SpreadsheetApp.flush();
-    var formulas = pamFormulasDetal_(pamLibro_());
-    pamAplicarDetal_(hojas.catalogo, filaDestino, formulas);
-    SpreadsheetApp.flush();
-    var detalle = hojas.catalogo.getRange(filaDestino, 13, 1, 2).getValues()[0];
-    if (detalle.some(function(n) { return typeof n !== 'number' || !isFinite(n) || n <= 0; })) {
-      throw new Error('La fórmula de detal no devolvió dos precios positivos. Revisa las columnas M:N de PAM_Catalogo_Prueba y reintenta el envío.');
+    var detalle;
+    if(publicadoProducto){
+      // La ficha conserva el detalle real, calculado en Productos.
+      detalle=publicadoProducto.detalle;
+      [13,14].forEach(function(c){
+        var existentes=hojas.catalogo.getRange(2,c,Math.max(1,hojas.catalogo.getLastRow()-1),1).getFormulasR1C1();
+        if(!existentes.some(function(f){return /\b(?:ARRAYFORMULA|MAP|BYROW|SCAN)\s*\(/i.test(f[0]);}))hojas.catalogo.getRange(filaDestino,c).setFormulaR1C1("='Productos'!R"+publicadoProducto.fila+'C'+c);
+      });
+    }else{
+      var formulas = pamFormulasDetal_(pamLibro_());
+      pamAplicarDetal_(hojas.catalogo, filaDestino, formulas);
+      SpreadsheetApp.flush();
+      detalle = hojas.catalogo.getRange(filaDestino, 13, 1, 2).getValues()[0];
+      if (detalle.some(function(n) { return typeof n !== 'number' || !isFinite(n) || n <= 0; }))throw new Error('La fórmula de detal no devolvió dos precios positivos. Revisa M:N del catálogo PAM y reintenta el envío.');
     }
     objeto.PRECIO_DETAL_BCV = detalle[0];
     objeto.PRECIO_DETAL_DIV = detalle[1];
@@ -266,7 +277,7 @@ function pamAplicarOperacion_(hojas, filaOperacion, operacion) {
     ]]);
     SpreadsheetApp.flush();
   }
-  var respuesta = { exito: true, id: objeto.ID_PAM, modo: objeto.ORIGEN === 'KOMMO' ? 'KOMMO_REAL' : 'PRUEBA' };
+  var respuesta = { exito: true, id: objeto.ID_PAM, modo: objeto.ORIGEN === 'KOMMO' ? 'KOMMO_REAL' : 'PRUEBA',publicado_productos:!!publicadoProducto,fila_productos:publicadoProducto?publicadoProducto.fila:null };
   hojas.operaciones.getRange(filaOperacion, 5, 1, 3).setValues([['CONFIRMADO', operacion[5], JSON.stringify(respuesta)]]);
   SpreadsheetApp.flush();
   return respuesta;
@@ -346,7 +357,8 @@ function pamGuardar_(tipo, datos, rol) {
       o.FECHA_TOMA_PROCURA = o.FECHA_TOMA_PROCURA || new Date().toISOString();
       o.ETAPA_PAM = 'EN_DATA';
     } else if (tipo === 'PUBLICAR_PRUEBA') {
-      if (etapaAnterior !== 'EN_DATA') throw new Error('Procura debe registrar la cotización antes de publicar.');
+      if (etapaAnterior !== 'EN_DATA' && !(pamModoReal_() && etapaAnterior==='DISPONIBLE')) throw new Error('Procura debe registrar la cotización antes de publicar.');
+      if(pamModoReal_() && operaciones.some(function(op){return op[2]===o.ID_PAM && op[4]==='CONFIRMADO' && JSON.parse(op[5]).productos;}))throw new Error('CATALOGO_REGISTRADO: Esta ficha ya fue publicada en Productos. No se creará otro producto para la misma ficha.');
       o.CODIGO_MAESTRO = pamRequerido_(datos.codigo_maestro, 'código de catálogo', 200).toUpperCase();
       o.MARCA = pamRequerido_(datos.marca, 'marca', 100).toUpperCase();
       // La identidad del proveedor la valida el servidor con el directorio de Compras.
@@ -376,15 +388,16 @@ function pamGuardar_(tipo, datos, rol) {
     o.FECHA_ACTUALIZACION = new Date().toISOString();
     o.ULTIMA_OPERACION = opId;
     o.KOMMO_ESTADO = o.KOMMO_ESTADO || 'DEMO_PAM';
-    var formulas = tipo === 'PUBLICAR_PRUEBA' ? pamFormulasDetal_(pamLibro_()) : null;
-    var filaCatalogo = formulas ? pamSiguienteFilaCatalogo_(hojas) : null;
+    var productos = tipo === 'PUBLICAR_PRUEBA' && pamModoReal_()?pamPrepararProducto_(pamLibro_(),o,datos):null;
+    var formulas = tipo === 'PUBLICAR_PRUEBA' && !productos ? pamFormulasDetal_(pamLibro_()) : null;
+    var filaCatalogo = tipo==='PUBLICAR_PRUEBA' ? pamSiguienteFilaCatalogo_(hojas) : null;
     var catalogo = tipo === 'PUBLICAR_PRUEBA' ? [
       o.CODIGO_MAESTRO,o.MARCA,o.MEDIDA_INTERNA,o.MEDIDA_EXTERNA,o.ANCHO,o.OTRAS_REFERENCIAS,o.DESCRIPCION,
       0,0,0,o.PRECIO_MAYOR_BCV,o.PRECIO_MAYOR_DIV,o.PRECIO_DETAL_BCV,o.PRECIO_DETAL_DIV,o.CODIGO_PROVEEDOR,
       'NO',o.ID_PAM,opId,o.FECHA_ACTUALIZACION
     ] : null;
     var autor = pamModoReal_() ? (perfil.email || Session.getActiveUser().getEmail()) : 'Demo · ' + perfil.nombre;
-    var plan = { objeto: o, entrada: datos, catalogo: catalogo, formulas: formulas, filaCatalogo: filaCatalogo, etapaAnterior: etapaAnterior, versionAnterior: versionAnterior };
+    var plan = { objeto: o, entrada: datos, catalogo: catalogo, productos:productos, formulas: formulas, filaCatalogo: filaCatalogo, etapaAnterior: etapaAnterior, versionAnterior: versionAnterior };
     var json = JSON.stringify(plan);
     if (json.length > 45000) throw new Error('La solicitud es demasiado extensa.');
     var filaOperacion = hojas.operaciones.getLastRow() + 1;

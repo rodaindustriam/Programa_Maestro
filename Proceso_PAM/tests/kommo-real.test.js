@@ -68,7 +68,8 @@ function realEnvironment(){
  ctx.Session.getEffectiveUser=()=>({getEmail:()=> 'owner@example.invalid'});
  ctx.Session.getActiveUser=()=>({getEmail:()=>active});
  ctx.Utilities.sleep=()=>{};ctx.console={log(){}};
- for(const f of ['Kommo.gs','ConfiguracionKommo.gs','KommoReal.gs','SeguridadPAM.gs'])vm.runInContext(fs.readFileSync('Proceso_PAM/'+f,'utf8'),ctx);
+ for(const f of ['Kommo.gs','ConfiguracionKommo.gs','KommoReal.gs','SeguridadPAM.gs','ProductosCatalogo.gs'])vm.runInContext(fs.readFileSync('Proceso_PAM/'+f,'utf8'),ctx);
+ const sheetsAPI=require('./sheets-api.fake.js')(ctx,book);
  const mapa=clean(ctx.pamKommoMapa_());
  const stages=['pam','pam_vip','procesando','disponible'];
  const leads=mapa.embudos.map((p,i)=>({id:3001+i,name:'Lead '+(i+1),pipeline_id:Number(p.pipeline_id),status_id:Number(p.etapas[stages[i]]),responsible_user_id:Number(p.usuario_id),account_id:Number(mapa.cuenta_id),_embedded:{contacts:[{id:4001+i,is_main:true}]}}));
@@ -97,11 +98,12 @@ function realEnvironment(){
   assert.equal(options.method,'get');if(failGet)throw Error('Connection timed out');return response(200,lead);
  }};
  props.set('PAM_KOMMO_URL',mapa.url);props.set('PAM_KOMMO_TOKEN','token-falso-de-pruebas');
- return {...env,leads,calls,mapa,setOwner(v){active=v;},get patches(){return patches;},loseNextPatch(){loseReply=true;},failReads(v){failGet=v;}};
+ return {...env,leads,calls,mapa,sheetsAPI,setOwner(v){active=v;},get patches(){return patches;},loseNextPatch(){loseReply=true;},failReads(v){failGet=v;}};
 }
+function publishReal(env,p,codigo,token){const orden=env.ctx.obtenerOrdenProductosPAM(token);return {...publish(p),codigo_maestro:codigo,productos_fila:String(orden.ultima),productos_revision:orden.revision,productos_codigo:codigo,confirmar_ubicacion:'on'};}
 const live=realEnvironment();
 const demo=live.ctx.guardarSolicitudPAM(basic(),'administrador');
-const protectedRows=JSON.stringify([...live.book.sheets].filter(([n])=>!n.startsWith('PAM_')).map(([n,s])=>[n,s.rows]));
+const protectedRows=JSON.stringify([...live.book.sheets].filter(([n])=>!n.startsWith('PAM_') && n!=='Productos').map(([n,s])=>[n,s.rows]));
 live.ctx.activarPilotoRealPAM();
 assert.equal(live.props.get('PAM_KOMMO_REAL'),'SI');
 let result=live.ctx.obtenerDatosTableroPAM('ventas','demo-neiger');
@@ -121,15 +123,15 @@ let r=live.ctx.obtenerDatosTableroPAM().lista.find(p=>p.id===created.id);
 live.ctx.tomarSolicitudPAM({id:r.id,version:r.version,operacion:op()});
 assert.equal(live.leads[0].status_id,Number(live.mapa.embudos[0].etapas.pam));
 assert.equal(live.ctx.obtenerDatosTableroPAM().lista.find(p=>p.id===created.id).drd_etapa,'PROCESANDO');
-function prepare(id){let p=live.ctx.obtenerDatosTableroPAM().lista.find(p=>p.id===id);live.ctx.guardarProcuraPAM(procure(p));p=live.ctx.obtenerDatosTableroPAM().lista.find(p=>p.id===id);live.ctx.publicarPAMPrueba({...publish(p),codigo_maestro:'NO-TOCAR'});}
+function prepare(id){let p=live.ctx.obtenerDatosTableroPAM().lista.find(p=>p.id===id);live.ctx.guardarProcuraPAM(procure(p));p=live.ctx.obtenerDatosTableroPAM().lista.find(p=>p.id===id);live.ctx.publicarPAMPrueba(publishReal(live,p,'REAL-'+id));}
 prepare(created.id);
 assert.throws(()=>live.ctx.moverLeadDisponibleKommoPAM({id:created.id,confirmar_disponibilidad:'on'}),/artículos pendientes/);
 assert.equal(live.patches,0);
 prepare(second.id);
 assert(live.book.sheets.has('PAM_Catalogo_Fichas'));assert.equal(live.book.sheets.get('PAM_Catalogo_Fichas').getLastRow(),3);
 assert.throws(()=>live.ctx.moverLeadDisponibleKommoPAM({id:created.id}),/Confirma/);
-live.book.sheets.get('Productos').rows[1][0]='CODIGO-AUSENTE';
-assert.throws(()=>live.ctx.moverLeadDisponibleKommoPAM({id:created.id,confirmar_disponibilidad:'on'}),/todavía no aparece/);live.book.sheets.get('Productos').rows[1][0]='NO-TOCAR';
+const productoPublicado=live.book.sheets.get('Productos').rows.find(f=>f[0]==='REAL-'+created.id);productoPublicado[0]='CODIGO-AUSENTE';
+assert.throws(()=>live.ctx.moverLeadDisponibleKommoPAM({id:created.id,confirmar_disponibilidad:'on'}),/todavía no aparece/);productoPublicado[0]='REAL-'+created.id;
 const originalPipeline=live.leads[0].pipeline_id;live.leads[0].pipeline_id=999;
 assert.throws(()=>live.ctx.moverLeadDisponibleKommoPAM({id:created.id,confirmar_disponibilidad:'on'}),/circuito PAM/);live.leads[0].pipeline_id=originalPipeline;
 live.loseNextPatch();
@@ -141,7 +143,7 @@ assert(live.ctx.obtenerDatosTableroPAM().lista.filter(p=>p.lead_id==='3001').eve
 live.leads[0].status_id=Number(live.mapa.embudos[0].etapas.pam);
 assert.throws(()=>live.ctx.moverLeadDisponibleKommoPAM({id:created.id,confirmar_disponibilidad:'on'}),/pase confirmado/);assert.equal(live.patches,1);
 live.setOwner('otra@example.com');assert.throws(()=>live.ctx.guardarSolicitudPAM({...input,operacion:op()},'administrador'),/SESION_REQUERIDA/);assert.throws(()=>live.ctx.obtenerDatosTableroPAM('administrador'),/SESION_REQUERIDA/);assert.throws(()=>live.ctx.moverLeadDisponibleKommoPAM({id:created.id,confirmar_disponibilidad:'on'}),/SESION_REQUERIDA/);live.setOwner('owner@example.invalid');
-assert.equal(JSON.stringify([...live.book.sheets].filter(([n])=>!n.startsWith('PAM_')).map(([n,s])=>[n,s.rows])),protectedRows);
+assert.equal(JSON.stringify([...live.book.sheets].filter(([n])=>!n.startsWith('PAM_') && n!=='Productos').map(([n,s])=>[n,s.rows])),protectedRows);
 const paseGuardado=live.book.sheets.get('PAM_Kommo_Pases').rows[1];paseGuardado[5]='PENDIENTE';assert(live.ctx.obtenerDatosTableroPAM().lista.find(p=>p.id===created.id).pase_pendiente);paseGuardado[5]='CONFIRMADO';
 live.ctx.desactivarPilotoRealPAM();const demoAgain=live.ctx.obtenerDatosTableroPAM();assert(demoAgain.lista.every(p=>p.origen!=='KOMMO'));assert(demoAgain.lista.some(p=>p.id===demo.id));assert.throws(()=>live.ctx.guardarSolicitudPAM({...input,id:created.id,version:1,operacion:op()},'administrador'),/registros demo/);
 // Identidad verificada, aislamiento por embudo y permisos reales de equipo.
@@ -158,7 +160,7 @@ const own=t.obtenerDatosTableroPAM(sales,'demo-neiger');assert.equal(own.embudos
 assert(!JSON.stringify(own).includes('token-falso'));assert(!JSON.stringify(own.lista).includes('costo'));
 assert.equal(t.obtenerDatosTableroPAM(other).lista[0].lead_id,'3002');
 assert.throws(()=>t.obtenerClienteKommoPAM('3002',sales),/ACCESO_DENEGADO/);
-assert.throws(()=>t.obtenerProveedoresPAM(sales),/ACCESO_DENEGADO/);
+assert.throws(()=>t.obtenerProveedoresPAM(sales),/ACCESO_DENEGADO/);assert.throws(()=>t.obtenerOrdenProductosPAM(sales),/ACCESO_DENEGADO/);
 assert.throws(()=>t.obtenerDatosTableroPAM('administrador'),/SESION_REQUERIDA/);
 assert.throws(()=>t.obtenerDatosTableroPAM('x'.repeat(64)),/SESION_REQUERIDA/);
 assert.throws(()=>t.inicializarProcesoPAM(),/KOMMO_ACCESO/);
@@ -173,7 +175,7 @@ t.guardarProcuraPAM(procure(detail),proc);
 assert.equal(t.obtenerDatosTableroPAM(sales).lista.length,0,'Las solicitudes tomadas desaparecen de Ventas');
 detail=t.obtenerDatosTableroPAM(data).lista.find(p=>p.id===order.id);
 assert.throws(()=>t.publicarPAMPrueba(publish(detail),proc),/ACCESO_DENEGADO/);
-t.publicarPAMPrueba({...publish(detail),codigo_maestro:'NO-TOCAR'},data);
+t.publicarPAMPrueba(publishReal(team,detail,'DATA-6205',data),data);
 assert.throws(()=>t.moverLeadDisponibleKommoPAM({id:detail.id,confirmar_disponibilidad:'on'},sales),/ACCESO_DENEGADO/);
 assert.throws(()=>t.moverLeadDisponibleKommoPAM({id:detail.id,confirmar_disponibilidad:'on'},proc),/ACCESO_DENEGADO/);
 assert.equal(t.moverLeadDisponibleKommoPAM({id:detail.id,confirmar_disponibilidad:'on'},data).exito,true);
@@ -209,3 +211,5 @@ auth.props.set(a.PAM_AUTH_SESION_PREFIJO_+a.pamAuthHash_(credentials.token),JSON
 console.log('OAuth: PKCE, identidad verificada, cuenta esperada, token de sesión, vencimiento, cierre y callback de un solo uso: OK.');
 console.log('Equipo: identidad, sesión revocada, rol derivado en servidor, embudos aislados, costos protegidos y pase exclusivo de Data/Administración: OK.');
 console.log('Servidor real: leads/contactos, metadatos no manipulables, piezas manuales, separación demo, fichas, permisos, catálogo, cambio real simulado, reconciliación e idempotencia: OK.');
+
+module.exports={environment,realEnvironment,op,basic,procure,publish,publishReal,clean};

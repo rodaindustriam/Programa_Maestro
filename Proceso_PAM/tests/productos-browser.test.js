@@ -1,0 +1,26 @@
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const {realEnvironment,basic,procure}=require('./kommo-real.test.js');
+(async()=>{
+ const e=realEnvironment(),h=e.book.getSheetByName('Productos');h.rows=[Array(16).fill('CABECERA'),['6204 SKF','SKF',20,47,14,'','RODAMIENTO',3,4,5,10,9,'','','PRV-001','NO'],['6206 SKF','SKF',30,62,16,'','RODAMIENTO',6,7,8,11,10,'','','PRV-001','NO']];h.formulas.clear();for(let r=2;r<=3;r++)for(const c of [13,14])h.formulas.set(r+':'+c,'=ROUND(RC[-2]*1.22,2)');
+ e.ctx.activarPilotoRealPAM();const solicitud=e.ctx.guardarSolicitudPAM({...basic(),lead_id:'3001'});let p=e.ctx.obtenerDatosTableroPAM().lista.find(p=>p.id===solicitud.id);e.ctx.guardarProcuraPAM(procure(p));
+ const html=fs.readFileSync('Proceso_PAM/PAM.html','utf8'),browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:1280,height:1050}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.exposeFunction('pamTest',({name,args})=>{try{return {result:JSON.parse(JSON.stringify(e.ctx[name](...args)))}}catch(error){return {error:error.message}}});
+ await page.addInitScript(()=>{window.google={script:{run:new Proxy({},{get(_t,key){let success,failure;const r=new Proxy({},{get(_a,k){if(k==='withSuccessHandler')return f=>{success=f;return r};if(k==='withFailureHandler')return f=>{failure=f;return r};return (...args)=>window.pamTest({name:k,args}).then(a=>a.error?failure({message:a.error}):success(a.result));}});return r[key];}})}};});
+ await page.route('https://pam-productos.test/',r=>r.fulfill({body:html,contentType:'text/html'}));await page.goto('https://pam-productos.test/');
+ await page.waitForFunction(()=>pamAccesoListo&&!pamCargando&&solicitudesPAM.length>0);await page.locator('#tab-procura').click();await page.getByRole('button',{name:'Preparar producto',exact:true}).click();
+ await page.locator('#data-codigo').fill('6205 SKF');await page.locator('#data-marca').fill('SKF');await page.locator('#data-mayor-bcv').fill('20');await page.locator('#data-mayor-div').fill('18');
+ await page.waitForFunction(()=>pamOrdenProducto && pamFilaProducto===3);
+ assert.match(await page.locator('#pam-producto-anterior').textContent(),/6204 SKF/);assert.match(await page.locator('#pam-producto-siguiente').textContent(),/6206 SKF/);assert.equal(await page.locator('#pam-producto-centro').textContent(),'6205 SKF');
+ assert.equal(await page.getByRole('button',{name:'Publicar en Ventas',exact:true}).isEnabled(),false);
+ await page.locator('#pam-producto-rueda').focus();await page.keyboard.press('ArrowDown');assert.equal(await page.locator('#pam-producto-fila').inputValue(),'4');await page.keyboard.press('ArrowUp');assert.equal(await page.locator('#pam-producto-fila').inputValue(),'3');
+ await page.locator('#pam-producto-confirmar').check();assert.equal(await page.getByRole('button',{name:'Publicar en Ventas',exact:true}).isEnabled(),true);
+ for(const width of [390,320]){await page.setViewportSize({width,height:900});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert(await page.locator('#pam-producto-centro').isVisible());}await page.setViewportSize({width:1280,height:1050});await page.locator('#pam-producto-rueda').scrollIntoViewIfNeeded();
+ const artefacts=process.env.RIM_ARTIFACT_DIR||'/tmp';await page.screenshot({path:path.join(artefacts,'pam-productos-selector.png'),fullPage:true});
+ await page.getByRole('button',{name:'Publicar en Ventas',exact:true}).click();await page.waitForFunction(()=>!pamGuardando&&!pamCargando&&!document.getElementById('modal-data').open);
+ assert.deepEqual(h.rows.slice(1).map(f=>f[0]),['6204 SKF','6205 SKF','6206 SKF']);assert.equal(e.sheetsAPI.metadata.length,1);assert.match(await page.locator('#lista-DISPONIBLE').textContent(),/Publicado en el catálogo de Ventas/);
+
+ assert.deepEqual(errors,[]);console.log('Navegador: sugerencia entre referencias, rueda por teclado, confirmación obligatoria, inserción real simulada y ficha publicada: OK.');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
