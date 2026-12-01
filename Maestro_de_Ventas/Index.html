@@ -305,29 +305,144 @@
     .rim-calc-cambio:disabled { opacity:.55; cursor:wait; }
     .rim-calc-ayuda { margin:10px 0 0; font-size:10px; text-align:center; color:#58746b; }
     #rim-btn-calculadora { background:transparent; border-top:0; border-right:0; border-bottom:0; padding-top:0; padding-bottom:0; font:inherit; line-height:inherit; }
+    /* Identidad Portal RIM · Ventas. Solo presentación. */
+    body.rim-ventas {
+      --rim-blue: #155ba2; --rim-blue-deep: #174d7e; --rim-ink: #27323c; --rim-muted: #627281; --rim-line: #dfe7eb;
+      --rim-shadow: 0 3px 6px #253d5b05, 0 12px 28px #253d5b08;
+      color: var(--rim-ink); font-size: 16px; line-height: 1.5;
+      background: linear-gradient(140deg, transparent 45%, #ffffff55 45%, #ffffff55 66%, transparent 66%), radial-gradient(ellipse at 50% 12%, #ffffff 0%, transparent 62%), radial-gradient(ellipse at 0% 65%, #d9e8f6, transparent 65%), radial-gradient(ellipse at 100% 100%, #dee3f0, transparent 65%), #edf2f5;
+      background-attachment: fixed;
+    }
+    .rim-ventas .font-black, .rim-ventas .font-extrabold { font-weight: 650; }
+    .rim-ventas .font-mono { font-family: 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
+    .rim-ventas .text-xs { font-size: .875rem; line-height: 1.5; }
+    .rim-ventas :is([class*="text-[8"], [class*="text-[9"], [class*="text-[10"], [class*="text-[11"]) { font-size: .75rem; line-height: 1.5; }
+    .rim-ventas .text-slate-400 { color: #687b8c; }
+    .rim-ventas :is(button, input, select, textarea):focus-visible { outline: 3px solid #155ba275; outline-offset: 3px; }
+    .rim-ventas :is(input:not([type="hidden"]), select, textarea) { border-color: #d6e0e5; border-radius: 10px; background-color: #f8fafc; min-height: 38px; }
+    .rim-ventas :is(input, select, textarea):focus { border-color: var(--rim-blue); box-shadow: 0 0 0 3px #155ba210; }
+    .rim-ventas input::placeholder, .rim-ventas textarea::placeholder { color: #7a8a98; font-weight: 400; }
+    .rim-ventas .glass-header { background: linear-gradient(115deg, #343c45, #22282f); backdrop-filter: none; }
+    .rim-ventas #rim-cabecera { padding: 0; border: 0; box-shadow: 0 4px 18px #263e5412; }
+    .rim-ventas #rim-cabecera > div { max-width: none; }
+    .rim-ventas #rim-cabecera .rim-cabecera-fila { display: block; margin: 0; }
+    .rim-ventas .rim-ventas-brand { max-width: 1280px; margin: auto; padding: 18px 20px; display: flex; align-items: center; gap: 14px; }
+    .rim-ventas .rim-ventas-wordmark { font-size: 27px; line-height: 1.35; font-weight: 800; letter-spacing: -1.8px; padding-right: 16px; border-right: 1px solid #ffffff25; position: relative; }
+    .rim-ventas .rim-ventas-wordmark:after { content: ''; position: absolute; bottom: -2px; left: 0; height: 2px; width: 36px; background: #6ca9df; }
+    .rim-ventas .rim-ventas-brand strong { display: block; font-size: 14px; font-weight: 600; }
+    .rim-ventas .rim-ventas-brand small { display: block; font-size: 11px; color: #bdc8d2; margin-top: 2px; }
+    .rim-ventas .rim-ventas-nav { background: #ffffff; border-bottom: 1px solid var(--rim-line); }
+    .rim-ventas #rim-cabecera .rim-acciones { max-width: 1280px; margin: auto; padding: 10px 20px; justify-content: flex-start; gap: 8px; }
+    .rim-ventas .rim-acciones > button, .rim-ventas #btn-campana-ventas { background: #f5f8fa; color: #4f6576; border: 1px solid #e3e9ee; box-shadow: none; border-radius: 9px; padding: 9px 12px; font-weight: 550; font-size: 13px; min-height: 38px; }
+    .rim-ventas .rim-acciones > button:hover, .rim-ventas #btn-campana-ventas:hover { background: #eaf2fa; color: var(--rim-blue-deep); }
+    .rim-ventas .rim-acciones > button i { color: inherit; }
+    .rim-ventas #rim-cabecera .glass-pill { background: #f1f5f8; box-shadow: none; border: 1px solid #e3e9ee; padding: 4px; gap: 3px; }
+    .rim-ventas #rim-cabecera .glass-pill button { color: #5d7181; font-size: 12px; font-weight: 500; padding: 8px 10px; box-shadow: none; border-radius: 8px; }
+    .rim-ventas #rim-cabecera .glass-pill button[class*="bg-gradient-to-r"] { background: #ffffff; color: var(--rim-blue); box-shadow: 0 2px 5px #253d5b10; }
+    .rim-ventas .rim-acciones > button[onclick="toggleCotizador()"] { background: var(--rim-blue); color: #ffffff; border-color: var(--rim-blue); }
+    .rim-ventas .rim-acciones > button[onclick="toggleCotizador()"]:hover { background: #124f8d; }
+    .rim-ventas .rim-acciones > .btn-pedidos-metalico { background: #ebf6f1; border-color: #d3e8dd; color: #116451; }
+    .rim-ventas #btn-ia-top { background: #f2effa; border-color: #e3dcf3; color: #655092; }
+    .rim-ventas #badge-cotizacion-count, .rim-ventas #badge-pedidos-count { font-size: 11px; box-shadow: none; min-width: 20px; width: auto; height: 20px; padding: 0 5px; }
+    .rim-ventas #badge-notif-ventas { animation: none; border-color: #ffffff; font-size: 10px; }
+    .rim-ventas .rim-ventas-search { max-width: none; margin: auto; padding: 0 max(20px, calc((100% - 1240px) / 2)) 16px; background: #ffffff; }
+    .rim-ventas #busqueda { color: var(--rim-ink); background: #f6f9fc; border: 1px solid #d8e3ec; min-height: 44px; font-size: 14px; font-weight: 400; }
+    .rim-ventas #busqueda::placeholder { color: #728698; }
+    .rim-ventas #btn-toggle-medidas { background: #edf4fb; color: var(--rim-blue-deep); border-color: #d3e3f2; box-shadow: none; font-size: 13px; min-height: 44px; }
+    .rim-ventas #panel-medidas { margin: 0 auto; max-width: 1280px; background: #ffffff; border-radius: 0; box-shadow: none; padding: 16px 20px; }
+    .rim-ventas #panel-medidas input { color: var(--rim-ink); background: #f6f9fc; border-color: #d8e3ec; }
+    .rim-ventas #panel-medidas label, .rim-ventas #btn-toggle-medidas i { color: var(--rim-muted); }
+    .rim-ventas #panel-medidas input::placeholder { color: #728698; }
+    .rim-ventas .rim-ventas-intro { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-top: 30px; padding-bottom: 12px; }
+    .rim-ventas .rim-ventas-eyebrow { color: var(--rim-muted); text-transform: uppercase; letter-spacing: .17em; font-size: 10px; font-weight: 600; margin-bottom: 8px; }
+    .rim-ventas .rim-ventas-intro h1 { font-size: 30px; letter-spacing: -.045em; line-height: 1.2; font-weight: 750; }
+    .rim-ventas .rim-ventas-intro h1 span { color: var(--rim-blue); }
+    .rim-ventas .rim-ventas-intro p:last-child { font-size: 14px; color: var(--rim-muted); margin-top: 9px; }
+    .rim-ventas .rim-ventas-app-icon { width: 62px; height: 62px; border-radius: 17px; border: 1px solid #ffffff; background: #ffffff; box-shadow: var(--rim-shadow); display: grid; place-items: center; flex: none; color: var(--rim-blue); position: relative; isolation: isolate; }
+    .rim-ventas .rim-ventas-app-icon:before { content: ''; width: 42px; height: 42px; background: #d5e7f9; position: absolute; z-index: -1; border-radius: 13px 4px 13px 4px; transform: rotate(-13deg); }
+    .rim-ventas .rim-ventas-app-icon i { font-size: 26px; }
+    .rim-ventas .rim-ventas-session { padding-top: 8px; padding-bottom: 8px; gap: 8px; }
+    .rim-ventas #rim-identidad { min-width: min(100%, 280px); overflow-wrap: anywhere; font-size: 12px; }
+    .rim-ventas .rim-ventas-session button { background: #ffffff; color: #405b72; border: 1px solid #dbe4ea; border-radius: 9px; box-shadow: 0 2px 5px #253d5b04; font-size: 12px; font-weight: 550; }
+    .rim-ventas .rim-ventas-session #rim-btn-panel-ventas, .rim-ventas .rim-ventas-session #rim-btn-login { background: #e9f1f9; color: var(--rim-blue-deep); border-color: #d5e3f1; }
+    .rim-ventas .rim-ventas-status { flex-wrap: wrap; gap: 10px; padding-top: 16px; padding-bottom: 18px; }
+    .rim-ventas .rim-ventas-status > div:first-child { flex-wrap: wrap; font-size: 12px; }
+    .rim-ventas #lista-productos { gap: 18px; }
+    .rim-ventas .product-card { padding: 22px; border: 1px solid #dfe7eb; border-radius: 17px; box-shadow: var(--rim-shadow); }
+    .rim-ventas .product-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px #253d5b12; border-color: #c9dbea; }
+    .rim-ventas .product-card h3 { font-size: 16px; line-height: 1.45; font-weight: 650; overflow-wrap: anywhere; }
+    .rim-ventas .product-card > .flex:first-of-type { flex-wrap: wrap; }
+    .rim-ventas .product-card > .flex:first-of-type > div:first-child { flex: 1 1 160px; min-width: 0; }
+    .rim-ventas .product-card > div:nth-last-child(2) { gap: 12px; flex-wrap: wrap; }
+    .rim-ventas .product-card button { min-height: 40px; font-size: 13px; font-weight: 550; box-shadow: none; border-radius: 10px; }
+    .rim-ventas .btn-card-cotizar { background: #edf4fb; border-color: #d3e3f2; color: var(--rim-blue-deep); }
+    .rim-ventas .btn-card-solicitar { background: #f2f8f5; border-color: #dceae2; color: #246b55; }
+    .rim-ventas .card-sin-stock { opacity: 1 !important; background: #f9fbfc !important; }
+    .rim-ventas .card-sin-stock:hover { opacity: 1 !important; }
+    .rim-ventas .card-sin-stock h3 { color: #52687a; }
+    .rim-ventas .card-original-bar { background: linear-gradient(180deg, #f4ddb24d, #ffffff00 85%); }
+    .rim-ventas .card-original-wrapper { border-color: #e4d1ab !important; box-shadow: 0 8px 24px #b08a3010; }
+    .rim-ventas :is(#drawer-cotizador, #drawer-pedidos, #drawer-mis-pedidos) { border-color: var(--rim-line); box-shadow: none; }
+    .rim-ventas :is(#drawer-cotizador, #drawer-pedidos, #drawer-mis-pedidos):not(.translate-x-full) { box-shadow: -16px 0 60px #263e5425; }
+    .rim-ventas :is(#drawer-cotizador, #drawer-pedidos, #drawer-mis-pedidos) > .glass-header { padding: 22px 20px; }
+    .rim-ventas :is(#items-cotizacion, #items-pedidos, #contenedor-mis-pedidos) { background: #f2f6f9; }
+    .rim-ventas :is(#modal-cliente, #modal-ia, #modal-comentarios-ticket, #rim-modal-historial) { background: #18283273; backdrop-filter: blur(7px); }
+    .rim-ventas :is(#modal-cliente, #modal-ia, #modal-comentarios-ticket, #rim-modal-historial) > div { border-radius: 20px; border: 1px solid #e2e8ec; box-shadow: 0 24px 70px #162c3f30; }
+    .rim-ventas #dropdown-notif-ventas { width: min(384px, calc(100vw - 32px)); border-radius: 16px; box-shadow: 0 20px 50px #263e5425; }
+    .rim-ventas #rim-panel-ventas { background: #edf2f7; border-radius: 20px; }
+    .rim-ventas .rim-panel-cab { background: linear-gradient(115deg, #343c45, #253b51); }
+    .rim-ventas .rim-panel-cab h2 { font-weight: 700; letter-spacing: -.04em; }
+    .rim-ventas .rim-panel-resumen > div { padding: 20px; border-color: var(--rim-line); box-shadow: var(--rim-shadow); }
+    .rim-ventas .rim-panel-resumen dt { font-size: 12px; font-weight: 500; }
+    .rim-ventas .rim-panel-resumen dd { margin-top: 8px; font-size: 30px; font-weight: 700; color: var(--rim-ink); }
+    .rim-ventas .rim-panel-tarjeta { border-color: var(--rim-line); box-shadow: var(--rim-shadow); }
+    .rim-ventas #rim-panel-ventas .rim-equipo-tabla thead th { font-size: 11px; text-transform: none; letter-spacing: 0; }
+    .rim-ventas :is(.rim-vendedor-area, .rim-sesion, .rim-sin-conexion, .rim-estado-pill, .rim-boton-detalle) { font-size: 12px; }
+    .rim-ventas #rim-calculadora { border-radius: 20px; box-shadow: 0 24px 70px #162c3f30; }
+    .rim-ventas .rim-calc-cab { background: linear-gradient(115deg, #343c45, #263a35); }
+    .rim-ventas .rim-calc-tasa, .rim-ventas .rim-calc-tasa button, .rim-ventas .rim-calc-ayuda { font-size: 12px; }
+    .rim-ventas .bcv-floating-bubble { background: #ffffff; color: #187359; border-color: #cbe3d7; box-shadow: 0 6px 24px #253d5b15; }
+    .rim-ventas .bcv-floating-bubble .text-emerald-300 { color: #187359; }
+    .rim-ventas .bcv-floating-bubble .text-emerald-400 { color: #278b6e; }
+    @media (max-width: 767px) {
+      .rim-ventas #rim-cabecera { position: relative; }
+      .rim-ventas .rim-ventas-brand { padding: 16px; }
+      .rim-ventas #rim-cabecera .rim-acciones { padding: 12px 16px; justify-content: flex-start; gap: 7px; }
+      .rim-ventas #rim-cabecera .glass-pill { width: 100%; justify-content: space-between; }
+      .rim-ventas #rim-cabecera .glass-pill button { font-size: 12px; padding: 8px 10px; flex: 1; }
+      .rim-ventas .rim-acciones > button { padding: 9px 10px; font-size: 12px; }
+      .rim-ventas .rim-ventas-search { padding: 12px 16px; }
+      .rim-ventas .rim-ventas-search > .relative { min-width: 0; }
+      .rim-ventas #panel-medidas { padding: 14px 16px; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .rim-ventas #panel-medidas label { font-size: 10px; }
+      .rim-ventas .rim-ventas-intro { padding-top: 24px; }
+      .rim-ventas .rim-ventas-intro h1 { font-size: 26px; }
+      .rim-ventas .rim-ventas-intro p:last-child { font-size: 13px; }
+      .rim-ventas .rim-ventas-app-icon { width: 52px; height: 52px; border-radius: 14px; }
+      .rim-ventas .rim-ventas-app-icon:before { width: 36px; height: 36px; }
+      .rim-ventas .product-card { padding: 18px; }
+      .rim-ventas #dropdown-notif-ventas { position: fixed; top: 76px; right: 16px; }
+      .rim-ventas :is(input:not([type="hidden"]), select, textarea) { font-size: 16px; }
+      .rim-ventas .rim-panel-resumen > div { padding: 14px; }
+      .rim-ventas #rim-panel-ventas .rim-panel-resumen dt { font-size: 11px; }
+    }
+    @media (pointer: coarse) { .rim-ventas button { min-height: 44px; } }
+    @media (prefers-reduced-motion: reduce) { .rim-ventas *, .rim-ventas *:before, .rim-ventas *:after { animation: none !important; transition: none !important; } }
   </style>
 </head>
-<body class="text-slate-800 antialiased pb-28">
+<body class="rim-ventas text-slate-800 antialiased pb-28">
 
   <!-- CABECERA PRINCIPAL RIM -->
   <header id="rim-cabecera" class="glass-header text-white px-4 py-3.5 shadow-xl sticky top-0 z-30 border-b border-white/10">
     <div class="max-w-6xl mx-auto">
       <div class="rim-cabecera-fila flex items-center justify-between gap-3 mb-3">
         
-        <!-- Logotipo e Identidad RIM -->
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-white/20 to-white/5 border border-white/20 flex items-center justify-center text-white shadow-inner">
-            <i class="fa-solid fa-gear text-sm drop-shadow engranaje-animado"></i>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="font-black text-sm tracking-widest text-white uppercase drop-shadow-sm">RIM</span>
-              <span class="text-xs font-extrabold bg-gradient-to-r from-white via-slate-100 to-slate-300 bg-clip-text text-transparent">Maestro de Productos</span>
-            </div>
-            <p class="text-[10px] text-slate-300 font-medium tracking-wide">Rodaindustria Maracay C.A.</p>
-          </div>
+        <div class="rim-ventas-brand">
+          <span class="rim-ventas-wordmark" aria-label="RIM">RIM</span>
+          <div><strong>Ventas</strong><small>Rodaindustria Maracay</small></div>
         </div>
 
+        <div class="rim-ventas-nav">
         <div class="rim-acciones flex items-center gap-2">
           <!-- Selector de Almacén Activo -->
           <div class="flex items-center glass-pill p-1 rounded-xl text-[11px] font-semibold">
@@ -401,8 +516,10 @@
 
       </div>
 
+        </div>
+
       <!-- Barra de búsqueda principal -->
-      <div class="flex items-center gap-2">
+      <div class="rim-ventas-search flex items-center gap-2">
         <div class="relative flex-1">
           <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-2.5 text-slate-400 text-xs"></i>
           <input type="text" id="busqueda" oninput="filtrar(false, 'texto')" placeholder="Buscar ítem, marca o referencia (ej. 6004, FSKG)..." class="w-full bg-black/35 text-white placeholder-slate-400 text-xs pl-9 pr-3 py-2.5 rounded-xl border border-white/10 focus:outline-none focus:border-[#007fe0] focus:bg-black/50 transition-all font-medium">
@@ -432,7 +549,12 @@
     </div>
   </header>
 
-  <div class="max-w-6xl mx-auto px-4 pt-3 flex flex-wrap items-center gap-2 text-xs">
+  <div class="rim-ventas-intro max-w-6xl mx-auto px-4">
+    <div><p class="rim-ventas-eyebrow">Espacio de trabajo RIM</p><h1>Maestro de <span>Ventas</span></h1><p>Catálogo, cotizaciones y seguimiento en un solo lugar.</p></div>
+    <div class="rim-ventas-app-icon" aria-hidden="true"><i class="fa-solid fa-cart-shopping"></i></div>
+  </div>
+
+  <div class="rim-ventas-session max-w-6xl mx-auto px-4 pt-3 flex flex-wrap items-center gap-2 text-xs">
     <span id="rim-identidad" class="text-slate-600 flex-1" aria-live="polite">Catálogo público</span>
     <button type="button" id="rim-btn-panel-ventas" hidden onclick="rimAbrirPanelVentas()" class="px-3 py-2 rounded-lg bg-sky-900 text-white font-bold"><i class="fa-solid fa-chart-simple mr-1" aria-hidden="true"></i> Panel de ventas</button>
     <button id="rim-btn-login" onclick="rimIniciarSesion()" class="px-3 py-2 rounded-lg bg-slate-800 text-white font-bold">Iniciar sesión con Google</button>
@@ -505,7 +627,7 @@
   </dialog>
 
   <!-- BARRA DE ESTADO -->
-  <div class="max-w-6xl mx-auto px-4 py-2.5 flex items-center justify-between text-xs text-slate-600 font-medium">
+  <div class="rim-ventas-status max-w-6xl mx-auto px-4 py-2.5 flex items-center justify-between text-xs text-slate-600 font-medium">
     <div class="flex items-center gap-2">
       <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block shadow-[0_0_8px_rgba(16,185,129,0.5)]"></span>
       <span>Almacén visible: <strong id="lbl-almacen-activo" class="text-slate-900 uppercase font-extrabold tracking-wide">Maracay</strong></span>
