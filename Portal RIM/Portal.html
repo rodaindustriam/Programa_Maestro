@@ -149,10 +149,10 @@ html,body{height:100%;overflow:hidden}
 /* Precarga: luz ambiental suave y piñón vectorial, sin recursos externos. */
 #rim-portal-preload{position:absolute;inset:0;z-index:18;isolation:isolate;display:grid;place-items:center;padding:28px;background:#f1f3f8;overflow:auto;color:#243342}
 #rim-portal-mockup .rim-preload-lights{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 35%,#ffffffb8,transparent 72%)}
-#rim-portal-mockup .rim-preload-light{position:absolute;width:65vmax;height:65vmax;max-width:1100px;max-height:1100px;border-radius:45% 55% 62% 38%;background:#baa8e8;filter:blur(75px);opacity:.48;will-change:transform;animation:rim-light-drift 28s ease-in-out infinite,rim-light-colors 36s ease-in-out infinite}
-#rim-portal-mockup .rim-preload-light:nth-child(1){top:-36%;left:-22%;animation-delay:-3s,0s}
-#rim-portal-mockup .rim-preload-light:nth-child(2){right:-27%;top:4%;opacity:.38;animation-delay:-13s,-12s;animation-direction:reverse,normal}
-#rim-portal-mockup .rim-preload-light:nth-child(3){bottom:-48%;left:8%;opacity:.4;animation-delay:-22s,-24s}
+#rim-portal-mockup .rim-preload-light{position:absolute;width:65vmax;height:65vmax;max-width:1100px;max-height:1100px;border-radius:45% 55% 62% 38%;background:#baa8e8;filter:blur(75px);opacity:.48;will-change:transform}
+#rim-portal-mockup .rim-preload-light:nth-child(1){top:-36%;left:-22%}
+#rim-portal-mockup .rim-preload-light:nth-child(2){right:-27%;top:4%;opacity:.38}
+#rim-portal-mockup .rim-preload-light:nth-child(3){bottom:-48%;left:8%;opacity:.4}
 #rim-portal-mockup .rim-preload-card{position:relative;width:min(480px,100%);background:#ffffffc9;border:1px solid #fffffff0;border-radius:28px;padding:34px 36px 26px;box-shadow:0 30px 90px #55497412,0 3px 12px #34465d05,inset 0 1px 0 #fff;text-align:center;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
 #rim-portal-mockup .rim-preload-card h2{font-size:23px;font-weight:700;letter-spacing:-.65px;margin:9px 0 10px;color:#263443}
 #rim-portal-mockup .rim-preload-card .rim-overline{font-size:10px;letter-spacing:.24em;color:#748194}
@@ -160,7 +160,7 @@ html,body{height:100%;overflow:hidden}
 #rim-portal-mockup .rim-preload-gear{position:relative;display:block;width:100px;height:100px;margin:0 auto 17px}
 #rim-portal-mockup .rim-preload-gear::before{content:'';position:absolute;inset:4px;border-radius:50%;background:radial-gradient(circle,#a2dadc44,#c6b6eb22 55%,transparent 72%);filter:blur(7px)}
 #rim-portal-mockup .rim-preload-gear svg{position:relative;display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 5px #34465d14)}
-#rim-portal-mockup .rim-preload-rotor{transform-origin:64px 64px;animation:rim-pinion-spin 10s linear infinite}
+#rim-portal-mockup .rim-preload-rotor{will-change:transform}
 #rim-portal-mockup #rim-preload-percent{display:block;font-size:38px;letter-spacing:-1.5px;font-weight:600;color:#4b657f;margin:22px 0 14px;font-variant-numeric:tabular-nums;line-height:1.1}
 #rim-portal-mockup .rim-preload-track{height:5px;border-radius:20px;overflow:hidden;background:#dce3edb3;box-shadow:inset 0 1px 2px #47648206}
 #rim-portal-mockup .rim-preload-track span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#a18bc9,#64b6c4 62%,#80bfa4);box-shadow:0 0 10px #88bdce4d;transition:width .4s ease}
@@ -176,10 +176,7 @@ html,body{height:100%;overflow:hidden}
 #rim-portal-mockup #rim-preload-apps [data-state="ERROR"]>span::before{background:#c59c63;box-shadow:none}
 #rim-portal-mockup .rim-preload-exit{display:block;margin:18px auto 0;padding:7px 10px;border:0;background:transparent;color:#82909e;font-size:11px;border-radius:7px}
 #rim-portal-mockup .rim-preload-exit:hover{background:#e5e9f150;color:#435266}
-@keyframes rim-pinion-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
-@keyframes rim-light-drift{0%,100%{transform:translate3d(-3%,-4%,0) scale(1);border-radius:45% 55% 62% 38%}33%{transform:translate3d(20%,12%,0) scale(1.12);border-radius:60% 40% 45% 55%}66%{transform:translate3d(-5%,22%,0) scale(.94);border-radius:40% 60% 56% 44%}}
-@keyframes rim-light-colors{0%,100%{background-color:#baa8e8}33%{background-color:#9adfdf}66%{background-color:#acdcbc}}
-@media(prefers-reduced-motion:reduce){#rim-portal-mockup .rim-preload-rotor,#rim-portal-mockup .rim-preload-light{animation:none;will-change:auto}#rim-portal-mockup .rim-preload-track span{transition:none}}
+@media(prefers-reduced-motion:reduce){#rim-portal-mockup .rim-preload-track span{transition:none}}
 @media(max-height:650px){#rim-portal-mockup .rim-preload-card{padding-top:22px;padding-bottom:18px}#rim-portal-mockup .rim-preload-gear{width:76px;height:76px;margin-bottom:10px}#rim-portal-mockup #rim-preload-apps li{padding:11px 0}}
 @media(max-width:700px){
  #rim-portal-mockup .rim-topbar{padding:8px 12px;gap:8px;flex-wrap:wrap}
@@ -222,7 +219,33 @@ html,body{height:100%;overflow:hidden}
  function rpc(name,args=[]){return new Promise((resolve,reject)=>{if(!window.google || !google.script){reject(new Error('Abre el Portal desde su implementación de Apps Script.'));return;}google.script.run.withSuccessHandler(resolve).withFailureHandler(e=>reject(new Error(e.message||String(e))))[name](...args);});}
  function toast(text){$('rim-portal-toast').textContent=text;$('rim-portal-toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('rim-portal-toast').hidden=true,6500);}
  function popoverClose(){$('rim-portal-popover').hidden=true;root.querySelectorAll('[data-popover]').forEach(b=>b.setAttribute('aria-expanded','false'));}
- function frameClear(){loadRound++;clearTimeout(loadTimer);loading=false;ready=false;loadBusy=false;loads.clear();$('rim-portal-preload').hidden=true;frames.forEach(f=>{f.src='about:blank';f.remove();});frames.clear();opening.clear();active=null;}
+ // Movimiento de precarga explícito: independiente de reglas CSS que anulan animaciones.
+ // Un único reloj de dibujo, sólo mientras la pantalla de carga permanece visible.
+ let preloadMotionFrame=0,preloadMotionStart=null;
+ function animarPrecarga(activa){
+  if(preloadMotionFrame)cancelAnimationFrame(preloadMotionFrame);preloadMotionFrame=0;
+  if(!activa){preloadMotionStart=null;return;}
+  const panel=$('rim-portal-preload'),rotor=panel.querySelector('.rim-preload-rotor'),luces=[...panel.querySelectorAll('.rim-preload-light')];
+  const colores=[[186,168,232],[154,223,223],[172,220,188]];let ultimo=-Infinity;
+  if(preloadMotionStart===null)preloadMotionStart=performance.now();
+  const dibujar=ahora=>{
+   if(panel.hidden){preloadMotionFrame=0;preloadMotionStart=null;return;}
+   if(ahora-ultimo>=32){
+    ultimo=ahora;const tiempo=ahora-preloadMotionStart;
+    if(rotor)rotor.setAttribute('transform','rotate('+((tiempo%6000)/6000*360).toFixed(3)+' 64 64)');
+    luces.forEach((luz,i)=>{
+     const fase=((tiempo+i*350)%18000)/6000,paso=Math.floor(fase),mezcla=(1-Math.cos((fase-paso)*Math.PI))/2;
+     const desde=colores[paso],hasta=colores[(paso+1)%3],rgb=desde.map((v,c)=>Math.round(v+(hasta[c]-v)*mezcla));
+     luz.style.setProperty('background-color','rgb('+rgb.join(',')+')','important');
+     const t=tiempo/1000,x=Math.sin(t/7+i*1.9)*13,y=Math.cos(t/9+i*1.4)*12,escala=1+Math.sin(t/11+i)*.07;
+     luz.style.setProperty('transform','translate3d('+x.toFixed(2)+'%,'+y.toFixed(2)+'%,0) scale('+escala.toFixed(3)+')','important');
+    });
+   }
+   preloadMotionFrame=requestAnimationFrame(dibujar);
+  };
+  preloadMotionFrame=requestAnimationFrame(dibujar);
+ }
+ function frameClear(){animarPrecarga(false);loadRound++;clearTimeout(loadTimer);loading=false;ready=false;loadBusy=false;loads.clear();$('rim-portal-preload').hidden=true;frames.forEach(f=>{f.src='about:blank';f.remove();});frames.clear();opening.clear();active=null;}
  function loginShow(message=''){
  epoch++;token='';profile=null;apps=[];storage(null);cancelLogin();frameClear();popoverClose();
  $('rim-portal-main').replaceChildren();$('rim-portal-main').hidden=true;$('rim-portal-workspace').hidden=true;$('rim-portal-login').hidden=false;$('rim-login-status').textContent=message;
@@ -289,7 +312,7 @@ html,body{height:100%;overflow:hidden}
  async function iniciarPrecarga(reintentar=false,solo=null){
  if(!profile)return;clearTimeout(loadTimer);const revision=epoch,round=++loadRound;
  const available=apps.filter(a=>a.disponible),target=active;
- loading=true;ready=false;loadBusy=false;$('rim-portal-preload').hidden=false;popoverClose();headerState();
+ loading=true;ready=false;loadBusy=false;$('rim-portal-preload').hidden=false;animarPrecarga(true);popoverClose();headerState();
  const todo=available.filter(a=>!reintentar || a.id===solo || (!solo && loads.get(a.id)?.estado!=='LISTO'));
  todo.forEach(a=>loads.set(a.id,{estado:'ABRIENDO',avance:0,id:'',desde:Date.now(),expirada:false}));
  mostrarProgreso();
@@ -312,7 +335,7 @@ html,body{height:100%;overflow:hidden}
  }
  if(revision!==epoch || round!==loadRound || !loading)return;mostrarProgreso();
  if(apps.filter(a=>a.disponible).every(a=>loads.get(a.id)?.estado==='LISTO')){
- loading=false;ready=true;$('rim-portal-preload').hidden=true;headerState();
+ loading=false;ready=true;$('rim-portal-preload').hidden=true;animarPrecarga(false);headerState();
  if(target && frames.has(target))workspace(target);else renderHome();return;
  }
  if([...loads.values()].some(l=>l.id && l.estado!=='LISTO' && !l.expirada))loadTimer=setTimeout(()=>consultarProgreso(revision,target,round),1500);
