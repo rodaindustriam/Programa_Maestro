@@ -186,7 +186,7 @@ function obtenerDatosTableroPAM(rol, embudoDemo, pendienteLocal) {
     return {
       exito: true, modo: reales ? 'KOMMO_REAL' : 'PRUEBA', kommo_conectado: !!reales, perfil: perfil,
       embudos: reales ? pamKommoMapa_().embudos.filter(function(e){return perfil.interno || e.pipeline_id===perfil.embudo_id;}).map(function(e){return {id:e.pipeline_id,nombre:e.nombre};}) : PAM_EMBUDOS_DEMO_, lista: lista, pendientes: pendientes,
-      confirmadas:operacionesTablero.filter(function(op){return op[4]==='CONFIRMADO' && (op[0]===pendienteLocal || recuperadas.confirmados.some(function(c){return c.operacion===op[0];})) && (op[7]===perfil.email || perfil.rol==='administrador');}).map(function(op){return op[0];}),asesoras: Array.from(new Set(lista.map(function(p) { return p.asesora; }).filter(Boolean))).sort(),
+      confirmadas:operacionesTablero.filter(function(op){return op[4]==='CONFIRMADO' && ((Array.isArray(pendienteLocal)?pendienteLocal.includes(op[0]):op[0]===pendienteLocal) || recuperadas.confirmados.some(function(c){return c.operacion===op[0];})) && (op[7]===perfil.email || perfil.rol==='administrador');}).map(function(op){return op[0];}),asesoras: Array.from(new Set(lista.map(function(p) { return p.asesora; }).filter(Boolean))).sort(),
       proveedores: perfil.interno ? pamLeerProveedores_(pamLibro_()) : []
     };
   });

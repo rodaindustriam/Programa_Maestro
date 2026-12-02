@@ -22,7 +22,7 @@ function payload(e,fila=3,codigo='6205 SKF'){
 }
 {
  const e=setup(),d=payload(e);e.h.rows[1][0]='6204 CAMBIADO SKF';assert.throws(()=>e.ctx.publicarPAMPrueba(d),/CATALOGO_POSICION/);assert.equal(e.sheetsAPI.batches,0);
- assert.throws(()=>e.ctx.publicarPAMPrueba(payload(e,3,'6206 SKF')),/CATALOGO_DUPLICADO/);assert.equal(e.sheetsAPI.batches,0);
+ assert.throws(()=>e.ctx.publicarPAMPrueba(payload(e,3,'6206 SKF')),/CATALOGO_PENDIENTE/);assert.equal(e.sheetsAPI.batches,0);
  const sinConfirmar=payload(e);delete sinConfirmar.confirmar_ubicacion;assert.throws(()=>e.ctx.publicarPAMPrueba(sinConfirmar),/CATALOGO_CONFIRMACION/);
 }
 {
@@ -101,5 +101,30 @@ function payload(e,fila=3,codigo='6205 SKF'){
 {
  const e=setup(),api=e.ctx.Sheets.Spreadsheets.Values,get=api.get;api.get=(...a)=>{const res=get(...a);for(const f of res.values)if(f[0]==='6205 SKF')f.splice(12,4);return res;};
  assert.throws(()=>e.ctx.publicarPAMPrueba(payload(e)),/CATALOGO_PENDIENTE|CATALOGO_DETAL/);assert.equal(e.sheetsAPI.batches,1);
+}
+{
+ const e=setup();e.h.rows[1][0]='6205 SKF';e.h.rows[1][10]=20;e.h.rows[1][11]=18;
+ const res=e.ctx.publicarPAMPrueba(payload(e,2));assert.equal(res.exito,true);assert.equal(res.fila_productos,2);assert.equal(e.sheetsAPI.batches,0,'Un nombre idéntico se vincula sin insertar');
+ assert.equal(e.ctx.moverLeadDisponibleKommoPAM({id:e.p.id,confirmar_disponibilidad:'on'}).exito,true);
+}
+{
+ const e=setup(),d=payload(e);e.sheetsAPI.failBefore();assert.throws(()=>e.ctx.publicarPAMPrueba(d),/CATALOGO_PENDIENTE/);
+ // Fila insertada por otra vía o metadata perdida: el nombre exacto y sus datos permiten reconciliar.
+ e.h.rows[1][0]='6205 SKF';e.h.rows[1][10]=20;e.h.rows[1][11]=18;
+ const res=e.ctx.recuperarRegistroProductoPAM(d.operacion);assert.equal(res.confirmado,true);assert.equal(e.h.rows.filter(r=>r[0]==='6205 SKF').length,1);assert.equal(e.sheetsAPI.metadata.length,0);
+}
+{
+ const e=setup();e.h.rows[1][0]='6205 SKF';e.h.rows[2][0]='6205 SKF';assert.throws(()=>e.ctx.publicarPAMPrueba(payload(e)),/CATALOGO_DUPLICADO/);assert.equal(e.sheetsAPI.batches,0);
+}
+{
+ const e=setup(),d=payload(e);e.sheetsAPI.failBefore();assert.throws(()=>e.ctx.publicarPAMPrueba(d),/CATALOGO_PENDIENTE/);
+ e.h.rows[1][0]='6205 SKF';e.h.rows[1][10]=20;e.h.rows[1][11]=18;
+ e.ctx.pamBuscarProductoPublicado_=()=>{throw Error('CATALOGO_MARCADOR: Ubicación de publicación no válida.');};
+ assert.equal(e.ctx.recuperarRegistroProductoPAM(d.operacion).confirmado,true);assert.equal(e.h.rows.length,4);
+}
+{
+ const e=setup(),original=e.ctx.pamKommoAPIReal_;let llamadas=0;e.ctx.pamKommoAPIReal_=(...a)=>{llamadas++;return original(...a);};
+ e.ctx.obtenerClienteKommoPAM('3001');const antes=llamadas;e.ctx.obtenerClienteKommoPAM('3001');assert.equal(llamadas,antes,'La consulta de contacto reutiliza caché autorizada');
+ e.ctx.guardarSolicitudPAM({...basic(),lead_id:'3001',item:'Otra pieza'});assert(llamadas>antes,'Guardar vuelve a validar los datos actuales de Kommo');
 }
 console.log('Productos: inserción, fórmulas, protección de duplicados, recuperación de CATALOGO_MARCADOR, ubicación incompleta, confirmación auxiliar y un único hash: OK.');

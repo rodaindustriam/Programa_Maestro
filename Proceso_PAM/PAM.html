@@ -194,7 +194,7 @@ body.rim-pam {
   <div class="dialog-body">
     <input name="id" type="hidden"><input name="version" type="hidden">
     <div class="form-error" id="error-solicitud" role="alert" hidden></div>
-    <div id="pam-selector-cliente" hidden><label for="pam-buscar-cliente">Buscar cliente o número de lead</label><input id="pam-buscar-cliente" type="search" oninput="pamFiltrarClientes()" placeholder="Nombre, asesora, número o enlace del lead"><label for="pam-cliente-kommo" style="margin-top:12px">Cliente de Kommo *</label><select id="pam-cliente-kommo" onchange="pamSeleccionarCliente()"></select><p id="pam-cliente-estado" class="help" role="status"></p></div>
+    <div id="pam-selector-cliente" hidden><label for="pam-cliente-kommo" style="margin-top:12px">Cliente de Kommo *</label><select id="pam-cliente-kommo" onchange="pamSeleccionarCliente()"></select><p id="pam-cliente-estado" class="help" role="status"></p></div>
     <div><label for="new-embudo-demo">Embudo de la asesora · demo *</label><select id="new-embudo-demo" name="embudo_demo" required onchange="actualizarNombreEmbudo()"></select><p class="help" id="new-nombre-asesora"></p></div><div><label for="new-cliente">Cliente *</label><input id="new-cliente" name="cliente" required maxlength="200"></div>
     <div><label for="new-item">Producto y especificaciones *</label><textarea id="new-item" name="item" required rows="3" maxlength="1000" placeholder="Referencia, marca solicitada, medidas, aplicación…"></textarea></div>
     <div class="grid-2"><div><label for="new-cant">Cantidad *</label><input id="new-cant" name="cant" type="number" min="1" max="1000000000" step="1" value="1" required></div><div><label for="new-telf">Teléfono o últimos 4 dígitos</label><input id="new-telf" name="telefono" type="tel" maxlength="50"></div></div>
@@ -233,12 +233,12 @@ body.rim-pam {
       <div id="pam-producto-sugerencias" class="pam-producto-sugerencias" aria-label="Posiciones sugeridas"></div>
       <div id="pam-producto-rueda" class="pam-producto-rueda" role="spinbutton" tabindex="0" aria-label="Fila de inserción del nuevo producto" aria-valuemin="2" aria-valuenow="2">
         <button class="pam-producto-vecino" type="button" id="pam-producto-anterior" onclick="pamDesplazarProducto(-1)"></button>
-        <div class="pam-producto-nuevo"><small>Nuevo producto</small><strong id="pam-producto-centro">Introduce el código</strong><p id="pam-producto-precios"></p></div>
+        <div class="pam-producto-nuevo"><small id="pam-producto-tipo">Nuevo producto</small><strong id="pam-producto-centro">Introduce el código</strong><p id="pam-producto-precios"></p></div>
         <button class="pam-producto-vecino" type="button" id="pam-producto-siguiente" onclick="pamDesplazarProducto(1)"></button>
       </div>
       <div class="pam-producto-control"><span class="help" id="pam-producto-fila-texto"></span><label for="pam-producto-fila">Fila de inserción<input id="pam-producto-fila" type="number" min="2" step="1" value="2" oninput="pamElegirFilaProducto(Number(this.value))"></label></div>
       <input type="hidden" name="productos_fila"><input type="hidden" name="productos_revision"><input type="hidden" name="productos_codigo">
-      <label class="form-check"><input id="pam-producto-confirmar" name="confirmar_ubicacion" type="checkbox" onchange="pamBotonProducto()"> Confirmo la ubicación entre estos dos artículos.</label>
+      <label class="form-check"><input id="pam-producto-confirmar" name="confirmar_ubicacion" type="checkbox" onchange="pamBotonProducto()"> <span id="pam-producto-confirmar-texto">Confirmo la ubicación entre estos dos artículos.</span></label>
       <button class="btn quiet" type="button" onclick="pamCargarOrdenProductos()">Actualizar orden del catálogo</button>
     </section>
     <details><summary>Medidas y otras referencias (opcional)</summary><div class="grid-2"><div><label for="data-interna">Medida interna mm</label><input id="data-interna" name="interna" type="number" min="0" max="1000000000" step="any"></div><div><label for="data-externa">Medida externa mm</label><input id="data-externa" name="externa" type="number" min="0" max="1000000000" step="any"></div><div><label for="data-ancho">Ancho mm</label><input id="data-ancho" name="ancho" type="number" min="0" max="1000000000" step="any"></div><div><label for="data-referencias">Otras referencias</label><input id="data-referencias" name="referencias" maxlength="500"></div></div></details>
@@ -298,13 +298,137 @@ function pamAplicarModoReal() {
   document.querySelector('#form-solicitud details summary').textContent='Vinculación real con Kommo';
   document.querySelector('#form-solicitud details .help').textContent='Estos identificadores se completan desde el cliente seleccionado.';
 }
+
+let pamClientesCache=new Map(),pamClientesEnCurso=new Map(),pamCatalogoCache=null,pamCatalogoPeticion=null;
+let pamTrabajosProductos=[],pamScopeProductos='',pamProcesandoProductos=false,pamLoteProductos=0,pamEditandoTrabajo='';
+function pamPintarCliente(p){
+ ['lead','pipeline','cliente','telf'].forEach((k,i)=>document.getElementById('new-'+k).value=[p.lead_id,p.pipeline_id,p.cliente,p.telefono||''][i]||'');
+ document.getElementById('new-embudo-demo').value=p.pipeline_id;
+ document.querySelector('#form-solicitud [name=vip]').checked=p.prioridad==='VIP';
+ document.getElementById('new-nombre-asesora').textContent='Asesora desde Kommo: '+p.asesora;
+ document.getElementById('pam-cliente-estado').textContent=p.estado_cliente+' · Lead '+p.lead_id+(p.contacto_nombre?' · Contacto: '+p.contacto_nombre:'');
+}
+function pamDatosCliente(id){
+ const rev=pamRevisionPerfil,c=pamClientesCache.get(id);
+ if(c && Date.now()-c.fecha<120000)return Promise.resolve(c.datos);
+ if(pamClientesEnCurso.has(id))return pamClientesEnCurso.get(id);
+ const request=pamRpc('obtenerClienteKommoPAM',[id]).then(datos=>{if(rev===pamRevisionPerfil)pamClientesCache.set(id,{datos,fecha:Date.now()});return datos;}).finally(()=>{if(pamClientesEnCurso.get(id)===request)pamClientesEnCurso.delete(id);});
+ pamClientesEnCurso.set(id,request);return request;
+}
+function pamPrecargarCatalogo(forzar=false){
+ if(!forzar && pamCatalogoCache && Date.now()-pamCatalogoCache.fecha<60000)return Promise.resolve(pamCatalogoCache.datos);
+ if(pamCatalogoPeticion)return pamCatalogoPeticion;
+ const rev=pamRevisionPerfil,request=pamRpc('obtenerOrdenProductosPAM').then(datos=>{if(!datos?.exito || !Array.isArray(datos.items))throw new Error('No se pudo consultar Productos.');if(rev===pamRevisionPerfil)pamCatalogoCache={datos,fecha:Date.now()};return datos;}).finally(()=>{if(pamCatalogoPeticion===request)pamCatalogoPeticion=null;});
+ pamCatalogoPeticion=request;return request;
+}
+function pamAnticiparLecturas(){
+ if(!pamReal)return;
+ if(pamPermisos.data)pamPrecargarCatalogo().catch(()=>{});
+ // Anticipar unos pocos contactos sin descargar centenares en cada actualización.
+ const ids=[...new Set(solicitudesPAM.filter(p=>!p.fuera_circuito && p.drd_etapa!=='YA_DISPONIBLE').map(p=>p.lead_id).filter(Boolean))].slice(0,4),rev=pamRevisionPerfil;
+ (async()=>{for(const id of ids){if(rev!==pamRevisionPerfil)return;try{await pamDatosCliente(id);}catch(e){}}})();
+}
+document.addEventListener('pointerover',pamAnticiparCliente);
+document.addEventListener('focusin',pamAnticiparCliente);
+function pamAnticiparCliente(event){
+ const b=event.target.closest?.('[data-accion="alojar"]');if(b && pamReal)pamDatosCliente(b.dataset.id).catch(()=>{});
+}
+function pamPersistirTrabajos(){
+ try{localStorage.setItem(pamScopeProductos,JSON.stringify(pamTrabajosProductos));return true;}catch(e){return false;}
+}
+function pamCargarTrabajosProductos(confirmadas){
+ const scope=pamClavePendiente()+':productos';
+ if(pamScopeProductos!==scope){
+  pamScopeProductos=scope;pamTrabajosProductos=[];
+  try{const guardados=JSON.parse(localStorage.getItem(scope)||'[]');if(Array.isArray(guardados))pamTrabajosProductos=guardados.filter(j=>j?.datos?.operacion && j.datos.id).map(j=>Object.assign(j,{estado:'cola'}));}catch(e){}
+ }
+ const antes=pamTrabajosProductos.length;pamTrabajosProductos=pamTrabajosProductos.filter(j=>!confirmadas.includes(j.datos.operacion));if(antes!==pamTrabajosProductos.length)pamPersistirTrabajos();
+ pamProcesarProductos();
+}
+function pamTrabajoProducto(id){return pamTrabajosProductos.find(j=>j.datos.id===id);}
+function pamQuitarTrabajoProducto(operacion){
+ const antes=pamTrabajosProductos.length;pamTrabajosProductos=pamTrabajosProductos.filter(j=>j.datos.operacion!==operacion);
+ if(antes!==pamTrabajosProductos.length)pamPersistirTrabajos();
+}
+function pamRegistrarEnSegundoPlano(datos){
+ if(pamTrabajoProducto(datos.id) && !pamEditandoTrabajo){mostrarToast('Este producto ya tiene un registro en curso.');return;}
+ if(pamPendienteLocal){mostrarToast('Confirma primero el envío anterior del tablero.');return;}
+ const operacion=pamEditandoTrabajo||pamOperacion();datos.operacion=operacion;
+ pamQuitarTrabajoProducto(operacion);const fila=Number(datos.productos_fila);pamTrabajosProductos.push({datos,estado:'cola',error:'',antes:pamOrdenProducto?.items[fila-3]?.codigo||null,despues:pamOrdenProducto?.items[fila-2]?.codigo||null,intentado:false});
+ if(!pamPersistirTrabajos()){pamQuitarTrabajoProducto(operacion);mostrarToast('No se pudo conservar el envío en este navegador. No se inició el registro.');return;}
+ pamEditandoTrabajo='';document.getElementById('modal-data').close();pamLimpiarSelectorProducto();
+ renderizarTablero();pamMostrarPendientes();mostrarToast('Registro en curso. Puedes continuar trabajando.');pamProcesarProductos();
+}
+function pamActualizarUbicacionTrabajo(trabajo,orden){
+ const datos=trabajo.datos;if(datos.productos_revision===orden.revision)return;
+ const existentes=orden.items.filter(p=>p.codigo===datos.codigo_maestro);let fila;
+ if(existentes.length===1)fila=existentes[0].fila;
+ else if(existentes.length>1)throw new Error('CATALOGO_DUPLICADO: Hay varios artículos con el mismo nombre.');
+ else {
+  if(trabajo.antes===undefined || trabajo.despues===undefined)throw new Error('CATALOGO_POSICION: Revisa la ubicación del envío guardado.');
+  const huecos=[];for(let i=0;i<=orden.items.length;i++)if((orden.items[i-1]?.codigo||null)===trabajo.antes && (orden.items[i]?.codigo||null)===trabajo.despues)huecos.push(i+2);
+  if(huecos.length!==1)throw new Error('CATALOGO_POSICION: Cambiaron los vecinos elegidos. Revisa el formulario para confirmar la ubicación.');
+  fila=huecos[0];
+ }
+ datos.productos_revision=orden.revision;datos.productos_fila=String(fila);
+}
+async function pamProcesarProductos(){
+ if(pamProcesandoProductos || !pamAccesoListo || !pamReal || !pamPermisos.data)return;
+ pamProcesandoProductos=true;const lote=++pamLoteProductos,revision=pamRevisionPerfil,scope=pamScopeProductos;
+ try{
+  let trabajo;
+  while(revision===pamRevisionPerfil && scope===pamScopeProductos && (trabajo=pamTrabajosProductos.find(j=>j.estado==='cola'))){
+   trabajo.estado='registrando';pamPersistirTrabajos();renderizarTablero();pamMostrarPendientes();
+   try{
+    if(!trabajo.intentado){const orden=await pamPrecargarCatalogo();if(revision!==pamRevisionPerfil || scope!==pamScopeProductos)return;pamActualizarUbicacionTrabajo(trabajo,orden);trabajo.intentado=true;}
+    if(!pamPersistirTrabajos())throw new Error('No se pudo conservar el envío antes de registrarlo. Reintenta cuando el navegador permita guardar.');
+    let res=await pamRpc('publicarPAMPrueba',[trabajo.datos]);if(!res?.exito)throw new Error(res?.error||'No se confirmó el registro.');if(!res.publicado_productos || !res.solicitud)throw new Error('PAM_VERSION: Actualiza Código.gs y los archivos de publicación para confirmar este envío.');
+    if(revision!==pamRevisionPerfil || scope!==pamScopeProductos)return;
+    pamQuitarTrabajoProducto(trabajo.datos.operacion);pamCatalogoCache=null;pamAplicarProductoConfirmado(res);
+    mostrarToast(res.advertencia||'Producto confirmado en Ventas.');
+   }catch(error){
+    if(revision!==pamRevisionPerfil || scope!==pamScopeProductos)return;
+    try{const recuperado=await pamRpc('recuperarRegistroProductoPAM',[trabajo.datos.operacion]);if(revision!==pamRevisionPerfil || scope!==pamScopeProductos)return;if(recuperado.confirmado){pamQuitarTrabajoProducto(trabajo.datos.operacion);pamCatalogoCache=null;pamAplicarProductoConfirmado(recuperado);continue;}}catch(e){}
+    trabajo.estado='revisar';trabajo.error=error.message;pamPersistirTrabajos();renderizarTablero();pamMostrarPendientes();mostrarToast('Un producto requiere revisión. El envío se conserva.');
+   }
+  }
+ }finally{if(lote===pamLoteProductos)pamProcesandoProductos=false;}
+}
+function pamReintentarTrabajoProducto(op){
+ const j=pamTrabajosProductos.find(j=>j.datos.operacion===op);if(!j || j.estado==='registrando')return;
+ j.estado='cola';j.error='';pamPersistirTrabajos();pamProcesarProductos();
+}
+async function pamRevisarTrabajoProducto(op){
+ const j=pamTrabajosProductos.find(j=>j.datos.operacion===op);if(!j || j.estado!=='revisar')return;
+ try{
+  const estado=await pamRpc('consultarOperacionPAM',[op]);
+  if(estado.registrada){await pamAbrirProductoPendiente(op);return;}
+  abrirModalData(j.datos.id,true);pamEditandoTrabajo=op;
+  const f=document.getElementById('form-data');Object.entries(j.datos).forEach(([k,v])=>{const el=f.elements.namedItem(k);if(el && el.type!=='checkbox')el.value=v;});
+  pamCargarOrdenProductos();
+ }catch(e){mostrarToast(e.message);}
+}
+function pamMostrarTrabajosProductos(){
+ const lista=document.getElementById('lista-pendientes');
+ pamTrabajosProductos.forEach(j=>{
+  const fila=document.createElement('div'),texto=document.createElement('span');
+  texto.textContent=(j.datos.codigo_maestro||j.datos.id)+' · '+(j.estado==='revisar'?'Requiere revisión: '+j.error:j.estado==='cola'?'En cola de registro':'Registrando en Productos…');fila.append(texto);
+  if(j.estado==='revisar')for(const [etiqueta,fn]of [['Reintentar',pamReintentarTrabajoProducto],['Revisar formulario',pamRevisarTrabajoProducto]]){const b=document.createElement('button');b.className='btn';b.textContent=etiqueta;b.onclick=()=>fn(j.datos.operacion);fila.append(b);}
+  lista.append(fila);
+ });
+ if(pamTrabajosProductos.length)document.getElementById('pendientes').hidden=false;
+}
+function pamLimpiarPrecargas(){
+ pamClientesCache.clear();pamClientesEnCurso.clear();pamCatalogoCache=null;pamCatalogoPeticion=null;
+ pamTrabajosProductos=[];pamScopeProductos='';pamEditandoTrabajo='';pamLoteProductos++;pamProcesandoProductos=false;
+}
+
 function pamFiltrarClientes(seleccionado) {
-  const select=document.getElementById('pam-cliente-kommo'),q=document.getElementById('pam-buscar-cliente').value.toLowerCase().trim();
+  const select=document.getElementById('pam-cliente-kommo');
   const vistos=new Set();select.replaceChildren(new Option('Selecciona un cliente de Kommo',''));
   solicitudesPAM.forEach(p=>{
     if(!p.lead_id || vistos.has(p.lead_id) || p.fuera_circuito || p.drd_etapa==='YA_DISPONIBLE')return;
     vistos.add(p.lead_id);const texto=p.cliente+' · '+p.asesora+' · #'+p.lead_id;
-    if(q && !texto.toLowerCase().includes(q) && !q.includes('/leads/detail/'+p.lead_id))return;
     select.add(new Option(texto,p.lead_id));
   });
   if(seleccionado)select.value=seleccionado;
@@ -313,19 +437,17 @@ async function pamSeleccionarCliente() {
   const revision=++pamRevisionCliente,id=document.getElementById('pam-cliente-kommo').value,estado=document.getElementById('pam-cliente-estado');
   ['new-lead','new-pipeline','new-cliente','new-telf'].forEach(id=>document.getElementById(id).value='');
   if(!id){pamClientePendiente=false;estado.textContent='Selecciona un lead para cargar sus datos.';return;}
-  pamClientePendiente=true;estado.textContent='Consultando cliente de Kommo…';
+  const base=solicitudesPAM.find(p=>p.lead_id===id);
+  if(base)pamPintarCliente(base);
+  pamClientePendiente=true;estado.textContent='Completando contacto desde Kommo…';
   try{
-    const p=await pamRpc('obtenerClienteKommoPAM',[id]);if(revision!==pamRevisionCliente)return;
-    document.getElementById('new-lead').value=p.lead_id;document.getElementById('new-pipeline').value=p.pipeline_id;
-    document.getElementById('new-cliente').value=p.cliente;document.getElementById('new-telf').value=p.telefono;
-    document.getElementById('new-embudo-demo').value=p.pipeline_id;document.querySelector('#form-solicitud [name=vip]').checked=p.prioridad==='VIP';
-    document.getElementById('new-nombre-asesora').textContent='Asesora desde Kommo: '+p.asesora;
-    estado.textContent=p.estado_cliente+' · Lead '+p.lead_id+(p.contacto_nombre?' · Contacto: '+p.contacto_nombre:'')+(p.telefono?'':' · Sin teléfono en el contacto principal');
+    const p=await pamDatosCliente(id);if(revision!==pamRevisionCliente)return;
+    pamPintarCliente(p);
   }catch(error){if(revision===pamRevisionCliente)estado.textContent=error.message;}
   finally{if(revision===pamRevisionCliente)pamClientePendiente=false;}
 }
 function pamAbrirSolicitudLead(leadId) {
-  abrirSolicitud();document.getElementById('pam-buscar-cliente').value='';pamFiltrarClientes(leadId);pamSeleccionarCliente();
+  abrirSolicitud();pamFiltrarClientes(leadId);document.getElementById('pam-selector-cliente').hidden=true;pamSeleccionarCliente();
 }
 
 function pamRpc(nombre, args) {
@@ -339,7 +461,7 @@ function pamRpc(nombre, args) {
       if(revision!==pamRevisionPerfil){reject(new Error('PERFIL_CAMBIO'));return;}resolve(res);
     }).withFailureHandler(error => {const mensaje=error.message || String(error);if(revision===pamRevisionPerfil && /SESION_REQUERIDA/.test(mensaje))pamPedirAcceso();reject(new Error(mensaje));});
     const parametros=(args || []).concat([rol]);
-    if(nombre==='obtenerDatosTableroPAM')parametros.push(document.getElementById('mi-embudo-demo').value,pamPendienteLocal?.datos?.operacion||'');
+    if(nombre==='obtenerDatosTableroPAM')parametros.push(document.getElementById('mi-embudo-demo').value,[pamPendienteLocal?.datos?.operacion,...pamTrabajosProductos.map(j=>j.datos.operacion)].filter(Boolean));
     const funcion=runner[nombre];
     if(typeof funcion!=='function'){reject(new Error('PAM_VERSION: La versión de PAM que está abierta no incluye '+nombre+'. Guarda ProductosCatalogo.gs, publica una Nueva versión de la implementación actual y pulsa Reabrir en el Portal.'));return;}
     funcion.apply(runner,parametros);
@@ -369,7 +491,7 @@ function pamMostrarPendientes() {
     const boton=document.createElement('button');boton.className='btn';boton.textContent='Reintentar';boton.disabled=pamGuardando;
     boton.onclick=()=>reintentarPAM(p.operacion);fila.append(texto,boton);if(pamReal && pamPermisos.data && ['PUBLICAR_PRUEBA','publicarPAMPrueba'].includes(p.tipo)){const ubicar=document.createElement('button');ubicar.className='btn';ubicar.textContent='Revisar ubicación';ubicar.disabled=pamGuardando;ubicar.onclick=()=>pamAbrirProductoPendiente(p.operacion);fila.append(ubicar);}lista.append(fila);
   });
-  document.getElementById('pendientes').hidden=!mapa.size;
+  document.getElementById('pendientes').hidden=!mapa.size;pamMostrarTrabajosProductos();
 }
 async function cargarDatosPAM() {
   if (!pamAccesoListo || pamCargando || pamGuardando) return;
@@ -396,7 +518,7 @@ async function cargarDatosPAM() {
     selector.replaceChildren(new Option('Todas las asesoras',''));
     (res.asesoras || []).forEach(a=>selector.add(new Option(a,a)));
     if ((res.asesoras || []).includes(actual)) selector.value=actual;
-    renderizarTablero();pamMostrarPendientes();
+    pamCargarTrabajosProductos(res.confirmadas||[]);renderizarTablero();pamMostrarPendientes();pamAnticiparLecturas();
     if(window.rimPortalDatos)rimPortalDatos('tablero',true);
     estado.textContent='Actualizado '+new Date().toLocaleTimeString('es-VE',{timeZone:'America/Caracas',hour:'2-digit',minute:'2-digit'})+' · '+(pamReal?(new Set(solicitudesPAM.filter(p=>!p.fuera_circuito).map(p=>p.lead_id)).size)+' leads · '+solicitudesPAM.filter(p=>!p.sin_articulos).length+' artículos registrados':solicitudesPAM.length+' solicitudes');
   } catch(error) {
@@ -446,7 +568,7 @@ function cambiarPerfilDemo() {
   if(pamGuardando)return;
   pamLimpiarSelectorProducto();pamRolDemo=document.getElementById('perfil-demo').value;pamRevisionPerfil++;
   pamPermisos={interno:pamRolDemo!=='ventas',procura:['procura','administrador'].includes(pamRolDemo),data:['data','administrador'].includes(pamRolDemo)};
-  solicitudesPAM=[];proveedoresPAM=[];pamPendientesServidor=[];pamPendienteLocal=null;
+  solicitudesPAM=[];proveedoresPAM=[];pamPendientesServidor=[];pamPendienteLocal=null;pamLimpiarPrecargas();
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());
   pamActividadRevision++;
   document.querySelectorAll('dialog form').forEach(f=>f.reset());
@@ -518,6 +640,8 @@ async function confirmarAlojamiento(id) {
   await pamEnviar('confirmarAlojamientoPAM',{id:p.id,version:p.version,embudo_demo:embudo?embudo.id:document.getElementById('mi-embudo-demo').value},null);
 }
 function abrirPaseDemo(id) {
+  const objetivo=solicitudesPAM.find(p=>p.id===id);
+  if(objetivo && pamTrabajosProductos.some(j=>j.datos.id===id || solicitudesPAM.some(p=>p.id===j.datos.id && p.lead_id===objetivo.lead_id))){mostrarToast('Confirma primero los productos que se están registrando para este cliente.');return;}
   if(!pamPermisos.data)return;
   const p=solicitudesPAM.find(x=>x.id===id);if(!p)return;
   pamForm('estado',{id});document.getElementById('estado-resumen').textContent=p.cliente+' · '+(p.lead_id?'Lead '+p.lead_id:p.id);
@@ -532,6 +656,7 @@ function confirmarPaseDemo() {
 }
 function pamTarjeta(p) {
   let extra='', accion='';
+  const trabajo=pamTrabajoProducto(p.id);
   const id=pamEsc(p.id);
   if (p.etapa==='POR_UBICAR') {
     accion=(pamPermisos.procura && p.drd_etapa==='PAM'?'<button class="btn green" data-accion="tomar" data-id="'+id+'">Tomar PAM</button>':'')+(pamPermisos.procura?'<button class="btn primary" data-accion="procura" data-id="'+id+'">Cargar cotización</button><button class="btn" data-accion="editar" data-id="'+id+'">Editar</button>':'');
@@ -550,6 +675,7 @@ function pamTarjeta(p) {
     }
   }
   if(pamReal && pamPermisos.data && p.producto_registrado && !p.publicado_productos)accion+='<button class="btn green" data-accion="recuperar" data-id="'+id+'">Confirmar registro existente</button>';
+  if(trabajo)accion='<span class="tag">'+(trabajo.estado==='revisar'?'Registro por revisar':'Registrando en Productos…')+'</span>';
   if(pamReal && p.fuera_circuito) accion='<button class="btn" data-accion="ficha" data-id="'+id+'">Ver ficha</button>';
   extra+='<p class="demo-ready">Estado del cliente: '+pamEsc(p.estado_cliente || 'PAM (simulado)')+'</p>';
   return '<article class="card"><div class="card-top"><span class="card-id">'+id+'</span><span>'+
@@ -569,7 +695,7 @@ function abrirSolicitud(id) {
   if(pamReal && pamRolDemo==='supervision'){mostrarToast('Tu perfil tiene acceso de consulta.');return;}
   pamRevisionCliente++;
   const p=id ? solicitudesPAM.find(x=>x.id===id) : null;
-  pamClientePendiente=false;document.getElementById('pam-buscar-cliente').value='';document.getElementById('pam-cliente-estado').textContent='';
+  pamClientePendiente=false;document.getElementById('pam-cliente-estado').textContent='';
   const form=pamForm('solicitud',p);
   form.elements.vip.checked=!!(p && p.prioridad==='VIP');
   const embudo=form.elements.embudo_demo;embudo.replaceChildren();
@@ -578,7 +704,7 @@ function abrirSolicitud(id) {
   embudo.value=actual?actual.id:document.getElementById('mi-embudo-demo').value;
   embudo.disabled=pamRolDemo==='ventas';actualizarNombreEmbudo();
   document.getElementById('titulo-solicitud').textContent=p?'Editar solicitud PAM':'Nueva solicitud PAM';
-  document.getElementById('pam-selector-cliente').hidden=!pamReal;
+  document.getElementById('pam-selector-cliente').hidden=!pamReal || !!p;
   ['new-cliente','new-telf','new-lead','new-pipeline'].forEach(id=>document.getElementById(id).readOnly=pamReal);
   form.elements.embudo_demo.disabled=pamReal || pamRolDemo==='ventas';form.elements.vip.disabled=pamReal;
   document.getElementById('new-lead').required=pamReal;document.getElementById('pam-cliente-kommo').required=pamReal;
@@ -623,7 +749,9 @@ function abrirModalProcura(id) {
   pamOpcionesProveedor('proc',pamCodigoProveedor(p));
   document.getElementById('modal-procura').showModal();
 }
-function abrirModalData(id) {
+function abrirModalData(id,revisar=false) {
+  pamEditandoTrabajo='';
+  if(pamTrabajoProducto(id) && !revisar){mostrarToast('El registro de este producto sigue en curso o requiere revisión.');return;}
   if(!pamPermisos.data)return;
   const p=solicitudesPAM.find(x=>x.id===id);if(!p)return;
   pamForm('data',Object.assign({},p,{codigo_maestro:p.codigo_maestro || p.item,descripcion:p.descripcion || p.item,
@@ -632,7 +760,7 @@ function abrirModalData(id) {
   document.getElementById('data-ref-procura').textContent=p.proveedor+' · Costo '+pamDinero(p.costo)+' · '+p.plazo;
   pamLimpiarSelectorProducto();document.getElementById('pam-producto-posicion').hidden=!pamReal;
   document.getElementById('pam-producto-confirmar').required=pamReal;
-  document.getElementById('modal-data').showModal();if(pamReal)pamCargarOrdenProductos();
+  document.getElementById('modal-data').showModal();if(pamReal)pamCargarOrdenProductos(true);
 }
 function abrirFicha(id) {
   if(!pamPermisos.interno)return;
@@ -673,6 +801,7 @@ function pamOcupado(valor) {
 }
 function pamAplicarProductoConfirmado(res){
  if(!res || !res.publicado_productos || !res.solicitud)return false;
+ pamQuitarTrabajoProducto(res.operacion);pamCatalogoCache=null;
  const i=solicitudesPAM.findIndex(p=>p.id===res.id),old=i>=0?solicitudesPAM[i]:null;
  const nuevo=Object.assign({},old||{},res.solicitud,{publicado_productos:true,producto_registrado:true});
  if(old)['estado_cliente','kommo_estado','estado_kommo_id','drd_etapa','fuera_circuito'].forEach(k=>{if(old[k]!==undefined)nuevo[k]=old[k];});
@@ -732,6 +861,7 @@ function publicarEnPrueba() {
  if(pamReal && (!pamOrdenProducto || !pamProductoCodigoValido() || !document.getElementById('pam-producto-confirmar').checked)){mostrarToast('Revisa el código y confirma su ubicación en Productos.');return;}
  const datos=pamDatosForm('data');if(!datos)return;
  if(pamOpProducto){pamReubicarProductoPendiente(datos);return;}
+ if(pamReal){pamRegistrarEnSegundoPlano(datos);return;}
  pamEnviar('publicarPAMPrueba',datos,'data');
 }
 async function reintentarPAM(operacion) {
@@ -781,13 +911,16 @@ document.querySelectorAll('dialog').forEach(d=>d.addEventListener('cancel',event
 function pamClaveCodigoProducto(texto){return String(texto||'').normalize('NFKC').trim().replace(/\s+/g,' ').toUpperCase();}
 function pamProductoCodigoValido(){
  const codigo=pamClaveCodigoProducto(document.getElementById('data-codigo').value);
- return !!codigo && !!pamOrdenProducto && !pamOrdenProducto.items.some(p=>pamClaveCodigoProducto(p.codigo)===codigo);
+ if(!codigo || !pamOrdenProducto)return false;
+ const coincidencias=pamOrdenProducto.items.filter(p=>pamClaveCodigoProducto(p.codigo)===codigo);
+ return !coincidencias.length || (coincidencias.length===1 && coincidencias[0].codigo===document.getElementById('data-codigo').value.trim().toUpperCase());
 }
 function pamBotonProducto(){
  const boton=document.querySelector('#form-data button[type=submit]');
- boton.hidden=pamReal && !!pamOrdenProducto && pamOrdenProducto.items.some(p=>pamClaveCodigoProducto(p.codigo)===pamClaveCodigoProducto(document.getElementById('data-codigo').value));
+ boton.hidden=false;
+ const existente=pamOrdenProducto?.items.some(p=>p.codigo===document.getElementById('data-codigo').value.trim().toUpperCase());
  boton.disabled=pamGuardando || (pamReal && (!pamProductoCodigoValido() || !document.getElementById('pam-producto-confirmar').checked));
- boton.textContent=pamGuardando?'Guardando…':pamOpProducto?'Reubicar y confirmar envío':pamReal?'Publicar en Ventas':'Publicar en prueba';
+ boton.textContent=pamGuardando?'Guardando…':pamOpProducto?'Reubicar y confirmar envío':existente?'Confirmar producto existente':pamReal?'Publicar en Ventas':'Publicar en prueba';
 }
 function pamLimpiarSelectorProducto(){
  pamRevisionProducto++;pamOrdenProducto=null;pamOpProducto='';clearTimeout(pamProductoTimer);
@@ -797,11 +930,11 @@ function pamLimpiarSelectorProducto(){
  document.getElementById('pam-producto-confirmar').checked=false;
  document.getElementById('pam-producto-sugerencias').replaceChildren();pamBotonProducto();
 }
-async function pamCargarOrdenProductos(){
+async function pamCargarOrdenProductos(usarCache=false){
  const revision=++pamRevisionProducto;pamOrdenProducto=null;document.getElementById('pam-producto-confirmar').checked=false;
  const estado=document.getElementById('pam-producto-estado');estado.textContent='Consultando el orden de Productos…';pamBotonProducto();
  try{
-  const res=await pamRpc('obtenerOrdenProductosPAM');if(revision!==pamRevisionProducto)return;
+  const res=await pamPrecargarCatalogo(!usarCache);if(revision!==pamRevisionProducto)return;
   if(!res || !res.exito || !Array.isArray(res.items))throw new Error('No se pudo consultar el catálogo.');
   pamOrdenProducto=res;document.getElementById('pam-producto-fila').max=res.ultima;
   document.getElementById('pam-producto-rueda').setAttribute('aria-valuemax',String(res.ultima));pamSugerirProducto();
@@ -836,24 +969,28 @@ function pamElegirFilaProducto(fila){
  const cambio=fila-pamFilaProducto;
  pamFilaProducto=Math.min(pamOrdenProducto.ultima,Math.max(2,fila));document.getElementById('pam-producto-confirmar').checked=false;
  const form=document.getElementById('form-data'),codigo=document.getElementById('data-codigo').value.trim().toUpperCase(),items=pamOrdenProducto.items;
+ const existente=items.find(p=>p.codigo===codigo);if(existente)pamFilaProducto=existente.fila;
  form.elements.productos_fila.value=pamFilaProducto;form.elements.productos_revision.value=pamOrdenProducto.revision;form.elements.productos_codigo.value=codigo;
- const anterior=items[pamFilaProducto-3],siguiente=items[pamFilaProducto-2];
+ const anterior=items[pamFilaProducto-3],siguiente=items[pamFilaProducto-(existente?1:2)];
  function vecino(id,p,limite){const el=document.getElementById(id);el.replaceChildren();const code=document.createElement('strong'),meta=document.createElement('span');code.textContent=p?(p.codigo||p.descripcion||'Fila sin código'):limite;meta.textContent=p?'Fila '+p.fila+(p.marca?' · '+p.marca:''):' ';el.append(code,meta);}
  vecino('pam-producto-anterior',anterior,'Inicio del catálogo');vecino('pam-producto-siguiente',siguiente,'Final del catálogo');
  document.getElementById('pam-producto-centro').textContent=codigo||'Introduce el código';
  document.getElementById('pam-producto-precios').textContent='Mayor BCV '+pamDinero(form.elements.precio_bcv.value)+' · Divisa '+pamDinero(form.elements.precio_div.value);
- document.getElementById('pam-producto-fila').value=pamFilaProducto;
- document.getElementById('pam-producto-fila-texto').textContent='Se creará la fila '+pamFilaProducto+'. Los artículos siguientes se desplazarán una fila.';
+ document.getElementById('pam-producto-fila').value=pamFilaProducto;document.getElementById('pam-producto-fila').disabled=!!existente;
+ document.getElementById('pam-producto-tipo').textContent=existente?'Producto existente':'Nuevo producto';
+ document.getElementById('pam-producto-sugerencias').hidden=!!existente;
+ document.getElementById('pam-producto-confirmar-texto').textContent=existente?'Confirmo que esta ficha corresponde al producto existente.':'Confirmo la ubicación entre estos dos artículos.';
+ document.getElementById('pam-producto-fila-texto').textContent=existente?'Se verificará la fila '+pamFilaProducto+'. No se insertará otra fila.':'Se creará la fila '+pamFilaProducto+'. Los artículos siguientes se desplazarán una fila.';
  const rueda=document.getElementById('pam-producto-rueda');rueda.setAttribute('aria-valuenow',String(pamFilaProducto));rueda.setAttribute('aria-valuetext','Entre '+(anterior?.codigo||'inicio')+' y '+(siguiente?.codigo||'final'));
  const estado=document.getElementById('pam-producto-estado'),duplicado=items.find(p=>pamClaveCodigoProducto(p.codigo)===pamClaveCodigoProducto(codigo));
- estado.textContent=duplicado?'Este código ya existe en la fila '+duplicado.fila+'. No se duplicará ni se sobrescribirá.':pamOrdenProducto.items.length+' filas de referencia · Elige y confirma la ubicación.';
- estado.classList.toggle('pam-producto-error',!!duplicado);pamBotonProducto();
+ estado.textContent=duplicado?'Este nombre ya existe en la fila '+duplicado.fila+'. Se verificará y vinculará sin insertar ni sobrescribir.':pamOrdenProducto.items.length+' filas de referencia · Elige y confirma la ubicación.';
+ estado.classList.toggle('pam-producto-error',!!duplicado && !existente);pamBotonProducto();
  if(cambio && !matchMedia('(prefers-reduced-motion: reduce)').matches)['pam-producto-anterior','pam-producto-siguiente'].forEach(id=>{const el=document.getElementById(id);if(typeof el.animate==='function')el.animate([{opacity:.35,transform:'translateY('+(cambio>0?10:-10)+'px)'},{opacity:1,transform:'translateY(0)'}],{duration:160,easing:'ease-out'});});
 }
 function pamDesplazarProducto(delta){pamElegirFilaProducto(pamFilaProducto+delta);}
 async function pamAbrirProductoPendiente(operacion){
  try{
- const res=await pamRpc('obtenerEnvioProductoPendientePAM',[operacion]);abrirModalData(res.datos.id);
+ const res=await pamRpc('obtenerEnvioProductoPendientePAM',[operacion]);abrirModalData(res.datos.id,true);
  const form=document.getElementById('form-data');Object.entries(res.datos).forEach(([k,v])=>{const e=form.elements.namedItem(k);if(e && e.type!=='checkbox')e.value=v;});
  pamOpProducto=operacion;
  form.querySelectorAll('input,textarea,select').forEach(e=>{if(!e.closest('#pam-producto-posicion'))e.disabled=true;});
@@ -864,7 +1001,7 @@ async function pamReubicarProductoPendiente(datos){
  const id=pamOpProducto;if(!id)return;pamOcupado(true);
  try{
  const res=await pamRpc('reubicarEnvioProductoPAM',[Object.assign({},datos,{operacion:id})]);if(!res.exito)throw new Error('No se confirmó la publicación.');
- if(pamPendienteLocal?.datos.operacion===id)pamGuardarPendiente(null);
+ if(pamPendienteLocal?.datos.operacion===id)pamGuardarPendiente(null);pamAplicarProductoConfirmado(res);
  document.getElementById('modal-data').close();pamLimpiarSelectorProducto();mostrarToast('Producto publicado en la ubicación confirmada.');
  }catch(error){document.getElementById('error-data').textContent=error.message;document.getElementById('error-data').hidden=false;}
  finally{pamOcupado(false);await cargarDatosPAM();}
@@ -895,7 +1032,7 @@ function pamActualizarUsuario() {
 }
 function pamPedirAcceso() {
  pamLimpiarSelectorProducto();pamCancelarAcceso();document.getElementById('pam-login-msg').textContent='';
- pamAccesoListo=false;pamRevisionPerfil++;pamRevisionCliente++;pamActividadRevision++;
+ pamAccesoListo=false;pamRevisionPerfil++;pamLimpiarPrecargas();pamRevisionCliente++;pamActividadRevision++;
  pamToken='';pamUsuario=null;try{localStorage.removeItem('PAM_TOKEN_V1');}catch(e){}
  solicitudesPAM=[];proveedoresPAM=[];pamPendientesServidor=[];pamPendienteLocal=null;
  pamPermisos={interno:false,procura:false,data:false};pamRolDemo='ventas';

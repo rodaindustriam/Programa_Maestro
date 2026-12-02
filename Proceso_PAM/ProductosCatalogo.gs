@@ -29,7 +29,12 @@ function pamPrepararProducto_(libro,objeto,datos){
  var orden=pamOrdenProductos_(libro),fila=Number(datos.productos_fila);
  if(datos.confirmar_ubicacion!=='on')throw new Error('CATALOGO_CONFIRMACION: Confirma la posición entre los dos productos mostrados.');
  if(datos.productos_codigo!==objeto.CODIGO_MAESTRO || datos.productos_revision!==orden.revision || !Number.isInteger(fila) || fila<2 || fila>orden.items.length+2)throw new Error('CATALOGO_POSICION: El catálogo o el código cambiaron. Actualiza el selector y confirma de nuevo la ubicación.');
- if(orden.items.some(function(p){return pamCodigoProducto_(p.codigo)===pamCodigoProducto_(objeto.CODIGO_MAESTRO);}))throw new Error('CATALOGO_DUPLICADO: Ese código ya existe en Productos. No se duplicará ni se sobrescribirá.');
+ var coincidencias=orden.items.filter(function(p){return pamCodigoProducto_(p.codigo)===pamCodigoProducto_(objeto.CODIGO_MAESTRO);});
+ if(coincidencias.length){
+  if(coincidencias.length!==1 || coincidencias[0].codigo!==objeto.CODIGO_MAESTRO)throw new Error('CATALOGO_DUPLICADO: El código coincide con otro registro. Revisa su nombre exacto; no se duplicará ni se sobrescribirá.');
+  pamVerificarProducto_({hoja:orden.hoja,fila:coincidencias[0].fila},objeto,null);
+  return {existente:true,fila:coincidencias[0].fila,hoja_id:orden.hoja.getSheetId(),codigo:objeto.CODIGO_MAESTRO};
+ }
  // Comprobar las fórmulas antes de registrar una operación o insertar filas.
  var plantillas=pamPlantillasProducto_(orden.hoja,fila);
  var resultado={metadata_id:(parseInt(Utilities.getUuid().replace(/-/g,'').slice(0,8),16)&0x7fffffff)||1,fila:fila,revision:orden.revision,hoja_id:orden.hoja.getSheetId(),codigo:objeto.CODIGO_MAESTRO,anterior:orden.items[fila-3]?orden.items[fila-3].huella:null,siguiente:orden.items[fila-2]?orden.items[fila-2].huella:null,anterior_codigo:orden.items[fila-3]?orden.items[fila-3].codigo:null,siguiente_codigo:orden.items[fila-2]?orden.items[fila-2].codigo:null};
@@ -97,8 +102,9 @@ function pamVerificarProducto_(publicado,objeto,plan){
  return {fila:publicado.fila,detalle:f.slice(12,14),advertencia:aviso};
 }
 function pamPublicarProducto_(libro,plan,objeto,operacion,contexto){
- var existente=pamBuscarProductoPublicado_(libro,operacion);
+ var existente=pamLocalizarProductoExistente_(libro,operacion,objeto.CODIGO_MAESTRO);
  if(existente)return pamVerificarProducto_(existente,objeto,plan);
+ if(plan.existente)throw new Error('CATALOGO_PENDIENTE: El producto existente ya no se encuentra. No se insertará otra fila.');
  var orden=contexto?contexto.orden:pamOrdenProductos_(libro),hoja=orden.hoja,fila=plan.fila,sid=hoja.getSheetId();
  if(contexto)pamVerificarOrdenVigente_(libro,orden);
  if(!Number.isInteger(plan.metadata_id) || plan.metadata_id<1)throw new Error('CATALOGO_POSICION: Revisa la ubicación de este envío antes de reintentar.');
@@ -174,9 +180,9 @@ function pamRecuperarRegistradas_(hojas,perfil,operaciones,solo){
   if(op[1]!=='PUBLICAR_PRUEBA' || op[4]!=='PENDIENTE' || !pamPuedeRecuperarProducto_(op,perfil) || (solo && (Array.isArray(solo)?!solo.includes(op[0])&&!solo.includes(op[2]):solo!==op[0]&&solo!==op[2])) || procesados>=(solo?50:5))return;
   var plan=JSON.parse(op[5]);if(!plan.productos)return;procesados++;
   try{
-   var fila=pamBuscarProductoPublicado_(pamLibro_(),op[0]);if(!fila)return;
+   var fila=pamLocalizarProductoExistente_(pamLibro_(),op[0],plan.objeto.CODIGO_MAESTRO);if(!fila)return;
    registrados[op[2]]={operacion:op[0],fila:fila.fila};
-   // Sólo confirma una fila ya marcada. Nunca inserta un producto al recuperar.
+   // Sólo confirma una fila existente y verificada. Nunca inserta al recuperar.
    var producto=pamVerificarProducto_(fila,plan.objeto,null);
    var res=pamAplicarOperacion_(hojas,i+2,op,null,producto);op[4]='CONFIRMADO';op[6]=JSON.stringify(res);confirmados.push({operacion:op[0],respuesta:res});
   }catch(error){errores[op[0]]=String(error.message||'No se pudo completar la confirmación.');}
@@ -200,4 +206,23 @@ function diagnosticarPublicacionesPAM(){
  pamKommoExigirPropietario_();var libro=pamLibro_(),hojas=pamPreparar_(libro),ops=pamFilas_(hojas.operaciones,8).filter(function(op){return op[1]==='PUBLICAR_PRUEBA' && op[4]==='PENDIENTE' && JSON.parse(op[5]).productos;}).slice(-5);
  var diagnostico=ops.map(function(op){var plan=JSON.parse(op[5]),r={operacion:op[0],solicitud:op[2],codigo:plan.objeto.CODIGO_MAESTRO,hoja_id:libro.getSheetByName('Productos').getSheetId(),ultimo_error:op[6]};try{var meta=pamSheetsCatalogo_().DeveloperMetadata.search({dataFilters:[{developerMetadataLookup:{metadataKey:PAM_PRODUCTO_META_,metadataValue:op[0]}}]},libro.getId());r.ubicaciones=(meta.matchedDeveloperMetadata||[]).map(function(m){return m.developerMetadata.location;});var p=pamBuscarProductoPublicado_(libro,op[0]);r.fila=p?p.fila:null;}catch(error){r.error=String(error.message);}return r;});
  diagnostico.forEach(function(r){console.log(JSON.stringify(r));});return {exito:true,pendientes:diagnostico};
+}
+
+// Nombre de catálogo: columna A, código completo incluida la marca.
+// La coincidencia debe ser única y literal; nunca sobrescribe la fila encontrada.
+function pamEncontrarNombreProducto_(libro,codigo){
+ var hoja=libro.getSheetByName('Productos'),filas=[];
+ if(!hoja || hoja.getLastRow()<2)return null;
+ hoja.getRange(2,1,hoja.getLastRow()-1,1).getValues().forEach(function(f,i){if(String(pamLeerCelda_(f[0]))===String(codigo))filas.push(i+2);});
+ if(filas.length>1)throw new Error('CATALOGO_DUPLICADO: Hay varios productos con exactamente el mismo nombre. Revisa Productos antes de continuar.');
+ return filas.length?{hoja:hoja,fila:filas[0]}:null;
+}
+
+function pamLocalizarProductoExistente_(libro,operacion,codigo){
+ try{return pamBuscarProductoPublicado_(libro,operacion)||pamEncontrarNombreProducto_(libro,codigo);}
+ catch(error){
+  if(!/CATALOGO_MARCADOR/.test(String(error.message)))throw error;
+  var existente=pamEncontrarNombreProducto_(libro,codigo);if(existente)return existente;
+  throw error; // Un marcador ilegible no autoriza a insertar otra fila.
+ }
 }

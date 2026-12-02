@@ -55,9 +55,27 @@ Las columnas M:N se calculan con las fórmulas existentes de Productos:
 
 No se inventa un porcentaje de margen. Las existencias de los artículos que ya estaban en el catálogo se conservan. La ficha PAM y su bitácora guardan el registro y los precios calculados del artículo publicado.
 
-Los códigos que ya existen se bloquean para evitar duplicados. Esta pantalla crea productos nuevos; no reemplaza ni actualiza el precio de una ficha existente. Revisa el registro existente antes de continuar.
+El nombre de catálogo se entiende como el código maestro completo de la columna A, incluida la marca. No se permite crear dos productos con ese mismo nombre. Si hay una coincidencia literal y única, el botón cambia a **Confirmar producto existente**: se verifican marca, proveedor, precios mayor y los dos precios detal positivos, y se vincula la ficha PAM sin insertar ni modificar otra fila. Si los datos difieren, se pide revisar; no se sobrescriben. Se conserva además la protección previa frente a variantes de mayúsculas y espacios.
+
+Si ya existen dos filas con el mismo nombre, PAM bloquea la vinculación hasta revisar el catálogo. Coincidir solamente en la descripción comercial o en una parte de la referencia no vincula productos.
 
 La nueva referencia aparecerá en Ventas cuando se actualice su catálogo mediante el botón de actualización o la sincronización habitual. La publicación no recarga a la fuerza otras interfaces abiertas.
+
+## Formulario y registro sin bloquear el panel
+
+Al pulsar **Registrar pieza** o **Agregar pieza** desde el D.R.D., el formulario conserva ese cliente y oculta el selector; ya no incluye la barra de búsqueda de clientes. El botón global **Nueva solicitud** mantiene una lista para elegir un lead cuando todavía no hay uno seleccionado.
+
+Se muestran de inmediato los datos del tablero y se completan los detalles de contacto con la misma consulta de Kommo. Se anticipan algunos contactos y los botones sobre los que se posa el cursor o reciben foco. Se reutiliza cada consulta en curso y la caché del navegador durante dos minutos; el servidor conserva una caché autorizada por cuenta durante 90 segundos. Guardar una solicitud vuelve a validar los datos en Kommo sin usar esa caché. No se descargan los contactos de cientos de leads en cada actualización. Si un contacto aún no está precargado, se completa al abrir sin bloquear la escritura de la pieza; guardar espera a que termine esa consulta.
+
+Para Data se precarga el índice de Productos y se reutiliza durante un minuto. **Actualizar orden del catálogo** fuerza su consulta. La validación del servidor permanece activa para detectar cambios de posición.
+
+Al confirmar una publicación, el formulario se cierra y la tarjeta muestra **Registrando en Productos…**. Se puede buscar, cambiar de panel y preparar otros productos mientras el navegador envía los registros en cola. Solo tras la respuesta verificada se muestra **Publicado en el catálogo de Ventas**. El botón del pase sigue bloqueado para un cliente con registros en curso; no se presenta una escritura pendiente como completada.
+
+La cola conserva los datos y el mismo identificador de cada operación en el almacenamiento del navegador, separado por usuario y modo. Si falla la respuesta, se intenta reconciliar la fila existente. Si no se puede confirmar, se muestra el error con **Reintentar** y **Revisar formulario**; el error no desaparece en silencio. Al recargar, el mismo usuario reanuda los envíos guardados sin crear operaciones distintas. Si el navegador impide conservar un envío, no se inicia la escritura.
+
+La ejecución en segundo plano funciona mientras PAM sigue abierto en el Portal. Cerrar la pestaña no garantiza completar las llamadas que aún no llegaron al servidor; los envíos conservados se reanudan al volver. No se crean activadores programados nuevos.
+
+Cada nueva publicación invalida la precarga del catálogo. Para trabajos aún no enviados, la cola puede actualizar el número de fila si los dos vecinos confirmados siguen juntos; si cambiaron, solicita revisar la ubicación. Los reintentos de una operación ya enviada mantienen su contenido original para conservar la idempotencia.
 
 ## Recuperar el error CATALOGO_MARCADOR
 
@@ -65,7 +83,7 @@ Si apareció **«CATALOGO_MARCADOR: Ubicación de publicación no válida»** y 
 
 Esta versión normaliza los identificadores e índices devueltos por Sheets, admite el ID de hoja 0 omitido en JSON y, si la ubicación está incompleta, consulta la fila por el ID del marcador. Solo acepta una fila de Productos, fuera de la cabecera.
 
-Actualiza los cuatro archivos indicados arriba, publica una Nueva versión de la misma implementación y pulsa **Reabrir** en el Portal. Al cargar el tablero con Data o Administración se comprueban hasta cinco publicaciones pendientes de la cuenta (Administración puede recuperar las demás). Si tienen una fila marcada, código, marca, proveedor y precios correctos, se completa la confirmación sin insertar otra fila. No se mueve el lead automáticamente.
+Actualiza los cuatro archivos indicados arriba, publica una Nueva versión de la misma implementación y pulsa **Reabrir** en el Portal. Al cargar el tablero con Data o Administración se comprueban hasta cinco publicaciones pendientes de la cuenta (Administración puede recuperar las demás). Si tienen una fila marcada o una coincidencia de nombre exacta y única, con código, marca, proveedor y precios correctos, se completa la confirmación sin insertar otra fila. No se mueve el lead automáticamente.
 
 El botón de publicación desaparece al confirmar. Si la fila existe pero aún no se pueden validar sus precios, se muestra **Confirmar registro existente** con el error correspondiente. Un envío antiguo guardado en el navegador también se reconcilia antes de permitir el pase del lead.
 
@@ -79,7 +97,7 @@ La consulta del orden calcula una sola huella para todo el catálogo. El guardad
 
 La inserción de la fila, sus datos, fórmulas y marcador de operación se envían en un lote atómico de Google Sheets. El marcador es metadata asociada a la fila; no añade columnas ni pestañas.
 
-Si la respuesta se pierde, se comprueba el marcador antes de reintentar. No se inserta una segunda fila para el mismo envío. La solicitud PAM solo se confirma una vez verificados el producto, sus precios y su ubicación.
+Si la respuesta se pierde, se comprueba el marcador antes de reintentar. No se inserta una segunda fila para el mismo envío. Si falta o no se puede interpretar el marcador, se busca además una coincidencia literal y única del nombre; se verifican los demás datos antes de confirmar. No se inserta otra fila cuando existe esa coincidencia. La solicitud PAM solo se confirma una vez verificados el producto y sus precios.
 
 - **CATALOGO_POSICION:** cambió el orden. Antes de enviar, actualiza el selector. Si el envío ya está pendiente y aún no insertó el artículo, utiliza **Revisar ubicación** en el aviso del envío; confirma la nueva posición para recuperar esa misma operación.
 - **CATALOGO_DETAL:** el producto ya tiene una fila, pero sus fórmulas no devolvieron precios positivos. Corrige las fórmulas y usa **Reintentar** sobre el mismo envío.
@@ -98,6 +116,8 @@ node Proceso_PAM/tests/productos-catalogo.test.js
 node Proceso_PAM/tests/productos-browser.test.js
 ```
 
-Cubren orden e inserción entre vecinos, conservación de existencias, cálculo de precios, fórmulas matriciales al inicio, códigos duplicados, cambios de catálogo, respuesta perdida, reubicación de un envío pendiente, fichas antiguas y texto que debe guardarse como texto. También cubren el error posterior a la inserción, índices como texto, ID de hoja 0 omitido, recuperación por metadata y rechazo de rangos ambiguos. El navegador verifica la sugerencia, la rueda con teclado, la confirmación obligatoria, la publicación, tamaños móviles, la desaparición del botón, la recuperación de un envío local antiguo y el pase a Kommo sin una recarga completa.
+Cubren orden e inserción entre vecinos, conservación de existencias, cálculo de precios, fórmulas matriciales al inicio, códigos duplicados, cambios de catálogo, respuesta perdida, reubicación de un envío pendiente, fichas antiguas y texto que debe guardarse como texto. También cubren el error posterior a la inserción, índices como texto, ID de hoja 0 omitido, recuperación por metadata y rechazo de rangos ambiguos. El navegador verifica la sugerencia, la rueda con teclado, la confirmación obligatoria, la publicación, tamaños móviles, la desaparición del botón, la recuperación de un envío local antiguo y el pase a Kommo sin una recarga completa. También comprueba respuestas demoradas, fallo antes de escribir, reintento con el mismo ID, cola conservada al recargar, precarga de contactos y catálogo, y el bloqueo del pase mientras se registra un producto.
 
 Las pruebas de navegador requieren Playwright y Chromium. Configura `CHROMIUM_PATH` si Chromium está en otra ruta. La escritura real sobre tu hoja debe comprobarse después de habilitar el servicio y publicar la nueva versión.
+
+La comprobación visual general `Portal RIM/tests/browser.test.js` tiene un fallo previo en el umbral de posición de los productos de Ventas (`Productos visibles en la parte superior`). Se reprodujo también con el respaldo sin cambios `c9c961e`; no forma parte de las pruebas de registro PAM. Las pruebas de servidor PAM, navegador PAM y SSO sí pasan para esta actualización.

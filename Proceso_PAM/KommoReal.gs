@@ -91,8 +91,9 @@ function pamKommoListadoLeads_(perfil) {
 function obtenerClienteKommoPAM(leadId, token) {
  return pamKommoObtenerCliente_(leadId,pamPerfilDemo_(token));
 }
-function pamKommoObtenerCliente_(leadId,perfil) {
-  var config=pamKommoCuentaReal_(perfil);
+function pamKommoObtenerCliente_(leadId,perfil,forzar) {
+  var config=pamKommoCuentaReal_(perfil),clave='PAM_CLIENTE_V1:'+String(perfil.email||perfil.embudo_id||'propietario')+':'+pamKommoId_(leadId),cache;
+  try{cache=CacheService.getScriptCache();var previo=!forzar && cache.get(clave);if(previo){var guardado=JSON.parse(previo);if(perfil.interno || (guardado.pipeline_id===perfil.embudo_id && guardado.drd_etapa!=='PROCESANDO'))return guardado;}}catch(e){}
   var lead=pamKommoAPIReal_(config,'lead',leadId,{with:'contacts'}), publico=pamKommoLeadPublico_(lead);
   if(!perfil.interno && (!perfil.embudo_id || publico.pipeline_id!==perfil.embudo_id || publico.drd_etapa==='PROCESANDO'))throw new Error('ACCESO_DENEGADO: Cliente no accesible para tu embudo.');
   var contactos=lead._embedded && lead._embedded.contacts || [];
@@ -111,13 +112,14 @@ function pamKommoObtenerCliente_(leadId,perfil) {
     if((empresa.account_id && String(empresa.account_id)!==pamKommoMapa_().cuenta_id) || pamKommoId_(empresa.id)!==String(empresas[0].id))throw new Error('KOMMO_EMPRESA: Empresa no coincidente.');
     publico.cliente=String(empresa.name || publico.cliente);
   }
+  try{if(cache)cache.put(clave,JSON.stringify(publico),90);}catch(e){}
   return publico;
 }
 
 function pamKommoCompletarSolicitud_(objeto,datos,perfil) {
   var id=pamKommoId_(datos.lead_id);
   if(objeto.ID_LEAD_KOMMO && String(objeto.ID_LEAD_KOMMO)!==id)throw new Error('KOMMO_LEAD: No se puede cambiar el cliente de una solicitud existente.');
-  var cliente=pamKommoObtenerCliente_(id,perfil);
+  var cliente=pamKommoObtenerCliente_(id,perfil,true);
   if(cliente.drd_etapa==='YA_DISPONIBLE')throw new Error('KOMMO_ETAPA: El lead ya está disponible. Revisa su etapa antes de agregar artículos.');
   objeto.ID_LEAD_KOMMO=cliente.lead_id;objeto.PIPELINE_ID=cliente.pipeline_id;
   objeto.CLIENTE=pamRequerido_(cliente.cliente,'cliente de Kommo',200);
