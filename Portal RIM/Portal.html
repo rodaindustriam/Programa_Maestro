@@ -544,7 +544,7 @@
    const frame=document.createElement('iframe');frame.className='rim-work-frame';frame.title=app.nombre;frame.referrerPolicy='no-referrer';frame.allow='clipboard-write';frame.hidden=active!==id;
    frame.addEventListener('load',()=>{if(revision===epoch && active===id)$('rim-portal-message').hidden=true;});
    frame.src=res.url;frames.set(id,frame);$('rim-portal-frames').append(frame);
-  }catch(error){if(external)external.close();if(revision!==epoch)return;if(/SESION_REQUERIDA/.test(error.message)){loginShow('Tu sesión venció. Ingresa nuevamente.');return;}if(precarga){const l=loads.get(id);if(l){l.estado='ERROR';l.expirada=true;}mostrarProgreso();}else toast(error.message);if(!precarga && active===id){$('rim-portal-message').textContent='No se pudo abrir la aplicación. Pulsa Reabrir para intentar de nuevo.';$('rim-portal-message').hidden=false;}}
+  }catch(error){if(external)external.close();if(revision!==epoch)return;if(/SESION_REQUERIDA/.test(error.message)){loginShow('Tu sesión venció. Ingresa nuevamente.');return;}if(precarga){const l=loads.get(id);if(l){l.estado='ERROR';l.expirada=true;l.errorDesde=Date.now();l.detalle=error.message;}mostrarProgreso();}else toast(error.message);if(!precarga && active===id){$('rim-portal-message').textContent='No se pudo abrir la aplicación. Pulsa Reabrir para intentar de nuevo.';$('rim-portal-message').hidden=false;}}
   finally{if(revision===epoch && !newTab)opening.delete(id);}
  }
  function headerState(){
@@ -562,41 +562,70 @@
   const percent=list.length?Math.floor(100*value/list.length):100;
   $('rim-preload-percent').textContent=percent+'%';$('rim-preload-progress').setAttribute('aria-valuenow',String(percent));$('rim-preload-progress').firstElementChild.style.width=percent+'%';
   const labels={ABRIENDO:'Abriendo…',DATOS:'Cargando datos…',LISTO:'Lista',ERROR:'Carga pendiente'};
-  $('rim-preload-apps').innerHTML=list.map(a=>{const l=loads.get(a.id)||{estado:'ABRIENDO'};return '<li data-app-load="'+esc(a.id)+'" data-state="'+l.estado+'"><span>'+esc(a.nombre)+'</span><small>'+labels[l.estado]+'</small></li>';}).join('');
+  $('rim-preload-apps').innerHTML=list.map(a=>{const l=loads.get(a.id)||{estado:'ABRIENDO'};return '<li data-app-load="'+esc(a.id)+'" data-state="'+l.estado+'"><span>'+esc(a.nombre)+'</span><small>'+(l.estado==='ABRIENDO'&&l.reintentos?'Reintentando '+l.reintentos+'/2…':labels[l.estado])+'</small></li>';}).join('');
   const errors=[...loads.values()].some(l=>l.estado==='ERROR');$('rim-preload-retry').hidden=!errors;$('rim-preload-retry').disabled=opening.size>0;
   $('rim-preload-title').textContent=errors?'Hay una carga pendiente':'Preparando tus aplicaciones';
-  $('rim-preload-description').textContent=errors?'Reintenta la aplicación pendiente. Las que ya están listas se conservan.':'Cargando las interfaces y sus datos iniciales.';
+  $('rim-preload-description').textContent=[...loads.values()].some(l=>l.agotada)?'No se pudo completar la aplicación pendiente. Reinténtala; las aplicaciones listas se conservan.':errors?'Recuperando la conexión de la aplicación pendiente. Las que ya están listas se conservan.':'Cargando las interfaces y sus datos iniciales.';
  }
  async function iniciarPrecarga(reintentar=false,solo=null){
   if(!profile)return;clearTimeout(loadTimer);const revision=epoch,round=++loadRound;
   const available=apps.filter(a=>a.disponible),target=active;
   loading=true;ready=false;loadBusy=false;$('rim-portal-preload').hidden=false;animarPrecarga(true);popoverClose();headerState();
   const todo=available.filter(a=>!reintentar || a.id===solo || (!solo && loads.get(a.id)?.estado!=='LISTO'));
-  todo.forEach(a=>loads.set(a.id,{estado:'ABRIENDO',avance:0,id:'',desde:Date.now(),expirada:false}));
+  todo.forEach(a=>loads.set(a.id,{estado:'ABRIENDO',avance:0,id:'',desde:Date.now(),expirada:false,reintentos:0,errorDesde:0,agotada:false}));
   mostrarProgreso();
   await Promise.allSettled(todo.map(a=>openApp(a.id,true,false,true)));
   if(revision!==epoch || round!==loadRound)return;
   mostrarProgreso();consultarProgreso(revision,target,round);
  }
+ // Recuperar una única aplicación no descarta los marcos ya preparados.
+ async function recuperarCargaPendiente(app){
+  const anterior=loads.get(app),intentos=(anterior.reintentos||0)+1;
+  loads.set(app,{estado:'ABRIENDO',avance:0,id:'',desde:Date.now(),expirada:false,reintentos:intentos,errorDesde:0,agotada:false});
+  mostrarProgreso();await openApp(app,true,false,true);
+ }
  async function consultarProgreso(revision,target,round){
   if(revision!==epoch || round!==loadRound || !loading || loadBusy)return;
   const pending=[...loads.values()].filter(l=>l.estado!=='LISTO' && l.id && !l.expirada);
-  pending.forEach(l=>{if(Date.now()-l.desde>120000){l.expirada=true;l.estado='ERROR';}});
-  const ids=pending.filter(l=>!l.expirada).map(l=>l.id);
+  const ids=pending.map(l=>l.id);
   if(ids.length){
    loadBusy=true;
    try{
     const response=await limitedRpc('consultarPrecargaPortal',[ids,token]);if(revision!==epoch || round!==loadRound)return;
-    response.forEach(r=>{const l=loads.get(r.app);if(!l || l.id!==r.id)return;l.estado=r.estado;if(r.estado==='DATOS')l.avance=Math.max(l.avance,.4);if(r.estado==='LISTO')l.avance=1;});
-   }catch(error){if(revision!==epoch || round!==loadRound)return;if(/SESION_REQUERIDA/.test(error.message)){loginShow('Tu sesión venció. Ingresa nuevamente.');return;}pending.forEach(l=>{l.estado='ERROR';});}
-   finally{if(revision===epoch && round===loadRound)loadBusy=false;}
+    response.forEach(r=>{
+     const l=loads.get(r.app);if(!l || l.id!==r.id || l.agotada)return;
+     l.estado=r.estado;
+     if(r.estado==='ERROR'){if(!l.errorDesde)l.errorDesde=Date.now();}
+     else {l.errorDesde=0;l.detalle='';}
+     if(r.estado==='DATOS')l.avance=Math.max(l.avance,.4);if(r.estado==='LISTO')l.avance=1;
+    });
+   }catch(error){
+    if(revision!==epoch || round!==loadRound)return;
+    if(/SESION_REQUERIDA/.test(error.message)){loginShow('Tu sesión venció. Ingresa nuevamente.');return;}
+    // Perder una consulta de progreso no invalida los datos cargados del módulo.
+    pending.forEach(l=>{l.detalle='Reintentando la confirmación de carga.';});
+   }finally{if(revision===epoch && round===loadRound)loadBusy=false;}
   }
-  if(revision!==epoch || round!==loadRound || !loading)return;mostrarProgreso();
+  if(revision!==epoch || round!==loadRound || !loading)return;
+  const recuperar=[];
+  loads.forEach((l,app)=>{
+   if(l.estado==='LISTO'||l.agotada||opening.has(app))return;
+   const detenida=Date.now()-l.desde>(l.estado==='ABRIENDO'?90000:150000);
+   const conError=l.estado==='ERROR' && Date.now()-(l.errorDesde||l.desde)>=(l.expirada?5000:30000);
+   if(!detenida&&!conError)return;
+   if((l.reintentos||0)<2)recuperar.push(app);
+   else {l.estado='ERROR';l.expirada=true;l.agotada=true;l.detalle='No se pudo completar esta aplicación después de los reintentos.';}
+  });
+  if(recuperar.length){
+   await Promise.allSettled(recuperar.map(recuperarCargaPendiente));
+   if(revision!==epoch || round!==loadRound)return;
+  }
+  mostrarProgreso();
   if(apps.filter(a=>a.disponible).every(a=>loads.get(a.id)?.estado==='LISTO')){
    loading=false;ready=true;$('rim-portal-preload').hidden=true;animarPrecarga(false);headerState();
    if(target && frames.has(target))workspace(target);else renderHome();return;
   }
-  if([...loads.values()].some(l=>l.id && l.estado!=='LISTO' && !l.expirada))loadTimer=setTimeout(()=>consultarProgreso(revision,target,round),1500);
+  if([...loads.values()].some(l=>l.estado!=='LISTO' && !l.agotada))loadTimer=setTimeout(()=>consultarProgreso(revision,target,round),1500);
  }
  function cancelLogin(){loginRevision++;clearTimeout(loginTimer);if(popup && !popup.closed)popup.close();popup=null;$('rim-login-email').disabled=false;$('rim-login-button').disabled=false;$('rim-login-native').disabled=false;$('rim-login-cancel').hidden=true;}
  async function startLogin(event){

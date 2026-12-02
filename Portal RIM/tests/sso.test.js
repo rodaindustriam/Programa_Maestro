@@ -39,6 +39,7 @@ const preboot=JSON.parse(prehtml.match(/window.RIM_PORTAL_BOOTSTRAP=(.*?);</)[1]
 assert.equal(hub.ctx.consultarPrecargaPortal([pid],central.token)[0].estado,'DATOS');
 v.ctx.registrarCargaPortal('ERROR',preboot.token);assert.equal(hub.ctx.consultarPrecargaPortal([pid],central.token)[0].estado,'ERROR');
 v.ctx.registrarCargaPortal('LISTO',preboot.token);assert.equal(hub.ctx.consultarPrecargaPortal([pid],central.token)[0].estado,'LISTO');
+v.ctx.registrarCargaPortal('ERROR',preboot.token);assert.equal(hub.ctx.consultarPrecargaPortal([pid],central.token)[0].estado,'LISTO','Un error retrasado no puede degradar una carga confirmada');
 const stranger=hub.ctx.restaurarSesionPortal('').token;assert.throws(()=>hub.ctx.consultarPrecargaPortal([pid],stranger),/CARGA_NO_AUTORIZADA/);
 assert.throws(()=>v.ctx.registrarCargaPortal('LISTO',v.boot.token),/CARGA_INVALIDA/);
 assert.equal(v.boot.integrado,false,'Abrir en pestaña conserva presentación independiente');

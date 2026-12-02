@@ -6,20 +6,39 @@
  document.documentElement.classList.add('rim-portal-integrado');
  document.documentElement.dataset.rimModulo=boot.app;
  var necesarias={ventas:['sesion','inventario','seguimiento'],compras:['pedidos','proveedores','comentarios'],pam:['tablero']}[boot.app]||[];
- var datos={},enviando=false,confirmado='',pendiente='',reintento,completado=false,inicio=Date.now();
+ var datos={},enviando=false,confirmado='',pendiente='',reintento,limiteEnvio,serie=0,completado=false,inicio=Date.now(),relecturas={},intentos={};
+ function vigente(){return !completado && Date.now()-inicio<240000;}
  function enviar(){
-  if(completado || Date.now()-inicio>180000 || enviando || !pendiente || pendiente===confirmado)return;
-  enviando=true;var estado=pendiente;
-  google.script.run.withSuccessHandler(function(){enviando=false;confirmado=estado;if(estado==='LISTO')completado=true;else if(pendiente!==confirmado)enviar();}).withFailureHandler(function(){enviando=false;clearTimeout(reintento);reintento=setTimeout(enviar,3000);}).registrarCargaPortal(estado,boot.token);
+  if(!vigente() || enviando || !pendiente || pendiente===confirmado)return;
+  enviando=true;var estado=pendiente,id=++serie;
+  function repetir(){if(id!==serie)return;serie++;clearTimeout(limiteEnvio);enviando=false;clearTimeout(reintento);if(vigente())reintento=setTimeout(enviar,3000);}
+  limiteEnvio=setTimeout(repetir,20000);
+  google.script.run.withSuccessHandler(function(r){
+   if(id!==serie)return;clearTimeout(limiteEnvio);enviando=false;
+   if(!r || r.exito!==true){repetir();return;}
+   confirmado=estado;if(estado==='LISTO'){completado=true;Object.keys(relecturas).forEach(function(k){clearTimeout(relecturas[k]);});}else if(pendiente!==confirmado)enviar();
+  }).withFailureHandler(repetir).registrarCargaPortal(estado,boot.token);
+ }
+ function recuperarLectura(clave){
+  if(boot.app!=='compras' || !vigente() || relecturas[clave] || (intentos[clave]||0)>=3)return;
+  var funciones={pedidos:'cargarSolicitudes',proveedores:'cargarProveedores',comentarios:'cargarComentariosCompras'};
+  if(!funciones[clave])return;
+  var numero=(intentos[clave]||0)+1;intentos[clave]=numero;
+  relecturas[clave]=setTimeout(function(){
+   delete relecturas[clave];if(!vigente() || datos[clave]===true)return;
+   var fn=window[funciones[clave]];if(typeof fn==='function')fn(true);
+  },Math.min(12000,2000*Math.pow(2,numero-1)));
  }
  window.rimPortalDatos=function(clave,correcto){
   if(completado || necesarias.indexOf(clave)<0)return;
   datos[clave]=correcto===true;
+  if(datos[clave]){clearTimeout(relecturas[clave]);delete relecturas[clave];}else recuperarLectura(clave);
   if(necesarias.some(function(k){return datos[k]===false;}))pendiente='ERROR';
   else if(necesarias.every(function(k){return datos[k]===true;}))pendiente='LISTO';
   else return;
   enviar();
  };
+ window.addEventListener('pagehide',function(){completado=true;serie++;clearTimeout(limiteEnvio);clearTimeout(reintento);Object.keys(relecturas).forEach(function(k){clearTimeout(relecturas[k]);});});
  document.addEventListener('DOMContentLoaded',function(){
   if(boot.app==='ventas'){
    var acciones=document.querySelector('.rim-ventas-heading-actions'),barra=document.querySelector('#rim-cabecera .rim-acciones');if(acciones&&barra)barra.appendChild(acciones);

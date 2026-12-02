@@ -1132,17 +1132,29 @@
       });
       var guardar=document.getElementById('btn-submit-form-prov');if(guardar)guardar.disabled=!comprasPuedeEditar();
     }
+    // Los límites y reintentos automáticos se aplican sólo a lecturas, nunca a escrituras.
+    function comprasLecturaConLimite(promesa,ms) {
+      return new Promise(function(resolve,reject){var timer=setTimeout(function(){reject(new Error('COMPRAS_LECTURA_LENTA: La consulta tardó demasiado. Se volverá a consultar.'));},ms||30000);
+        promesa.then(function(r){clearTimeout(timer);resolve(r);},function(e){clearTimeout(timer);reject(e);});
+      });
+    }
+    let comprasRestaurandoSesion=false;
     async function verificarSesionPrevia() {
-      // Las antiguas banderas de navegador ya no autorizan ningún acceso.
+      if(comprasRestaurandoSesion||sesionAutenticada)return;
       try{sessionStorage.removeItem('rim_compras_autenticado');sessionStorage.removeItem('rim_compras_usuario');}catch(e){}
       comprasAplicarPermisos();var token=(window.RIM_PORTAL_BOOTSTRAP && window.RIM_PORTAL_BOOTSTRAP.token) || comprasStorage();if(!token)return;
-      var epoch=comprasEpoch;
-      try{var u=await comprasRpcPublico('obtenerSesionCompras',[token]);if(epoch!==comprasEpoch)return;comprasToken=token;comprasStorage(token);desbloquearPantalla(u);}
-      catch(e){
-        if(epoch!==comprasEpoch)return;
-        if(/SESION_REQUERIDA/.test(comprasError(e))){comprasStorage(null);comprasMensajeLogin('Tu sesión venció. Ingresa tu correo y verifica con Google.');}
-        else comprasMensajeLogin('No se pudo recuperar la sesión por un problema de conexión. Recarga para reintentar.');
-      }
+      var epoch=comprasEpoch,integrado=!!(window.RIM_PORTAL_BOOTSTRAP&&window.RIM_PORTAL_BOOTSTRAP.integrado);comprasRestaurandoSesion=true;
+      try{
+        for(var intento=0;intento<(integrado?3:1);intento++){
+          try{var u=await comprasLecturaConLimite(comprasRpcPublico('obtenerSesionCompras',[token]));if(epoch!==comprasEpoch)return;comprasToken=token;comprasStorage(token);desbloquearPantalla(u);return;}
+          catch(e){
+            if(epoch!==comprasEpoch)return;
+            if(/SESION_REQUERIDA/.test(comprasError(e))){comprasStorage(null);comprasMensajeLogin('Tu sesión venció. Ingresa tu correo y verifica con Google.');return;}
+            if(!integrado||intento===2){comprasMensajeLogin('No se pudo recuperar la sesión por un problema de conexión. Reintenta la aplicación desde el Portal.');return;}
+            comprasMensajeLogin('Recuperando la conexión con el Portal…');await new Promise(function(resolve){setTimeout(resolve,2000*(intento+1));});if(epoch!==comprasEpoch)return;
+          }
+        }
+      }finally{comprasRestaurandoSesion=false;}
     }
     async function intentarAcceso(e) {
       if(e)e.preventDefault();if(comprasLoginActivo)return;
@@ -2563,7 +2575,7 @@
       sincronizacionEnCurso=true;var epoch=comprasEpoch,revision=comprasRevisionCargas;var icon=document.getElementById('btn-refresh-icon');if(icon&&!esSilencioso)icon.classList.add('fa-spin');
       if(!esSilencioso)comprasEstadoCarga('Actualizando pedidos…',false);
       try{
-        var r=await comprasPrivado('obtenerSolicitudesCompras',[]);if(revision!==comprasRevisionCargas){comprasRecargaPendiente=true;return;}if(!Array.isArray(r.activas))throw new Error('Respuesta de pedidos inválida.');
+        var r=await comprasLecturaConLimite(comprasPrivado('obtenerSolicitudesCompras',[]));if(revision!==comprasRevisionCargas){comprasRecargaPendiente=true;return;}if(!Array.isArray(r.activas))throw new Error('Respuesta de pedidos inválida.');
         solicitudesCrudas=r.activas;comprasResumenHistorico={tickets:Number(r.totalHistoricoTickets)||0,piezas:Number(r.totalHistoricoPiezas)||0};comprasPendientesServidor=r.operacionesPendientes||[];
         procesarYAgrupar(esSilencioso);comprasMostrarPendientes();cargarComentariosCompras();if(window.rimPortalDatos)rimPortalDatos('pedidos',true);
         comprasEstadoCarga('Pedidos actualizados '+new Date().toLocaleTimeString('es-VE',{timeZone:'America/Caracas',hour:'2-digit',minute:'2-digit'})+(solicitudesCrudas.length?'':' · No hay pedidos activos'),false);
@@ -2572,7 +2584,7 @@
     }
     async function cargarComentariosCompras(){
       if(!sesionAutenticada||comprasComentariosOcupado)return;comprasComentariosOcupado=true;var epoch=comprasEpoch;
-      try{var r=await comprasPrivado('obtenerComentariosCompras',[comprasComentariosCursor]);
+      try{var r=await comprasLecturaConLimite(comprasPrivado('obtenerComentariosCompras',[comprasComentariosCursor]));
         if(r.reiniciar)comentariosComprasGlobales=[];
         var mapa={};comentariosComprasGlobales.concat(r.comentarios||[]).forEach(function(c){mapa[c.id]=c;});
         comprasComentariosCursor=r.cursor;procesarComentariosCompras(Object.values(mapa));if(window.rimPortalDatos)rimPortalDatos('comentarios',true);document.getElementById('compras-estado-comentarios').textContent='';
@@ -2581,7 +2593,7 @@
     }
     async function cargarProveedores(esSilencioso){
       if(!sesionAutenticada||comprasProveedoresOcupado)return;comprasProveedoresOcupado=true;var epoch=comprasEpoch;
-      try{var r=await comprasPrivado('obtenerProveedores',[]);if(!Array.isArray(r.proveedores))throw new Error('Respuesta de proveedores inválida.');procesarDatosProveedores(r.proveedores);if(ticketsAgrupados.length)aplicarFiltros();if(window.rimPortalDatos)rimPortalDatos('proveedores',true);}
+      try{var r=await comprasLecturaConLimite(comprasPrivado('obtenerProveedores',[]));if(!Array.isArray(r.proveedores))throw new Error('Respuesta de proveedores inválida.');procesarDatosProveedores(r.proveedores);if(ticketsAgrupados.length)aplicarFiltros();if(window.rimPortalDatos)rimPortalDatos('proveedores',true);}
       catch(e){if(epoch===comprasEpoch){if(window.rimPortalDatos)rimPortalDatos('proveedores',false);comprasEstadoCarga('No se actualizó el directorio de proveedores. Se conserva la última versión válida.',true);if(!esSilencioso)mostrarToast(comprasError(e));}}
       finally{if(epoch===comprasEpoch)comprasProveedoresOcupado=false;}
     }

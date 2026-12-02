@@ -40,7 +40,7 @@ function portalResolverEnlace_(peticion){
  if(p.accion==='carga_lista' || p.accion==='carga_error'){
  var cp=PropertiesService.getScriptProperties(),ck=PORTAL_CARGA_PREFIJO_+p.valor,cr=cp.getProperty(ck),carga=cr && JSON.parse(cr);
  if(!carga || carga.app!==p.app || carga.vence<=Date.now())throw new Error('CARGA_VENCIDA');
- var cs=portalSesionEnlace_(carga.sid,p.app);carga.estado=p.accion==='carga_lista'?'LISTO':'ERROR';cp.setProperty(ck,JSON.stringify(carga));return cs;
+ var cs=portalSesionEnlace_(carga.sid,p.app);if(carga.estado!=='LISTO')carga.estado=p.accion==='carga_lista'?'LISTO':'ERROR';cp.setProperty(ck,JSON.stringify(carga));return cs;
  }
  var props=PropertiesService.getScriptProperties(),clave=PORTAL_PASE_PREFIJO_+portalHash_(p.valor),raw=props.getProperty(clave),ticket=raw && JSON.parse(raw);
  if(!ticket || ticket.vence<=Date.now() || ticket.app!==p.app)throw new Error('PASE_VENCIDO: Abre nuevamente la aplicación desde el Portal.');
