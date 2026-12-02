@@ -3178,7 +3178,8 @@
     }
     function rimNuevoId() { return crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, ''); }
     function rimError(err) { return String(err && err.message || err || 'Error de conexión'); }
-    function rimRpc(nombre, args, publico) {
+    function rimRpc(nombre,args,publico){return window.rimPortalCachePeticion?rimPortalCachePeticion(nombre,args,()=>rimRpcDirecto(nombre,args,publico)):rimRpcDirecto(nombre,args,publico);}
+    function rimRpcDirecto(nombre, args, publico) {
       var token = rimToken, epoch = rimEpoch;
       return new Promise(function(resolve, reject) {
         if (!publico && (!rimUsuario || !token)) { reject(new Error('SESION_REQUERIDA: Inicia sesión con Google.')); return; }
@@ -3486,8 +3487,9 @@
       document.getElementById('rim-btn-cancelar-login').hidden=true;
     }
     async function rimActivarUsuario(u) {
-      rimEpoch++; rimUsuario = u; rimActualizarAcceso();
+      rimEpoch++; rimUsuario = u;if(window.rimPortalCacheAutorizar)rimPortalCacheAutorizar(u); rimActualizarAcceso();
       if(window.rimPortalDatos)rimPortalDatos('sesion',true);
+      if(window.RIM_PORTAL_BOOTSTRAP)cargarDatos();
       rimPulsoVentas();
       var preferencias = rimLeerJson('rim_preferencias:' + u.email, {});
       var sede = ['maracay','elTigre','barquisimeto'].indexOf(preferencias.almacen) >= 0 ? preferencias.almacen : 'maracay';
@@ -3498,6 +3500,7 @@
       mostrarToast('Sesión iniciada: ' + u.nombre);
     }
     function rimCerrarSesionLocal() {
+      if(window.rimPortalCacheCerrar)rimPortalCacheCerrar();
       rimGuardarBorrador(); rimEpoch++; rimUsuario = null; rimToken = ''; rimAlmacen('local','rim_token',null); rimAlmacen('sesion','rim_token',null);
       rimLimpiarPanelVentas();
       cotizacion = []; pedidosCompras = []; misTicketsSeguimiento = []; comentariosGlobales = []; notificacionesVentas = [];
@@ -3666,7 +3669,7 @@
       var lbl=document.getElementById('lbl-estado'),icon=document.getElementById('btn-refresh-icon');
       lbl.textContent='· Actualizando inventario…';if(icon)icon.classList.add('fa-spin');
       try{
-        var datos=await rimRpc('obtenerInventario',[],true);
+        var datos=await rimRpc('obtenerInventario',window.RIM_PORTAL_BOOTSTRAP?[rimToken]:[],true);
         if(!Array.isArray(datos))throw new Error('Respuesta de inventario inválida.');
         catalogo=indexarCatalogo(datos);filtrar(true);
         if(window.rimPortalDatos)rimPortalDatos('inventario',true);
@@ -3695,8 +3698,8 @@
         cargarNotificacionesYSeguimiento(true);
         if (document.getElementById('rim-panel-ventas').open) rimActualizarPanelVentas();
       }
-    },30000);}
-    function iniciarAutoSincronizacion(){setInterval(function(){if(!document.hidden)cargarDatos();},300000);}
+    },((window.RIM_PORTAL_BOOTSTRAP&&RIM_PORTAL_BOOTSTRAP.preferencias&&RIM_PORTAL_BOOTSTRAP.preferencias.refrescoSegundos)||30)*1000);}
+    function iniciarAutoSincronizacion(){setInterval(function(){if(!document.hidden)cargarDatos();},((window.RIM_PORTAL_BOOTSTRAP&&RIM_PORTAL_BOOTSTRAP.preferencias&&RIM_PORTAL_BOOTSTRAP.preferencias.inventarioSegundos)||300)*1000);}
     async function enviarComentarioDesdeVentas(){
       if(!rimNecesitaSesion())return;
       var input=document.getElementById('input-cmt-mensaje'),mensaje=input.value.trim(),ticket=ticketComentariosActivo,btn=document.getElementById('btn-enviar-cmt');
@@ -3731,11 +3734,13 @@
       });
     }
 
+    window.rimPortalCacheOcupado=()=>!!(typeof rimPedidoOcupado!=='undefined'&&rimPedidoOcupado);
+    window.rimPortalCacheActualizar=nombre=>nombre==='obtenerInventario'?cargarDatos():cargarNotificacionesYSeguimiento(true);
     function inicializarSistema() {
       rimInicializarMejoras();
       obtenerTasaBCV();
       inicializarArrastreBurbujaBCV();
-      cargarDatos();
+      if(!window.RIM_PORTAL_BOOTSTRAP)cargarDatos();
       iniciarAutoSincronizacion();
       iniciarPollingVentas();
       setInterval(rimPulsoVentas, 45000);

@@ -5,7 +5,7 @@ var PORTAL_TRELLO_TABLEROS_={
 var PORTAL_TRELLO_OP_='PORTAL_TRELLO_CREACION_V1:';
 function portalTrelloAcceso_(clave,token){
  var u=portalUsuario_(token),b=Object.prototype.hasOwnProperty.call(PORTAL_TRELLO_TABLEROS_,clave)?PORTAL_TRELLO_TABLEROS_[clave]:null;
- if(u.apps.indexOf('trello')<0 || !b || b.correos.indexOf(u.email)<0)throw new Error('ACCESO_DENEGADO: No tienes acceso a este tablero de Trello.');
+ if(u.apps.indexOf('trello')<0 || !b || !(u.modulos&&u.modulos.trello?u.modulos.trello.tableros.indexOf(clave)>=0:b.correos.indexOf(u.email)>=0))throw new Error('ACCESO_DENEGADO: No tienes acceso a este tablero de Trello.');
  return {usuario:u,tablero:b,clave:clave};
 }
 function portalTrelloConfigurado_(){
@@ -41,7 +41,7 @@ function portalTrelloTarjeta_(c){
 }
 function obtenerTablerosTrelloPortal(token){
  var u=portalUsuario_(token);if(u.apps.indexOf('trello')<0)throw new Error('ACCESO_DENEGADO: Trello no está habilitado para tu cuenta.');
- return {exito:true,configurado:portalTrelloConfigurado_(),propietario:u.email==='alzurokelvin17@gmail.com',tableros:Object.keys(PORTAL_TRELLO_TABLEROS_).filter(function(k){return PORTAL_TRELLO_TABLEROS_[k].correos.indexOf(u.email)>=0;}).map(function(k){var b=PORTAL_TRELLO_TABLEROS_[k];return {clave:k,nombre:b.nombre,url:b.url};})};
+ return {exito:true,configurado:portalTrelloConfigurado_(),propietario:u.email==='alzurokelvin17@gmail.com',tableros:Object.keys(PORTAL_TRELLO_TABLEROS_).filter(function(k){return u.modulos&&u.modulos.trello?u.modulos.trello.tableros.indexOf(k)>=0:PORTAL_TRELLO_TABLEROS_[k].correos.indexOf(u.email)>=0;}).map(function(k){var b=PORTAL_TRELLO_TABLEROS_[k];return {clave:k,nombre:b.nombre,url:b.url};})};
 }
 function obtenerTableroTrelloPortal(clave,token){
  var a=portalTrelloAcceso_(clave,token),r=portalTrelloLeer_(a.tablero);

@@ -1,0 +1,44 @@
+<!-- Copia de datos por usuario y permisos, sólo después de validar la sesión. -->
+<script>
+(function(){
+ const boot=window.RIM_PORTAL_BOOTSTRAP;if(!boot||!boot.integrado||!boot.cache||!boot.cache.habilitado)return;
+ const lecturas={ventas:['obtenerInventario','obtenerComentariosYEstadoTickets'],compras:['obtenerSolicitudesCompras','obtenerProveedores','obtenerComentariosCompras'],pam:['obtenerDatosTableroPAM']}[boot.app]||[];
+ let autorizado=false,prefijo='',revision=0,dbPromise=null,ultimaActividad=Date.now(),aplicando=false,cartel;
+ const enCurso=new Set(),fallidas=new Set(),primeras=new Set(),pendientes=new Map(),reemplazos=new Map();
+ function db(){if(!dbPromise)dbPromise=new Promise(resolve=>{try{const q=indexedDB.open('RIM_DATOS_V1',1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('copias'))q.result.createObjectStore('copias',{keyPath:'clave'});};q.onsuccess=()=>resolve(q.result);q.onerror=q.onblocked=()=>resolve(null);}catch(e){resolve(null);}});return dbPromise;}
+ async function leer(clave){try{const d=await db();if(!d)return null;return await new Promise(resolve=>{const q=d.transaction('copias').objectStore('copias').get(clave);q.onsuccess=()=>resolve(q.result||null);q.onerror=()=>resolve(null);});}catch(e){return null;}}
+ async function guardar(clave,datos,generacion){try{const d=await db();if(!d||!autorizado||generacion!==revision)return;await new Promise(resolve=>{const tx=d.transaction('copias','readwrite');tx.objectStore('copias').put({clave:clave,fecha:Date.now(),datos:datos});tx.oncomplete=tx.onerror=tx.onabort=()=>resolve();});}catch(e){}}
+ function borrar(){const viejo=prefijo;revision++;enCurso.clear();fallidas.clear();pendientes.clear();reemplazos.clear();db().then(d=>{if(!d)return;try{const tx=d.transaction('copias','readwrite'),q=tx.objectStore('copias').openCursor();q.onsuccess=()=>{const c=q.result;if(c){if(String(c.key).startsWith(viejo))c.delete();c.continue();}};}catch(e){}});}
+ function aviso(texto){if(!document.body)return;if(!cartel){cartel=document.createElement('div');cartel.setAttribute('role','status');cartel.style.cssText='position:fixed;bottom:12px;right:14px;z-index:45;padding:9px 12px;background:#f1f6fbeb;color:#536e85;border:1px solid #d7e4ee;border-radius:10px;font:11px Arial;box-shadow:0 3px 15px #203c5010;pointer-events:none';document.body.append(cartel);}cartel.textContent=texto;cartel.hidden=!texto;}
+ function estadoAviso(){aviso(pendientes.size?'Hay información nueva · Se aplicará cuando termines de editar.':enCurso.size?'Datos guardados · Actualizando en segundo plano…':fallidas.size?'Datos guardados · Actualización pendiente.':'');}
+ ['input','keydown','pointerdown','scroll','wheel','touchmove'].forEach(e=>document.addEventListener(e,()=>{ultimaActividad=Date.now();},true));
+ function libre(){if(document.hidden||Date.now()-ultimaActividad<4000||document.querySelector('dialog[open]'))return false;const a=document.activeElement;if(a&&(a.matches('input,textarea,select')||a.isContentEditable))return false;
+  if([...document.querySelectorAll('[id^="modal-"],[id^="rim-modal-"],[id^="compras-modal-"]')].some(e=>e.classList.contains('fixed')&&!e.classList.contains('hidden')&&getComputedStyle(e).display!=='none'))return false;
+  return !window.rimPortalCacheOcupado||!window.rimPortalCacheOcupado();
+ }
+ window.rimPortalCacheAutorizar=function(u){if(!u||u.email!==boot.email||!u.alcance)return;const nuevo='rim:datos:v1:'+boot.app+':'+u.email+':'+u.alcance+':';if(prefijo&&prefijo!==nuevo)borrar();prefijo=nuevo;autorizado=true;const base='rim:datos:v1:'+boot.app+':'+u.email+':';db().then(d=>{if(!d||!autorizado||prefijo!==nuevo)return;try{const tx=d.transaction('copias','readwrite'),q=tx.objectStore('copias').openCursor();q.onsuccess=()=>{const c=q.result;if(c){if((String(c.key).startsWith(base)&&!String(c.key).startsWith(nuevo))||Date.now()-c.value.fecha>72*3600000)c.delete();c.continue();}};}catch(e){}});};
+ window.rimPortalCacheCerrar=function(){autorizado=false;if(prefijo)borrar();aviso('');};
+ window.rimPortalCachePeticion=async function(nombre,args,ejecutar){
+  const mutacion=/^(guardar|registrarSolicitud|publicar|mover|tomar|confirmarAlojamiento|actualizarEstado|despachar|cambiarProveedor|reintentarOperacion|reubicar)/.test(nombre);
+  if(mutacion&&autorizado){borrar();const r=await ejecutar();borrar();return r;}
+  if(!autorizado||lecturas.indexOf(nombre)<0||(window.rimPortalCacheSeguro&&!window.rimPortalCacheSeguro()))return ejecutar();
+  if(nombre==='obtenerComentariosCompras'&&Number((args||[])[0])!==1)return ejecutar();
+  const clave=prefijo+nombre+':'+JSON.stringify((args||[]).map(a=>a===boot.token?null:a)),generacion=revision;
+  if(reemplazos.has(clave)){const r=reemplazos.get(clave);reemplazos.delete(clave);return r;}
+  const primera=!primeras.has(clave);primeras.add(clave);
+  const anterior=primera?await Promise.race([leer(clave),new Promise(r=>setTimeout(()=>r(null),350))]):null;
+  if(!autorizado||generacion!==revision)return ejecutar();
+  if(anterior&&Date.now()-anterior.fecha<(boot.cache.maxHoras||24)*3600000){
+   enCurso.add(clave);fallidas.delete(clave);estadoAviso();
+   ejecutar().then(async r=>{if(!autorizado||generacion!==revision)return;if(r&&r.exito===false)throw Error('No se actualizaron los datos.');await guardar(clave,r,generacion);if(!autorizado||generacion!==revision)return;if(JSON.stringify(r)!==JSON.stringify(anterior.datos)){pendientes.set(clave,{nombre,args,datos:r,revision:generacion});}enCurso.delete(clave);estadoAviso();}).catch(e=>{if(autorizado&&generacion===revision){enCurso.delete(clave);fallidas.add(clave);estadoAviso();}});
+   const copia=JSON.parse(JSON.stringify(anterior.datos));if(nombre==='obtenerDatosTableroPAM'&&copia)copia.kommo_conectado=false;return copia;
+  }
+  const r=await ejecutar();if(autorizado&&generacion===revision&&(!r||r.exito!==false))guardar(clave,r,generacion);return r;
+ };
+ const timer=setInterval(async()=>{if(aplicando||!autorizado||!pendientes.size||!libre()||!window.rimPortalCacheActualizar)return;aplicando=true;
+  const item=pendientes.entries().next().value,[clave,p]=item;pendientes.delete(clave);if(p.revision!==revision){aplicando=false;return;}reemplazos.set(clave,p.datos);
+  try{await window.rimPortalCacheActualizar(p.nombre);estadoAviso();}catch(e){aviso('Datos guardados · Actualización pendiente.');}finally{reemplazos.delete(clave);aplicando=false;}
+ },1500);
+ window.addEventListener('pagehide',()=>{clearInterval(timer);autorizado=false;});
+})();
+</script>

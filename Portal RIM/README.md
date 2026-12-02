@@ -1,6 +1,6 @@
 # Portal RIM
 
-Entrada de Apps Script para Ventas, Compras y Proceso PAM con una sesión central de seis días. Conserva la identidad visual aprobada: cabecera grafito, azul corporativo, fondo con resplandor e iconos por aplicación.
+Entrada de Apps Script para Ventas, Compras y Proceso PAM con una sesión central recordada y configurable (30 días de forma inicial). Conserva la identidad visual aprobada: cabecera grafito, azul corporativo, fondo con resplandor e iconos por aplicación.
 
 - `Portal.html`: interfaz funcional del Portal. Abrir aplicaciones mantiene sus iframes y el estado de trabajo al cambiar de icono.
 - `index.html`: copia del mismo HTML para respaldo; necesita ejecutarse desde Apps Script para autenticar y abrir aplicaciones reales.
@@ -9,9 +9,11 @@ Entrada de Apps Script para Ventas, Compras y Proceso PAM con una sesión centra
 - `ConexionModulos.gs`: pases de acceso de un uso y validación central de sesiones.
 - `appsscript.json`: manifiesto inicial privado. La guía explica el acceso requerido para la conexión entre servidores.
 
+**Configuraciones, usuarios y recuperación de datos:** [ACTUALIZACION_CONFIGURACIONES.md](ACTUALIZACION_CONFIGURACIONES.md). Incluye la lista de archivos que se deben actualizar en los cuatro proyectos.
+
 **Cabecera única y precarga inicial:** [ACTUALIZACION_INTEGRADA.md](ACTUALIZACION_INTEGRADA.md). Si ya utilizas el Portal, aplica esta actualización sobre las mismas implementaciones.
 
-**Trello para Kelvin y Paul:** [conexión del tablero de Data](../Trello/README.md). El adaptador se instala en el mismo proyecto del Portal y no participa en la precarga obligatoria.
+**Trello de Data (inicialmente Kelvin y Paul):** [conexión del tablero de Data](../Trello/README.md). El adaptador se instala en el mismo proyecto del Portal y no participa en la precarga obligatoria.
 
 Instalación y propiedades: [INSTALACION.md](INSTALACION.md).
 

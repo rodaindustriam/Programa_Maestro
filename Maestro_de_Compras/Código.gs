@@ -16,6 +16,7 @@ function obtenerLibroCentral_() {
 
 function doGet(e) {
   if(e && e.parameter && e.parameter.rim_ticket)return rimPortalRender_('Compras',e);
+ var entradaPortal=typeof rimPortalEntrada_==='function'?rimPortalEntrada_():null;if(entradaPortal)return entradaPortal;
   if (e && e.parameter && (e.parameter.state || e.parameter.code || e.parameter.error)) return comprasCallbackOAuth_(e);
   return HtmlService.createHtmlOutputFromFile('Compras')
     .setTitle('Panel de Compras & Reabastecimiento · Rodaindustria Maracay')

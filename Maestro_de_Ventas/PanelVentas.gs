@@ -21,11 +21,11 @@ function obtenerPanelVentas(filtros, token) {
   }
   var cache = CacheService.getScriptCache();
   var rango = rimRangoPanelVentas_(filtros);
-  return { perfiles: rimPerfilesEnLinea_(cache), vendedores: rimMetricasVentas_(cache, rango), rango: rango };
+  return { perfiles: rimPerfilesEnLinea_(cache,perfil.equipo), vendedores: rimMetricasVentas_(cache, rango,perfil.equipo), rango: rango };
 }
 
-function rimPerfilesEnLinea_(cache) {
-  var correos = Object.keys(RIM_PROPIETARIOS_).concat(Object.keys(RIM_SUPERVISORAS_), Object.keys(RIM_VENDEDORES_));
+function rimPerfilesEnLinea_(cache,equipo) {
+  var correos = equipo?equipo.map(function(p){return p.email;}):Object.keys(RIM_PROPIETARIOS_).concat(Object.keys(RIM_SUPERVISORAS_), Object.keys(RIM_VENDEDORES_));
   var claves = Array.from(new Set(correos.map(rimClavePresencia_)));
   if (!claves.length) return [];
   var activos = cache.getAll(claves);
@@ -41,7 +41,7 @@ function rimPerfilesEnLinea_(cache) {
     if (!raw) return;
     var sesion;
     try { sesion = JSON.parse(raw); } catch (e) { return; }
-    var perfil = rimPerfil_(email);
+    var perfil = equipo?equipo.find(function(p){return p.email===email;}):rimPerfil_(email);
     if (!perfil || sesion.email !== perfil.email || sesion.nombre !== perfil.nombre || !(sesion.vence > ahora)) return;
     var inicio = Number(sesion.inicio) || Number(sesion.vence) - duracion;
     perfiles.push({ nombre: perfil.nombre, rol: perfil.rol, segundos: Math.max(0, Math.floor((ahora - inicio) / 1000)) });
@@ -55,7 +55,7 @@ function rimFilasPanelVentas_(libro, nombre, ancho) {
   return hoja.getRange(2, 1, hoja.getLastRow() - 1, Math.min(ancho, hoja.getLastColumn())).getValues();
 }
 
-function rimMetricasVentas_(cache, rango) {
+function rimMetricasVentas_(cache, rango,equipo) {
   var clave = RIM_METRICAS_VENTAS_CACHE_ + ':' + rango.desde + ':' + rango.hasta;
   var guardado = cache.get(clave);
   var cotizaciones = guardado ? JSON.parse(guardado) : null;
@@ -65,8 +65,8 @@ function rimMetricasVentas_(cache, rango) {
   function vendedor(email, nombre) {
     return normalizar(email) ? vendedores[normalizar(email)] : porNombre[normalizar(nombre)];
   }
-  Object.keys(RIM_VENDEDORES_).forEach(function(email) {
-    var perfil = rimPerfil_(email);
+  (equipo?equipo.filter(function(p){return p.rol==='vendedor';}).map(function(p){return p.email;}):Object.keys(RIM_VENDEDORES_)).forEach(function(email) {
+    var perfil = equipo?equipo.find(function(p){return p.email===email;}):rimPerfil_(email);
     if (perfil.rol !== 'vendedor') return;
     var fila = { nombre: perfil.nombre, cotizaciones: cotizaciones ? Number(cotizaciones[email]) || 0 : 0,
       pedidos: 0, estados: {}, tickets: [] };

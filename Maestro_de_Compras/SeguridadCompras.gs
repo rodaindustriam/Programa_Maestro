@@ -1,3 +1,4 @@
+var RIM_CENTRAL_PERFILES_VERSION_=2;
 // SOLO COMPRAS. No instalar en Ventas.
 var COMPRAS_SESION_DIAS_ = 6;
 var COMPRAS_SESION_PREFIJO_ = "COMPRAS_SESION_V1:";
@@ -175,14 +176,15 @@ function comprasUsuario_(token) {
   if (!raw && valido) raw = CacheService.getScriptCache().get('compras:sesion:' + comprasHash_(token));
   if (!raw) throw new Error('SESION_REQUERIDA: Inicia sesión con tu cuenta Google autorizada.');
   var u = JSON.parse(raw);
+  if(!u.portal_sid&&PropertiesService.getScriptProperties().getProperty('RIM_PORTAL_URL'))throw new Error('SESION_REQUERIDA: Esta aplicación usa el acceso central. Ábrela desde Portal RIM.');
   var perfil = comprasPerfil_(u.email);
-  if (!isFinite(u.vence) || u.vence <= Date.now() || !perfil || perfil.nombre !== u.nombre) {
+  if(u.portal_sid){var central=rimPortalValidarSesion_(u),remoto=rimPortalPerfilCentral_(central);if(u.portal_perfil&&!remoto)throw new Error('SESION_REQUERIDA: Falta la configuración central.');if(remoto)perfil=remoto;}
+  if (!isFinite(u.vence) || u.vence <= Date.now() || !perfil || (!u.portal_sid && perfil.nombre !== u.nombre)) {
     if (clave) props.deleteProperty(clave);
     throw new Error('SESION_REQUERIDA: Tu sesión venció.');
   }
-  if(u.portal_sid)rimPortalValidarSesion_(u);
   // El rol se deriva del directorio del servidor, nunca del navegador o del cache.
-  return { email: perfil.email, nombre: perfil.nombre, rol: perfil.rol, etiqueta: perfil.etiqueta, puedeEditarProveedores: perfil.puedeEditarProveedores, esPropietario: perfil.esPropietario, vence: u.vence };
+  return { email: perfil.email, nombre: perfil.nombre, rol: perfil.rol, etiqueta: perfil.etiqueta, puedeEditarProveedores: perfil.puedeEditarProveedores, esPropietario: perfil.esPropietario, vence: u.vence, alcance: perfil.alcance||'' };
 }
 function obtenerSesionCompras(token) { return comprasUsuario_(token); }
 function cerrarSesionCompras(token) {

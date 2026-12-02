@@ -152,6 +152,7 @@
     #rim-portal-mockup .rim-content{min-height:0;flex:1;overflow:auto}
     #rim-portal-workspace{padding:0;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
     #rim-portal-frames{flex:1;min-height:0;position:relative}
+    #rim-portal-mockup .rim-native-frame{display:block;height:100%;min-height:0;overflow:hidden}
     #rim-portal-mockup .rim-work-frame{display:block;width:100%;height:100%;min-height:0;border:0;border-radius:0;background:transparent;margin:0}
     #rim-portal-mockup .rim-popover{top:65px;z-index:15;max-width:calc(100% - 24px)}
 
@@ -413,7 +414,7 @@
       </div>
     </section>
 
-    <section id="rim-portal-login">
+    <section id="rim-portal-restoring" style="position:absolute;inset:0;z-index:17;display:grid;place-content:center;text-align:center;gap:16px;background:#f2f5f9;color:#587187"><strong>Portal RIM</strong><p id="rim-restore-status" role="status">Recuperando tu espacio de trabajo…</p><button id="rim-restore-retry" class="rim-small-btn" hidden>Reintentar conexión</button></section><section id="rim-portal-login" hidden>
       <form id="rim-login-form">
         <span style="color:#155ba2;font-weight:bold;letter-spacing:2px">RIM</span>
         <h1>Tu espacio de trabajo</h1>
@@ -435,12 +436,17 @@
  'use strict';
  const $=id=>document.getElementById(id),root=$('rim-portal-mockup'),frames=new Map(),opening=new Map(),loads=new Map();
  let token='',profile=null,apps=[],active=null,epoch=0,loginRevision=0,loginTimer,popup,toastTimer,logoutPending=false,loading=false,ready=false,loadTimer=null,loadBusy=false,loadRound=0;
+ let parametros={},cargaSuave=false;
  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const paths={'trello':'M3 3h18v18H3z M7 7h3v10H7z M14 7h3v6h-3z','bag-dollar':'M5 7h14l1 13H4L5 7Z M9 7V5a3 3 0 0 1 6 0v2 M14 11.5c-.5-.5-1.2-.75-2-.75-1.1 0-2 .6-2 1.5 0 2.2 4 .8 4 3 0 .9-.9 1.5-2 1.5-.8 0-1.5-.25-2-.75 M12 9.5v9','shopping-cart':'M3 3h2l3 12h11l3-8H6 M9 21h.01 M19 21h.01','package-search':'M12 3 3 8v9l9 5 9-5V8z M3 8l9 5 9-5 M12 13v9 M8 5l9 5','workflow':'M4 4h6v6H4z M14 14h6v6h-6z M7 10v7h7 M10 7h7v7','warehouse':'M3 21V8l9-5 9 5v13 M7 21V11h10v10 M7 15h10 M7 18h10','grid-2x2':'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','chevron-down':'m6 9 6 6 6-6'};
+ const paths={'settings':'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M10 2h4l.6 3 2 .9 2.8-1 2 3.4-2.2 2v2.4l2.2 2-2 3.4-2.8-1-2 .9-.6 3h-4l-.6-3-2-.9-2.8 1-2-3.4 2.2-2v-2.4l-2.2-2 2-3.4 2.8 1 2-.9.6-3Z','trello':'M3 3h18v18H3z M7 7h3v10H7z M14 7h3v6h-3z','bag-dollar':'M5 7h14l1 13H4L5 7Z M9 7V5a3 3 0 0 1 6 0v2 M14 11.5c-.5-.5-1.2-.75-2-.75-1.1 0-2 .6-2 1.5 0 2.2 4 .8 4 3 0 .9-.9 1.5-2 1.5-.8 0-1.5-.25-2-.75 M12 9.5v9','shopping-cart':'M3 3h2l3 12h11l3-8H6 M9 21h.01 M19 21h.01','package-search':'M12 3 3 8v9l9 5 9-5V8z M3 8l9 5 9-5 M12 13v9 M8 5l9 5','workflow':'M4 4h6v6H4z M14 14h6v6h-6z M7 10v7h7 M10 7h7v7','warehouse':'M3 21V8l9-5 9 5v13 M7 21V11h10v10 M7 15h10 M7 18h10','grid-2x2':'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','chevron-down':'m6 9 6 6 6-6'};
  const icon=name=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(paths[name]||paths['grid-2x2'])+'"/></svg>';
  root.querySelectorAll('[data-lucide]').forEach(n=>n.outerHTML=icon(n.dataset.lucide));
 
- function storage(value){try{if(arguments.length){if(value)localStorage.setItem('RIM_PORTAL_TOKEN_V1',value);else localStorage.removeItem('RIM_PORTAL_TOKEN_V1');}else return localStorage.getItem('RIM_PORTAL_TOKEN_V1')||'';}catch(e){}return '';}
+ function storage(value){
+  const key='RIM_PORTAL_TOKEN_V1';if(arguments.length){try{if(value)sessionStorage.setItem(key,value);else sessionStorage.removeItem(key);}catch(e){}try{if(value&&parametros.recordarSesion!==false)localStorage.setItem(key,value);else localStorage.removeItem(key);}catch(e){}return value||'';}
+  try{const t=sessionStorage.getItem(key);if(t)return t;}catch(e){}try{return localStorage.getItem(key)||'';}catch(e){return '';}
+ }
+ function visita(value){try{const k='RIM_PORTAL_VISITA_V2';if(arguments.length){if(value)localStorage.setItem(k,JSON.stringify(value));else localStorage.removeItem(k);return;}return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}}
  function rpc(name,args=[]){return new Promise((resolve,reject)=>{if(!window.google || !google.script){reject(new Error('Abre el Portal desde su implementación de Apps Script.'));return;}google.script.run.withSuccessHandler(resolve).withFailureHandler(e=>reject(new Error(e.message||String(e))))[name](...args);});}
  function toast(text){$('rim-portal-toast').textContent=text;$('rim-portal-toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('rim-portal-toast').hidden=true,6500);}
  function popoverClose(){$('rim-portal-popover').hidden=true;root.querySelectorAll('[data-popover]').forEach(b=>b.setAttribute('aria-expanded','false'));}
@@ -470,7 +476,7 @@
    if(panel.hidden){preloadMotionFrame=0;preloadMotionStart=null;return;}
    if(ahora-ultimo>=24){
     ultimo=ahora;
-    const tiempo=ahora-preloadMotionStart;
+    const tiempo=Math.max(0,ahora-preloadMotionStart);
     // Giro constante y fluido del engranaje (1 vuelta cada 4.8 segundos)
     if(rotor){
       const angulo=((tiempo%4800)/4800)*360;
@@ -503,8 +509,9 @@
   preloadMotionFrame=requestAnimationFrame(dibujar);
  }
 
- function frameClear(){if(window.rimTrelloCerrar)rimTrelloCerrar();animarPrecarga(false);loadRound++;clearTimeout(loadTimer);loading=false;ready=false;loadBusy=false;loads.clear();$('rim-portal-preload').hidden=true;frames.forEach(f=>{f.src='about:blank';f.remove();});frames.clear();opening.clear();active=null;}
+ function frameClear(){if(window.rimConfiguracionCerrar)rimConfiguracionCerrar();cargaSuave=false;if(window.rimTrelloCerrar)rimTrelloCerrar();animarPrecarga(false);loadRound++;clearTimeout(loadTimer);loading=false;ready=false;loadBusy=false;loads.clear();$('rim-portal-preload').hidden=true;frames.forEach(f=>{f.src='about:blank';f.remove();});frames.clear();opening.clear();active=null;}
  function loginShow(message=''){
+ $('rim-portal-restoring').hidden=true;
   epoch++;token='';profile=null;apps=[];storage(null);cancelLogin();frameClear();popoverClose();
   $('rim-portal-main').replaceChildren();$('rim-portal-main').hidden=true;$('rim-portal-workspace').hidden=true;$('rim-portal-login').hidden=false;$('rim-login-status').textContent=message;
   headerState();$('rim-portal-person').textContent='';$('rim-portal-role-label').textContent='';$('rim-portal-avatar').textContent='RIM';$('rim-portal-breadcrumb').textContent='Portal / Acceso';
@@ -512,12 +519,13 @@
  async function activate(credentials){
   const revision=++epoch;frameClear();token=credentials.token;storage(token);
   const data=await rpc('obtenerPortal',[token]);if(revision!==epoch)return;
-  profile=data.usuario;apps=data.apps;$('rim-portal-login').hidden=true;
+  profile=data.usuario;apps=data.apps;parametros=data.parametros||{};storage(token);$('rim-portal-restoring').hidden=true;$('rim-portal-login').hidden=true;
   $('rim-portal-person').textContent=profile.nombre;$('rim-portal-role-label').textContent=profile.rol;$('rim-portal-avatar').textContent=profile.nombre.split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase();
-  renderHome();iniciarPrecarga();
+  const anterior=visita(),suave=parametros.cacheHabilitado!==false&&anterior&&anterior.email===profile.email&&anterior.revision===(profile.revision||0)&&anterior.cache===(parametros.versionCache||1)&&Date.now()-anterior.fecha<(parametros.cacheMaxHoras||24)*3600000;
+  renderHome();iniciarPrecarga(false,null,!!suave);
  }
  function renderHome(){
-  if(!profile || loading)return;
+  if(!profile || (loading&&!cargaSuave))return;
   active=null;frames.forEach(f=>f.hidden=true);$('rim-portal-workspace').hidden=true;$('rim-portal-main').hidden=false;popoverClose();headerState();
   $('rim-portal-main').innerHTML='<div class="rim-home-title"><div><div class="rim-overline">Portal de aplicaciones</div><h1>Todo RIM, <span>en un solo lugar.</span></h1><p>Elige una aplicación para comenzar.</p></div></div><div class="rim-app-grid">'+apps.map(a=>'<button class="rim-app" type="button" data-app="'+esc(a.id)+'"'+(a.disponible?'':' disabled')+'><span class="rim-app-icon '+esc(a.color)+'">'+icon(a.icono)+'</span><strong>'+esc(a.nombre)+'</strong><p>'+esc(a.descripcion)+'</p><span class="rim-app-state">'+esc(a.estado)+'</span></button>').join('')+'</div><div class="rim-home-foot"><span>Impulsando el desarrollo industrial</span><span>'+esc(profile.rol)+'</span></div>';
  }
@@ -526,16 +534,18 @@
   frames.forEach((f,key)=>f.hidden=key!==id);popoverClose();$('rim-portal-message').hidden=frames.has(id);$('rim-portal-message').textContent='Abriendo '+app.nombre+'…';
  }
  async function openApp(id,reload=false,newTab=false,precarga=false){
-  const app=apps.find(a=>a.id===id);if(!profile || !app || !app.disponible || (loading&&!precarga))return;
+  const app=apps.find(a=>a.id===id);if(!profile || !app || !app.disponible || (loading&&!precarga&&!cargaSuave))return;
   if(app.nativa){
    if(precarga)return;
+   if(newTab&&id==='configuracion')return;
    if(newTab){const tab=window.open('about:blank','_blank');if(!tab){toast('Permite las ventanas emergentes para abrir Trello.');return;}tab.opener=null;tab.location.href=app.url;return;}
    workspace(id);
    if(!reload&&frames.has(id))return;
-   if(typeof window.rimTrelloAbrir!=='function'){$('rim-portal-message').textContent='Falta instalar el HTML Trello en el proyecto Portal RIM.';$('rim-portal-message').hidden=false;return;}
+   const abrir=id==='configuracion'?window.rimConfiguracionAbrir:window.rimTrelloAbrir;
+   if(typeof abrir!=='function'){$('rim-portal-message').textContent='Falta instalar el HTML de esta aplicación en el proyecto Portal RIM.';$('rim-portal-message').hidden=false;return;}
    let panel=frames.get(id);if(!panel){panel=document.createElement('section');panel.className='rim-native-frame';panel.setAttribute('aria-label',app.nombre);frames.set(id,panel);$('rim-portal-frames').append(panel);}
    const revision=epoch,sesion=token;$('rim-portal-message').hidden=true;
-   rimTrelloAbrir({panel:panel,vigente:()=>epoch===revision,rpc:(nombre,args)=>limitedRpc(nombre,(args||[]).concat([sesion])),sesionVencida:()=>loginShow('Tu sesión venció. Ingresa nuevamente.')});return;
+   abrir({panel:panel,vigente:()=>epoch===revision,rpc:(nombre,args)=>limitedRpc(nombre,(args||[]).concat([sesion])),sesionVencida:mensaje=>loginShow(mensaje||'Tu sesión venció. Ingresa nuevamente.')});return;
   }
   if(!newTab && !precarga)workspace(id);
   if(!reload && !newTab && (frames.has(id)||opening.has(id)))return;
@@ -561,8 +571,8 @@
   const app=apps.find(a=>a.id===active);
   $('rim-portal-app-title').textContent=app?app.nombre:'Portal RIM';
   $('rim-portal-breadcrumb').textContent=app?'Portal / '+app.nombre:'Rodaindustria Maracay';
-  $('rim-portal-reload').disabled=!ready || !app || loading;$('rim-portal-newtab').disabled=!ready || !app || loading;
-  document.querySelector('.rim-topbar').inert=loading;$('rim-portal-main').inert=loading;$('rim-portal-workspace').inert=loading;
+  $('rim-portal-reload').disabled=(!ready&&!cargaSuave) || !app || (loading&&!cargaSuave);$('rim-portal-newtab').disabled=(!ready&&!cargaSuave) || !app || app.id==='configuracion' || (loading&&!cargaSuave);
+  document.querySelector('.rim-topbar').inert=loading&&!cargaSuave;$('rim-portal-main').inert=loading&&!cargaSuave;$('rim-portal-workspace').inert=loading&&!cargaSuave;
  }
  function limitedRpc(name,args){
   return new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('La conexión tardó más de lo esperado. Reintenta la carga.')),25000);rpc(name,args).then(r=>{clearTimeout(timer);resolve(r);},e=>{clearTimeout(timer);reject(e);});});
@@ -573,14 +583,15 @@
   $('rim-preload-percent').textContent=percent+'%';$('rim-preload-progress').setAttribute('aria-valuenow',String(percent));$('rim-preload-progress').firstElementChild.style.width=percent+'%';
   const labels={ABRIENDO:'Abriendo…',DATOS:'Cargando datos…',LISTO:'Lista',ERROR:'Carga pendiente'};
   $('rim-preload-apps').innerHTML=list.map(a=>{const l=loads.get(a.id)||{estado:'ABRIENDO'};return '<li data-app-load="'+esc(a.id)+'" data-state="'+l.estado+'"><span>'+esc(a.nombre)+'</span><small>'+(l.estado==='ABRIENDO'&&l.reintentos?'Reintentando '+l.reintentos+'/2…':labels[l.estado])+'</small></li>';}).join('');
+  if(cargaSuave)root.querySelectorAll('.rim-app[data-app]').forEach(b=>{const l=loads.get(b.dataset.app),a=apps.find(x=>x.id===b.dataset.app),t=b.querySelector('.rim-app-state');if(l&&t)t.textContent=l.estado==='LISTO'?a.estado:labels[l.estado];});
   const errors=[...loads.values()].some(l=>l.estado==='ERROR');$('rim-preload-retry').hidden=!errors;$('rim-preload-retry').disabled=opening.size>0;
   $('rim-preload-title').textContent=errors?'Hay una carga pendiente':'Preparando tus aplicaciones';
   $('rim-preload-description').textContent=[...loads.values()].some(l=>l.agotada)?'No se pudo completar la aplicación pendiente. Reinténtala; las aplicaciones listas se conservan.':errors?'Recuperando la conexión de la aplicación pendiente. Las que ya están listas se conservan.':'Cargando las interfaces y sus datos iniciales.';
  }
- async function iniciarPrecarga(reintentar=false,solo=null){
+ async function iniciarPrecarga(reintentar=false,solo=null,suave=false){
   if(!profile)return;clearTimeout(loadTimer);const revision=epoch,round=++loadRound;
   const available=apps.filter(a=>a.disponible&&a.precarga!==false),target=active;
-  loading=true;ready=false;loadBusy=false;$('rim-portal-preload').hidden=false;animarPrecarga(true);popoverClose();headerState();
+  cargaSuave=suave;loading=true;ready=false;loadBusy=false;$('rim-portal-preload').hidden=suave;animarPrecarga(!suave);popoverClose();headerState();
   const todo=available.filter(a=>!reintentar || a.id===solo || (!solo && loads.get(a.id)?.estado!=='LISTO'));
   todo.forEach(a=>loads.set(a.id,{estado:'ABRIENDO',avance:0,id:'',desde:Date.now(),expirada:false,reintentos:0,errorDesde:0,agotada:false}));
   mostrarProgreso();
@@ -632,8 +643,8 @@
   }
   mostrarProgreso();
   if(apps.filter(a=>a.disponible&&a.precarga!==false).every(a=>loads.get(a.id)?.estado==='LISTO')){
-   loading=false;ready=true;$('rim-portal-preload').hidden=true;animarPrecarga(false);headerState();
-   if(target && frames.has(target))workspace(target);else renderHome();return;
+   visita({email:profile.email,revision:profile.revision||0,cache:parametros.versionCache||1,fecha:Date.now()});loading=false;ready=true;cargaSuave=false;$('rim-portal-preload').hidden=true;animarPrecarga(false);headerState();
+   const destino=active||target;if(destino&&frames.has(destino))workspace(destino);else renderHome();return;
   }
   if([...loads.values()].some(l=>l.estado!=='LISTO' && !l.agotada))loadTimer=setTimeout(()=>consultarProgreso(revision,target,round),1500);
  }
@@ -648,7 +659,7 @@
   }catch(error){if(revision!==loginRevision)return;$('rim-login-status').textContent=error.message;cancelLogin();}
  }
  async function logout(){
-  if(logoutPending)return;logoutPending=true;const old=token;loginShow('Sesión cerrada.');
+  if(logoutPending)return;logoutPending=true;const old=token;visita(null);loginShow('Sesión cerrada.');
   try{if(old)await rpc('cerrarSesionPortal',[old]);}catch(error){$('rim-login-status').textContent='Se cerró la sesión en este navegador. No se pudo confirmar el cierre en el servidor; revisa la conexión.';}finally{logoutPending=false;}
  }
  async function restore(useSaved=true){
@@ -669,26 +680,27 @@
    return;
   }
 
-  $('rim-login-button').disabled=true;$('rim-login-native').disabled=true;$('rim-login-status').textContent='Verificando sesión…';
+  $('rim-portal-login').hidden=true;$('rim-portal-restoring').hidden=false;$('rim-login-button').disabled=true;$('rim-login-native').disabled=true;$('rim-login-status').textContent='Verificando sesión…';
   try{let res;const saved=useSaved?storage():'';try{res=await rpc('restaurarSesionPortal',[saved]);}catch(error){if(saved && /SESION_REQUERIDA/.test(error.message)){storage(null);res=await rpc('restaurarSesionPortal',['']);}else throw error;}
   if(res.requiere_login){loginShow('Ingresa con tu correo autorizado.');return;}await activate(res);cancelLogin();
-  }catch(error){loginShow(error.message);}
+  }catch(error){if(/SESION_REQUERIDA/.test(error.message))loginShow(error.message);else{$('rim-restore-status').textContent='No se pudo recuperar la conexión. Tu sesión guardada se conserva.';$('rim-restore-retry').hidden=false;}}
  }
  root.addEventListener('click',event=>{
   const app=event.target.closest('[data-app]');if(app){openApp(app.dataset.app);return;}
-  if(event.target.closest('[data-home]')){if(profile&&!loading)renderHome();return;}
+  if(event.target.closest('[data-home]')){if(profile&&(!loading||cargaSuave))renderHome();return;}
   if(event.target.closest('[data-logout]')){logout();return;}
-  const button=event.target.closest('[data-popover]');if(button){if(!profile||loading)return;const type=button.dataset.popover,p=$('rim-portal-popover'),wasOpen=!p.hidden && p.dataset.panel===type;popoverClose();if(wasOpen)return;p.dataset.panel=type;
+  const button=event.target.closest('[data-popover]');if(button){if(!profile||(loading&&!cargaSuave))return;const type=button.dataset.popover,p=$('rim-portal-popover'),wasOpen=!p.hidden && p.dataset.panel===type;popoverClose();if(wasOpen)return;p.dataset.panel=type;
   p.innerHTML=type==='apps'?'<h3>Aplicaciones</h3><div class="rim-app-switch">'+apps.filter(a=>a.disponible).map(a=>'<button type="button" data-app="'+esc(a.id)+'">'+esc(a.nombre)+'</button>').join('')+'</div>':'<h3>'+esc(profile.nombre)+'</h3><p>'+esc(profile.email)+'</p><p>'+esc(profile.rol)+'</p><button type="button" class="rim-small-btn" data-logout>Cerrar sesión</button>';
   p.hidden=false;button.setAttribute('aria-expanded','true');return;}
   if(!event.target.closest('.rim-popover'))popoverClose();
  });
  root.addEventListener('keydown',e=>{if(e.key==='Escape')popoverClose();});
- $('rim-portal-reload').onclick=()=>{if(active&&!loading){const app=apps.find(a=>a.id===active);if(app&&app.nativa)openApp(active,true);else iniciarPrecarga(true,active);}};$('rim-portal-newtab').onclick=()=>{if(active&&!loading)openApp(active,false,true);};
+ $('rim-portal-reload').onclick=()=>{if(active&&(!loading||cargaSuave)){const app=apps.find(a=>a.id===active);if(app&&app.nativa)openApp(active,true);else iniciarPrecarga(true,active);}};$('rim-portal-newtab').onclick=()=>{if(active&&(!loading||cargaSuave))openApp(active,false,true);};
  $('rim-preload-retry').onclick=()=>iniciarPrecarga(true);
  $('rim-login-form').onsubmit=startLogin;$('rim-login-cancel').onclick=cancelLogin;$('rim-login-native').onclick=()=>restore(false);
  setInterval(async()=>{if(!token || document.hidden)return;const revision=epoch;try{await rpc('obtenerSesionPortal',[token]);}catch(error){if(revision!==epoch)return;if(/SESION_REQUERIDA/.test(error.message))loginShow('Tu sesión venció o fue cerrada. Ingresa nuevamente.');else toast('No se pudo comprobar la conexión del Portal.');}},60000);
  window.addEventListener('storage',e=>{if(e.key==='RIM_PORTAL_TOKEN_V1' && token && e.newValue!==token)loginShow('La sesión cambió en otra pestaña. Ingresa nuevamente.');});
+ $('rim-restore-retry').onclick=()=>{$('rim-restore-retry').hidden=true;restore();};
  restore();
 })();
 </script>

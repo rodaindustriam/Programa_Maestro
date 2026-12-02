@@ -61,7 +61,7 @@ const clean=x=>JSON.parse(JSON.stringify(x));
    await page.waitForFunction(()=>document.getElementById('rim-portal-preload').hidden);
    assert.equal(await page.locator('#rim-preload-percent').textContent(),'100%');assert.equal(page.frames().find(f=>f.url().startsWith(urls.ventas)),beforeRetry,'Reintentar conserva las aplicaciones ya preparadas');
    await page.waitForSelector('#rim-portal-main:not([hidden])');
-   assert.equal(await page.locator('.rim-app').count(),5);assert.equal(await page.locator('.rim-app[disabled]').count(),1);assert.equal(await page.locator('#rim-portal-login').isVisible(),false);
+   assert.equal(await page.locator('.rim-app').count(),6);assert.equal(await page.locator('.rim-app[disabled]').count(),1);assert.equal(await page.locator('#rim-portal-login').isVisible(),false);
    await page.screenshot({path:path.join(artifacts,'portal-rim-sso.png'),fullPage:true});
    await page.locator('[data-app="ventas"]').first().click();const sales=page.frameLocator('iframe[title="Maestro de Ventas"]');
    await page.waitForFunction(()=>document.querySelectorAll('#rim-portal-frames iframe').length===3);

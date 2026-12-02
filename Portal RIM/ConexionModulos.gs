@@ -24,12 +24,14 @@ function abrirAplicacionPortal(app,token,integrado){
 function portalSesionEnlace_(sid,app){
  if(!/^[A-Za-z0-9_-]{32,128}$/.test(String(sid||'')))throw new Error('SESION_REQUERIDA');
  var raw=PropertiesService.getScriptProperties().getProperty(PORTAL_SESION_PREFIJO_+sid),s=raw && JSON.parse(raw),perfil=s && portalPerfil_(s.email);
- if(!s || !perfil || s.vence<=Date.now() || !isFinite(s.vence) || perfil.apps.indexOf(app)<0)throw new Error('SESION_REQUERIDA');
- return {email:perfil.email,sid:sid,vence:s.vence};
+ if(!s || !perfil || s.vence<=Date.now() || !isFinite(s.vence) || perfil.apps.indexOf(app)<0 || (s.versionSesion||0)!==(perfil.versionSesion||0))throw new Error('SESION_REQUERIDA');
+ var preferencias=typeof portalParametros_==='function'?portalParametros_():null,modulo=typeof portalPerfilModulo_==='function'?portalPerfilModulo_(perfil,app,preferencias):null;if(modulo)modulo.alcance=portalHash_(modulo.alcance+':'+sid);
+ var equipo=app==='ventas'&&modulo&&['propietario','supervisora'].indexOf(modulo.rol)>=0&&typeof portalDirectorio_==='function'?portalDirectorio_().filter(function(r){return r.activo&&r.modulos.ventas;}).map(function(r){return {email:r.email,nombre:portalNombreModulo_(r,'ventas'),rol:r.modulos.ventas.rol};}):null;
+ return {email:perfil.email,sid:sid,vence:s.vence,perfil:modulo,equipo:equipo,preferencias:preferencias};
 }
 function portalResolverEnlace_(peticion){
  var p=peticion||{};portalApp_(p.app);
- if(['canjear','sesion','carga_lista','carga_error'].indexOf(p.accion)<0 || !Number.isSafeInteger(p.fecha) || Math.abs(Date.now()-p.fecha)>60000 || !/^[a-zA-Z0-9_-]{32,128}$/.test(String(p.nonce||'')) || !/^[a-zA-Z0-9_-]{32,128}$/.test(String(p.valor||'')))throw new Error('ENLACE_INVALIDO');
+ if(['canjear','sesion','carga_lista','carga_lista_v2','carga_error'].indexOf(p.accion)<0 || !Number.isSafeInteger(p.fecha) || Math.abs(Date.now()-p.fecha)>60000 || !/^[a-zA-Z0-9_-]{32,128}$/.test(String(p.nonce||'')) || !/^[a-zA-Z0-9_-]{32,128}$/.test(String(p.valor||'')))throw new Error('ENLACE_INVALIDO');
  var secreto=PropertiesService.getScriptProperties().getProperty('PORTAL_SECRETO_'+p.app.toUpperCase());
  if(!secreto || !portalIgual_(p.firma,portalFirma_(secreto,p.accion,p.app,p.fecha,p.nonce,p.valor)))throw new Error('ENLACE_INVALIDO');
  var lock=LockService.getScriptLock();lock.waitLock(10000);
@@ -37,10 +39,11 @@ function portalResolverEnlace_(peticion){
  var cache=CacheService.getScriptCache(),repeticion='portal:nonce:'+p.app+':'+p.nonce;
  if(cache.get(repeticion))throw new Error('ENLACE_UTILIZADO');cache.put(repeticion,'1',120);
  if(p.accion==='sesion')return portalSesionEnlace_(p.valor,p.app);
- if(p.accion==='carga_lista' || p.accion==='carga_error'){
+ if(p.accion==='carga_lista' || p.accion==='carga_lista_v2' || p.accion==='carga_error'){
  var cp=PropertiesService.getScriptProperties(),ck=PORTAL_CARGA_PREFIJO_+p.valor,cr=cp.getProperty(ck),carga=cr && JSON.parse(cr);
  if(!carga || carga.app!==p.app || carga.vence<=Date.now())throw new Error('CARGA_VENCIDA');
- var cs=portalSesionEnlace_(carga.sid,p.app);if(carga.estado!=='LISTO')carga.estado=p.accion==='carga_lista'?'LISTO':'ERROR';cp.setProperty(ck,JSON.stringify(carga));return cs;
+ var cs=portalSesionEnlace_(carga.sid,p.app);if(p.accion==='carga_lista_v2')cp.setProperty('PORTAL_MODULO_CONTROL_V2:'+p.app,'2');else if(p.accion==='carga_lista')cp.setProperty('PORTAL_MODULO_CONTROL_V2:'+p.app,'0');
+ if(carga.estado!=='LISTO')carga.estado=p.accion==='carga_error'?'ERROR':'LISTO';cp.setProperty(ck,JSON.stringify(carga));return cs;
  }
  var props=PropertiesService.getScriptProperties(),clave=PORTAL_PASE_PREFIJO_+portalHash_(p.valor),raw=props.getProperty(clave),ticket=raw && JSON.parse(raw);
  if(!ticket || ticket.vence<=Date.now() || ticket.app!==p.app)throw new Error('PASE_VENCIDO: Abre nuevamente la aplicación desde el Portal.');

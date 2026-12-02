@@ -18,8 +18,9 @@ var PORTAL_PERFILES_ = {
  'komo.rodaindustria06@gmail.com':{nombre:'Jason',rol:'Ventas',apps:['ventas','pam']},
  'komo.rodaindustria04@gmail.com':{nombre:'Keicson (Detal Maracay)',rol:'Ventas',apps:['ventas','pam']}
 };
-function portalPerfil_(email){
+function portalPerfil_(email) {
  email=String(email||'').trim().toLowerCase();
+ if(typeof portalPerfilCentral_==='function')return portalPerfilCentral_(email);
  if(!Object.prototype.hasOwnProperty.call(PORTAL_PERFILES_,email))return null;
  var p=PORTAL_PERFILES_[email];return {email:email,nombre:p.nombre,rol:p.rol,apps:p.apps.slice()};
 }
@@ -133,7 +134,7 @@ function portalCallbackOAuth_(e) {
       nombre: perfil.nombre,
       rol: perfil.rol,
       sub: claims.sub,
-      vence: Date.now() + PORTAL_SESION_DIAS_ * 86400000
+      vence: Date.now() + (typeof portalParametros_==='function'?portalParametros_().sesionDias:PORTAL_SESION_DIAS_) * 86400000
     });
     tx = { consulta: tx.consulta, sesion: sesion };
     mensaje = 'Acceso confirmado. Regresa a la pestana del panel de Portal. Puedes cerrar esta ventana.';
@@ -171,7 +172,7 @@ function portalGuardarSesion_(token, usuario) {
       props.deleteProperty(k);
     });
     // Se almacena únicamente la huella del token, nunca el token utilizable.
-    props.setProperty(PORTAL_SESION_PREFIJO_ + portalHash_(token), JSON.stringify(usuario));
+    props.setProperty(PORTAL_SESION_PREFIJO_ + portalHash_(token), JSON.stringify(Object.assign({},usuario,{versionSesion:(portalPerfil_(usuario.email)||{}).versionSesion||0})));
   } finally { lock.releaseLock(); }
 }
 
@@ -183,7 +184,7 @@ function portalUsuario_(token) {
   if (!raw) throw new Error('SESION_REQUERIDA: Inicia sesión con tu cuenta Google autorizada.');
   var u = JSON.parse(raw);
   var perfil = portalPerfil_(u.email);
-  if (!isFinite(u.vence) || u.vence <= Date.now() || !perfil || perfil.nombre !== u.nombre) {
+  if (!isFinite(u.vence) || u.vence <= Date.now() || !perfil || (u.versionSesion||0)!==(perfil.versionSesion||0)) {
     if (clave) props.deleteProperty(clave);
     throw new Error('SESION_REQUERIDA: Tu sesión venció.');
   }

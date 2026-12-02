@@ -9,6 +9,7 @@ function obtenerLibroCentral_() {
 
 function doGet(e) {
   if(e && e.parameter && e.parameter.rim_ticket)return rimPortalRender_('Index',e);
+ var entradaPortal=typeof rimPortalEntrada_==='function'?rimPortalEntrada_():null;if(entradaPortal)return entradaPortal;
   if (e && e.parameter && (e.parameter.state || e.parameter.code || e.parameter.error)) return rimCallbackOAuth_(e);
   return HtmlService.createTemplateFromFile('Index').evaluate()
     .setTitle('Maestro de Productos · Rodaindustria Maracay')
@@ -61,7 +62,8 @@ function obtenerTasaBCVOficial() {
 // ========================================================
 // LECTURA DE CATÁLOGO / INVENTARIO
 // ========================================================
-function obtenerInventario() {
+function obtenerInventario(token) {
+  if(PropertiesService.getScriptProperties().getProperty('RIM_PORTAL_URL'))rimUsuario_(token);
   try {
     var libro = obtenerLibroCentral_();
     var hoja = libro.getSheetByName("Productos");

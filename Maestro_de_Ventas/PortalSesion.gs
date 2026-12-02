@@ -20,18 +20,20 @@ function rimPortalPeticion_(accion,valor){
 function rimPortalValidarSesion_(usuario){
  var s=rimPortalPeticion_('sesion',usuario.portal_sid);
  if(s.email!==usuario.email || s.vence<usuario.vence)throw new Error('SESION_REQUERIDA: La sesión central cambió. Abre de nuevo la aplicación desde el Portal.');
+ return s;
 }
 function rimPortalRender_(archivo,e){
  try{
  var ticket=String(e.parameter.rim_ticket||'');if(!/^[A-Za-z0-9_-]{64,128}$/.test(ticket))throw new Error('PASE_INVALIDO');
- var central=rimPortalPeticion_('canjear',ticket),perfil=rimPerfil_(central.email);
+ var central=rimPortalPeticion_('canjear',ticket),perfil=rimPortalPerfilCentral_(central)||rimPerfil_(central.email);
  if(!perfil)throw new Error('PERFIL_NO_AUTORIZADO');
  var token=rimId_();
- rimGuardarSesion_(token,{email:perfil.email,nombre:perfil.nombre,rol:perfil.rol,vence:central.vence,portal_sid:central.sid,portal_carga:central.carga_id||''});
- var bootstrap=JSON.stringify({token:token,app:RIM_PORTAL_APP_,email:perfil.email,integrado:central.integrado===true}).replace(/</g,'\u003c');
+ rimGuardarSesion_(token,{email:perfil.email,nombre:perfil.nombre,rol:perfil.rol,vence:central.vence,portal_sid:central.sid,portal_carga:central.carga_id||'',portal_perfil:!!central.perfil});
+ var bootstrap=JSON.stringify({token:token,app:RIM_PORTAL_APP_,email:perfil.email,integrado:central.integrado===true,cache:central.perfil?{alcance:central.perfil.alcance,habilitado:!!(central.preferencias&&central.preferencias.cacheHabilitado),maxHoras:central.preferencias&&central.preferencias.cacheMaxHoras||24}:null,preferencias:central.preferencias||null}).replace(/</g,'\u003c');
  var html=HtmlService.createTemplateFromFile(archivo).evaluate().getContent();
  var inicio='<meta name="referrer" content="no-referrer"><script>window.RIM_PORTAL_BOOTSTRAP='+bootstrap+';<'+ '/script><style>[onclick="cerrarSesion()"],#pam-salir{display:none!important}</style>';
  var integrado=HtmlService.createHtmlOutputFromFile('PortalIntegrado').getContent();
+ try{integrado+=HtmlService.createHtmlOutputFromFile('PortalCache').getContent();}catch(ignorado){}
  html=html.replace(/<head(?:\s[^>]*)?>/i,function(m){return m+inicio+integrado;});
  return HtmlService.createHtmlOutput(html).setTitle('RIM · '+RIM_PORTAL_APP_).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL).addMetaTag('viewport','width=device-width,initial-scale=1');
  }catch(error){
@@ -45,6 +47,19 @@ function registrarCargaPortal(estado,token){
  if(estado!=='LISTO' && estado!=='ERROR')throw new Error('CARGA_INVALIDA');
  var raw=PropertiesService.getScriptProperties().getProperty(RIM_SESION_PREFIJO_+rimHash_(token)),u=raw && JSON.parse(raw);
  if(!u || !u.portal_carga)throw new Error('CARGA_INVALIDA');
- rimPortalPeticion_(estado==='LISTO'?'carga_lista':'carga_error',u.portal_carga);
+ var central=typeof RIM_CENTRAL_PERFILES_VERSION_!=='undefined'&&RIM_CENTRAL_PERFILES_VERSION_===2&&u.portal_perfil;
+ rimPortalPeticion_(estado==='LISTO'?(central?'carga_lista_v2':'carga_lista'):'carga_error',u.portal_carga);
  return {exito:true};
+}
+
+function rimPortalPerfilCentral_(s){
+ var p=s&&s.perfil;if(!p)return null;
+ if(p.email!==s.email || ["vendedor", "supervisora", "propietario"].indexOf(p.rol)<0 || !p.alcance)throw new Error('SESION_REQUERIDA: Permisos centrales no válidos. Reabre el módulo.');
+ return {email:s.email,nombre:p.nombre,rol:p.rol,esPropietario:p.rol==='propietario',esSupervisora:p.rol==='supervisora',equipo:s.equipo||null,alcance:p.alcance};
+}
+
+function rimPortalEntrada_(){
+ var url=PropertiesService.getScriptProperties().getProperty('RIM_PORTAL_URL')||'';
+ if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url))return null;
+ return HtmlService.createHtmlOutput('<!doctype html><html lang="es"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font:15px Arial;background:#f2f5f9;color:#304b60;padding:40px"><h2>Portal RIM</h2><p>Utiliza el acceso central para conservar tu sesión y tus permisos.</p><a target="_top" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#256f9f;color:white;text-decoration:none" href="'+url+'">Ir al Portal RIM</a></body></html>').addMetaTag('viewport','width=device-width,initial-scale=1');
 }

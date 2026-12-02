@@ -1,0 +1,64 @@
+<style>
+#rim-portal-mockup .rim-config{height:100%;overflow:auto;padding:24px;background:#f2f5f9;color:#2d4559;font-size:13px}
+#rim-portal-mockup .rim-config h2{font-size:22px;margin-bottom:8px}#rim-portal-mockup .rim-config h3{font-size:16px;margin-bottom:14px}
+#rim-portal-mockup .rim-config-grid{display:grid;grid-template-columns:minmax(300px,1.4fr) minmax(280px,1fr);gap:20px;align-items:start;margin-top:20px}
+#rim-portal-mockup .rim-config-card{padding:21px;border:1px solid #dce5ef;background:#fff;border-radius:17px;box-shadow:0 4px 15px #243d5506;margin-bottom:18px}
+#rim-portal-mockup .rim-config p{line-height:1.65;color:#748697}#rim-portal-mockup .rim-config label{display:grid;gap:7px;margin-bottom:13px;font-size:12px;color:#5c7488}
+#rim-portal-mockup .rim-config input:not([type=checkbox]),#rim-portal-mockup .rim-config select{width:100%;min-width:0;padding:10px 11px;border:1px solid #cfdeea;border-radius:9px;background:#f9fbfd;color:#304c62;font:inherit;box-sizing:border-box}
+#rim-portal-mockup .rim-config button{border:1px solid #d4deeb;background:#f3f7fb;border-radius:9px;padding:9px 12px;color:#42617a;cursor:pointer;font:inherit;font-size:12px}
+#rim-portal-mockup .rim-config button[data-primary]{background:#276c9d;color:#fff;border-color:#276c9d}
+#rim-portal-mockup .rim-config button:disabled{opacity:.5;cursor:wait}
+#rim-portal-mockup .rim-config label.rim-config-check{display:flex;align-items:center;gap:8px;margin:9px 0 12px;font-size:12px}
+#rim-portal-mockup .rim-config-check input{accent-color:#277aa9}
+#rim-portal-mockup .rim-config-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#rim-portal-mockup .rim-config-user{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid #e5edf4;overflow-wrap:anywhere}
+#rim-portal-mockup .rim-config-user small{display:block;color:#8494a3;margin:5px 0;line-height:1.5}
+#rim-portal-mockup .rim-config-notice{padding:12px 15px;border-radius:11px;background:#e6f1fa;color:#406b8a;line-height:1.7;margin:15px 0}
+#rim-portal-mockup .rim-config-notice[data-error=true]{background:#fff0e8;color:#9d6341}
+#rim-portal-mockup .rim-config fieldset{border:1px solid #e0e8f0;border-radius:11px;padding:12px;margin:13px 0}
+#rim-portal-mockup .rim-config legend{font-size:12px;color:#6d8397;padding:0 6px}
+#rim-portal-mockup .rim-config-audit{padding:10px 0;border-bottom:1px solid #e6edf4;font-size:11px;line-height:1.7;color:#6b8193;overflow-wrap:anywhere}
+@media(max-width:800px){#rim-portal-mockup .rim-config{padding:16px}#rim-portal-mockup .rim-config-grid{grid-template-columns:1fr}#rim-portal-mockup .rim-config-card{padding:17px}}
+</style>
+<script>
+(function(){let actual;
+ window.rimConfiguracionCerrar=()=>{if(actual)actual.vivo=false;actual=null;};
+ window.rimConfiguracionAbrir=function(config){if(actual&&actual.panel===config.panel){actual.cargar();return;}if(actual)actual.vivo=false;actual=crear(config);actual.cargar();};
+ function crear(config){
+  const vista={panel:config.panel,vivo:true};let estado=null,ocupado=false;
+  const e=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
+  const root=e('div');root.className='rim-config';const titulo=e('h2','Configuraciones'),ayuda=e('p','Usuarios, permisos y preferencias de funcionamiento del Portal RIM.'),aviso=e('div');aviso.className='rim-config-notice';aviso.hidden=true;aviso.setAttribute('role','status');
+  const grid=e('div');grid.className='rim-config-grid';const izquierda=e('div'),derecha=e('div');grid.append(izquierda,derecha);root.append(titulo,ayuda,aviso,grid);config.panel.replaceChildren(root);
+  const vivo=()=>vista.vivo&&config.vigente()&&config.panel.isConnected;
+  function mensaje(t,error){if(!vivo())return;aviso.textContent=t;aviso.dataset.error=String(!!error);aviso.hidden=!t;}
+  async function rpc(fn,args){try{const r=await config.rpc(fn,args||[]);if(!vivo())throw Error('VISTA_CERRADA');if(!r?.exito)throw Error(r?.error||'No se confirmó el cambio.');return r;}catch(err){if(vivo()&&/SESION_REQUERIDA|ACCESO_DENEGADO/.test(err.message)){izquierda.replaceChildren();derecha.replaceChildren();}throw err;}}
+  const boton=(t,fn,primario)=>{const b=e('button',t);b.type='button';if(primario)b.dataset.primary='';b.onclick=fn;return b;};
+  const campo=(form,t,n,tipo,valor)=>{const l=e('label',t),i=e('input');i.name=n;i.type=tipo||'text';i.value=valor??'';l.append(i);form.append(l);return i;};
+  const check=(form,t,n,valor)=>{const l=e('label'),i=e('input');l.className='rim-config-check';i.type='checkbox';i.name=n;i.checked=!!valor;l.append(i,e('span',t));form.append(l);return i;};
+  async function accion(fn,ok){if(ocupado)return;ocupado=true;root.querySelectorAll('button').forEach(b=>b.disabled=true);try{const r=await fn();if(ok)mensaje(r?.advertencia||ok,!!r?.advertencia);await cargar();}catch(err){mensaje(err.message,true);}finally{ocupado=false;if(vivo())root.querySelectorAll('button').forEach(b=>b.disabled=false);}}
+  function editar(u){
+   const card=e('section');card.className='rim-config-card';const f=e('form');f.append(e('h3',u?'Editar usuario':'Agregar usuario'));
+   campo(f,'Correo de Google','email','email',u?.email).required=true;f.elements.email.readOnly=!!u;campo(f,'Nombre','nombre','text',u?.nombre).required=true;campo(f,'Cargo o etiqueta','cargo','text',u?.cargo);
+   check(f,'Usuario activo','activo',u?u.activo:true);check(f,'Administrar usuarios y configuración','administrar',u?.administrar);
+   const controles={};Object.entries(estado.roles).forEach(([app,roles])=>{const field=e('fieldset'),legend=e('legend',{ventas:'Ventas',compras:'Compras',pam:'Proceso PAM'}[app]);field.append(legend);const enabled=check(field,'Permitir acceso',app,!!u?.modulos[app]),select=e('select');select.setAttribute('aria-label','Rol en '+app);roles.forEach(r=>select.add(new Option(r,r)));if(u?.modulos[app])select.value=u.modulos[app].rol;field.append(select);controles[app]={enabled,select};if(app==='pam'){const i=campo(field,'ID del embudo de Kommo (perfil Ventas)','embudo','text',u?.modulos.pam?.embudo_id);i.inputMode='numeric';controles[app].embudo=i;}f.append(field);});
+   const trello=check(f,'Trello · Tablero Data, Costo e Inventario','trello',!!u?.modulos.trello),logistica=check(f,'Logística e Inventario · acceso reservado','logistica',!!u?.modulos.logistica);
+   const acciones=e('div');acciones.className='rim-config-actions';const guardar=e('button','Guardar usuario');guardar.type='submit';guardar.dataset.primary='';acciones.append(guardar,boton('Cancelar',()=>{card.remove();}));f.append(acciones);card.append(f);izquierda.prepend(card);
+   f.onsubmit=async event=>{event.preventDefault();if(!f.reportValidity())return;const m={};Object.entries(controles).forEach(([a,c])=>{if(c.enabled.checked){m[a]={rol:c.select.value};if(a==='pam')m[a].embudo_id=c.embudo.value;}});if(trello.checked)m.trello={tableros:['data']};if(logistica.checked)m.logistica={};
+    await accion(async()=>{const r=await rpc('guardarUsuarioPortal',[{email:f.elements.email.value,nombre:f.elements.nombre.value,cargo:f.elements.cargo.value,activo:f.elements.activo.checked,administrar:f.elements.administrar.checked,modulos:m,revision:u?.revision||0}]);if(r.propia){mensaje('Se actualizó tu usuario. Vuelve a validar tu sesión para aplicar sus permisos.');config.sesionVencida('Tu usuario se actualizó. Verifica nuevamente tu cuenta para aplicar los permisos.');}return r;},'Usuario guardado. Los accesos anteriores de esa cuenta quedan revocados.');
+   };
+  }
+  function pintar(){
+   izquierda.replaceChildren();derecha.replaceChildren();const usuarios=e('section');usuarios.className='rim-config-card';usuarios.append(e('h3','Usuarios y permisos'),boton('+ Agregar usuario',()=>editar(null),true));
+   estado.usuarios.forEach(u=>{const fila=e('div');fila.className='rim-config-user';const nombre=e('div');nombre.append(e('strong',u.nombre),e('small',u.email),e('small',(u.activo?'Activo':'Desactivado')+' · '+Object.keys(u.modulos).join(', ')+(u.administrar?' · Administración':'')));const acciones=e('div');acciones.className='rim-config-actions';acciones.append(boton('Editar',()=>editar(u)));if(u.email!==estado.usuario)acciones.append(boton('Revocar sesiones',()=>{if(window.confirm('¿Cerrar las sesiones activas de '+u.email+'?'))accion(()=>rpc('revocarSesionesUsuarioPortal',[u.email,u.revision]),'Sesiones revocadas.');}));fila.append(nombre,acciones);usuarios.append(fila);});izquierda.append(usuarios);
+   const p=estado.parametros,card=e('section'),f=e('form');card.className='rim-config-card';f.append(e('h3','Sesión y rendimiento'));const dias=campo(f,'Duración de sesión recordada (1–30 días)','dias','number',p.sesionDias);dias.min=1;dias.max=30;
+   const recordar=check(f,'Recordar inicio de sesión en este navegador','recordar',p.recordarSesion),cache=check(f,'Conservar la última información por usuario','cache',p.cacheHabilitado),horas=campo(f,'Antigüedad máxima de la copia (1–72 horas)','horas','number',p.cacheMaxHoras),refresco=campo(f,'Actualizar estados y seguimiento (10–300 segundos)','refresco','number',p.refrescoSegundos);horas.min=1;horas.max=72;refresco.min=10;refresco.max=300;const inventario=campo(f,'Actualizar catálogo de Ventas (60–1800 segundos)','inventario','number',p.inventarioSegundos);inventario.min=60;inventario.max=1800;
+   f.append(e('p','La duración se aplica al iniciar o renovar una sesión. Las copias se muestran después de validar el acceso. La información nueva se aplica cuando no estás editando. Los permisos y operaciones siguen validándose en el servidor.'));
+   const conexiones=[];f.append(e('h3','Direcciones de las aplicaciones'));estado.conexiones.forEach(c=>conexiones.push({app:c.app,input:campo(f,c.app+(c.controlCentral?' · Control de permisos activo':' · Actualizar y abrir el módulo')+' · URL /exec','url_'+c.app,'url',c.url)}));
+   const guardar=e('button','Guardar parámetros');guardar.type='submit';guardar.dataset.primary='';f.append(guardar);f.onsubmit=event=>{event.preventDefault();if(!f.reportValidity())return;accion(()=>rpc('guardarParametrosPortal',[{revision:p.revision,sesionDias:Number(dias.value),recordarSesion:recordar.checked,cacheHabilitado:cache.checked,cacheMaxHoras:Number(horas.value),refrescoSegundos:Number(refresco.value),inventarioSegundos:Number(inventario.value),conexiones:conexiones.map(c=>({app:c.app,url:c.input.value.trim()}))}]),'Parámetros guardados. Se aplican al volver a abrir el Portal.');};card.append(f,boton('Invalidar copias guardadas',()=>{if(window.confirm('¿Forzar datos nuevos en la próxima apertura de los módulos?'))accion(()=>rpc('renovarCachePortal'),'Las copias anteriores ya no se utilizarán en la próxima apertura.');}));derecha.append(card);
+   const historial=e('section');historial.className='rim-config-card';historial.append(e('h3','Cambios recientes'));estado.auditoria.forEach(a=>{const fila=e('div');fila.className='rim-config-audit';fila.textContent=new Date(a.fecha).toLocaleString('es-VE',{timeZone:'America/Caracas'})+' · '+a.actor+' · '+a.accion+' · '+a.objetivo;historial.append(fila);});derecha.append(historial);
+  }
+  async function cargar(){try{estado=await rpc('obtenerConfiguracionesPortal');pintar();}catch(e){mensaje(e.message,true);}}
+  vista.cargar=cargar;return vista;
+ }
+})();
+</script>

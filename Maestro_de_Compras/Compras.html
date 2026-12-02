@@ -1187,7 +1187,7 @@
     function comprasCancelarAcceso(){comprasLoginIntento++;if(comprasVentana){try{comprasVentana.close();}catch(e){}}comprasTerminarLogin();comprasMensajeLogin('');}
     function desbloquearPantalla(usuario) {
       if(!comprasToken||!usuario||!usuario.email)return;
-      comprasEpoch++;comprasUsuario=usuario;sesionAutenticada=true;
+      comprasEpoch++;comprasUsuario=usuario;sesionAutenticada=true;if(window.rimPortalCacheAutorizar)rimPortalCacheAutorizar(usuario);
       document.getElementById('lbl-usuario-conectado').textContent=usuario.nombre+' ('+usuario.etiqueta+')';
       var wrapper=document.getElementById('app-wrapper');wrapper.classList.remove('app-blur-active');wrapper.classList.add('app-blur-inactive');wrapper.inert=false;
       var overlay=document.getElementById('overlay-login');overlay.classList.add('opacity-0','pointer-events-none');clearTimeout(comprasOverlayTimer);
@@ -1195,6 +1195,7 @@
       comprasAplicarPermisos();cargarProveedores(true);cargarSolicitudes(false);
     }
     function comprasBloquearPantalla(){
+      if(window.rimPortalCacheCerrar)rimPortalCacheCerrar();
       comprasEpoch++;clearTimeout(comprasOverlayTimer);clearTimeout(comprasHistoricoTimer);comprasHistoricoVersion++;comprasHistoricoOcupado=false;comprasHistoricoCargado=false;comprasHistoricoPagina=1;comprasComentariosCursor=1;comprasComentariosOcupado=false;comprasProveedoresOcupado=false;comprasOperando={};comprasPendientesServidor=[];comprasRevisionCargas++;comprasRecargaPendiente=false;comprasResumenHistorico={tickets:0,piezas:0};document.getElementById('compras-operaciones-pendientes').replaceChildren();document.getElementById('compras-lista-actividad').replaceChildren();document.getElementById('btn-enviar-cmt-compras').disabled=false;comprasToken='';comprasUsuario=null;sesionAutenticada=false;comprasStorage(null);
       solicitudesCrudas=[];historicoCrudo=[];ticketsAgrupados=[];ticketsHistoricoAgrupados=[];directorioProveedores=[];mapaProveedoresPorPRV={};
       comentariosComprasGlobales=[];notificacionesCompras=[];ticketComentariosComprasActivo=null;sincronizacionEnCurso=false;
@@ -2526,7 +2527,8 @@
     let comprasComentariosCursor=1, comprasComentariosOcupado=false, comprasProveedoresOcupado=false;
     let comprasOperando={}, comprasPendientesServidor=[], comprasRevisionCargas=0, comprasRecargaPendiente=false;
 
-    function comprasPrivado(nombre,args){
+    function comprasPrivado(nombre,args){return window.rimPortalCachePeticion?rimPortalCachePeticion(nombre,args,()=>comprasPrivadoDirecto(nombre,args)):comprasPrivadoDirecto(nombre,args);}
+    function comprasPrivadoDirecto(nombre,args){
       return new Promise(function(resolve,reject){
         comprasRunner().withSuccessHandler(function(r){if(!r||r.exito===false)reject(new Error(r&&r.error||'El servidor no confirmó la operación.'));else resolve(r);}).withFailureHandler(function(e){reject(new Error(comprasError(e)));})[nombre].apply(null,args||[]);
       });
@@ -2597,6 +2599,8 @@
       catch(e){if(epoch===comprasEpoch){if(window.rimPortalDatos)rimPortalDatos('proveedores',false);comprasEstadoCarga('No se actualizó el directorio de proveedores. Se conserva la última versión válida.',true);if(!esSilencioso)mostrarToast(comprasError(e));}}
       finally{if(epoch===comprasEpoch)comprasProveedoresOcupado=false;}
     }
+    window.rimPortalCacheOcupado=()=>sincronizacionEnCurso||comprasProveedoresOcupado||comprasComentariosOcupado||Object.keys(comprasOperando).length>0;
+    window.rimPortalCacheActualizar=nombre=>nombre==='obtenerProveedores'?cargarProveedores(true):nombre==='obtenerComentariosCompras'?cargarComentariosCompras():cargarSolicitudes(true);
     function comprasSelectorProveedor(it,ticket){
       var real=it.prv_real||it.prv||'PRV',origen=it.prv_solicitado||it.prv||'PRV';
       var proveedores=directorioProveedores.slice().sort(function(a,b){return a.nombre.localeCompare(b.nombre);});
@@ -2644,7 +2648,7 @@
     }
     function iniciarPollingTiempoReal(){
       if(intervaloPolling)clearInterval(intervaloPolling);
-      intervaloPolling=setInterval(function(){if(!document.hidden&&sesionAutenticada&&!ticketArrastradoId&&!Object.keys(comprasOperando).length&&!document.activeElement.matches('select'))cargarSolicitudes(true);},30000);
+      intervaloPolling=setInterval(function(){if(!document.hidden&&sesionAutenticada&&!ticketArrastradoId&&!Object.keys(comprasOperando).length&&!document.activeElement.matches('select'))cargarSolicitudes(true);},((window.RIM_PORTAL_BOOTSTRAP&&RIM_PORTAL_BOOTSTRAP.preferencias&&RIM_PORTAL_BOOTSTRAP.preferencias.refrescoSegundos)||30)*1000);
       document.addEventListener('visibilitychange',function(){if(!document.hidden&&sesionAutenticada)cargarSolicitudes(true);});
     }
     async function comprasVerActividad(ticket){
