@@ -436,7 +436,7 @@
  const $=id=>document.getElementById(id),root=$('rim-portal-mockup'),frames=new Map(),opening=new Map(),loads=new Map();
  let token='',profile=null,apps=[],active=null,epoch=0,loginRevision=0,loginTimer,popup,toastTimer,logoutPending=false,loading=false,ready=false,loadTimer=null,loadBusy=false,loadRound=0;
  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const paths={'shopping-cart':'M3 3h2l3 12h11l3-8H6 M9 21h.01 M19 21h.01','package-search':'M12 3 3 8v9l9 5 9-5V8z M3 8l9 5 9-5 M12 13v9 M8 5l9 5','workflow':'M4 4h6v6H4z M14 14h6v6h-6z M7 10v7h7 M10 7h7v7','warehouse':'M3 21V8l9-5 9 5v13 M7 21V11h10v10 M7 15h10 M7 18h10','grid-2x2':'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','chevron-down':'m6 9 6 6 6-6'};
+ const paths={'bag-dollar':'M5 7h14l1 13H4L5 7Z M9 7V5a3 3 0 0 1 6 0v2 M14 11.5c-.5-.5-1.2-.75-2-.75-1.1 0-2 .6-2 1.5 0 2.2 4 .8 4 3 0 .9-.9 1.5-2 1.5-.8 0-1.5-.25-2-.75 M12 9.5v9','shopping-cart':'M3 3h2l3 12h11l3-8H6 M9 21h.01 M19 21h.01','package-search':'M12 3 3 8v9l9 5 9-5V8z M3 8l9 5 9-5 M12 13v9 M8 5l9 5','workflow':'M4 4h6v6H4z M14 14h6v6h-6z M7 10v7h7 M10 7h7v7','warehouse':'M3 21V8l9-5 9 5v13 M7 21V11h10v10 M7 15h10 M7 18h10','grid-2x2':'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','chevron-down':'m6 9 6 6 6-6'};
  const icon=name=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(paths[name]||paths['grid-2x2'])+'"/></svg>';
  root.querySelectorAll('[data-lucide]').forEach(n=>n.outerHTML=icon(n.dataset.lucide));
 

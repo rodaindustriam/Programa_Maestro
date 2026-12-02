@@ -9,7 +9,7 @@ function portalPropietario_(){
  return activo;
 }
 function portalApp_(id){
- var apps={ventas:{nombre:'Maestro de Ventas',icono:'shopping-cart',color:'rim-sales',descripcion:'Catálogo, cotizaciones y pedidos'},compras:{nombre:'Maestro de Compras',icono:'package-search',color:'rim-buy',descripcion:'Proveedores y reabastecimiento'},pam:{nombre:'Proceso PAM',icono:'workflow',color:'rim-pam',descripcion:'D.R.D., Procura y Data'},logistica:{nombre:'Logística e Inventario',icono:'warehouse',color:'rim-logistics',descripcion:'Recepción, almacenes y despachos'}};
+ var apps={ventas:{nombre:'Maestro de Ventas',icono:'bag-dollar',color:'rim-sales',descripcion:'Catálogo, cotizaciones y pedidos'},compras:{nombre:'Maestro de Compras',icono:'package-search',color:'rim-buy',descripcion:'Proveedores y reabastecimiento'},pam:{nombre:'Proceso PAM',icono:'workflow',color:'rim-pam',descripcion:'D.R.D., Procura y Data'},logistica:{nombre:'Logística e Inventario',icono:'warehouse',color:'rim-logistics',descripcion:'Recepción, almacenes y despachos'}};
  if(!Object.prototype.hasOwnProperty.call(apps,id))throw new Error('APP_NO_AUTORIZADA: Aplicación desconocida.');
  return apps[id];
 }
