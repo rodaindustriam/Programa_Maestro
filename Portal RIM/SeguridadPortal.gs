@@ -5,11 +5,11 @@ var PORTAL_SESION_PREFIJO_ = "PORTAL_SESION_V1:";
 // Directorio de Portal. Ventas y Compras conservan sus archivos y sus accesos actuales.
 // Accesos centrales. Cada módulo conserva además sus permisos de negocio.
 var PORTAL_PERFILES_ = {
- 'alzurokelvin17@gmail.com':{nombre:'Kelvin',rol:'Administración',apps:['ventas','compras','pam','logistica']},
+ 'alzurokelvin17@gmail.com':{nombre:'Kelvin',rol:'Administración',apps:['ventas','compras','pam','logistica','trello']},
  'rodaindustriamaracay.compras03@gmail.com':{nombre:'Maribel',rol:'Administración de Compras',apps:['compras','pam']},
  'rodaindustriamaracayprocura@gmail.com':{nombre:'Monica',rol:'Procura',apps:['compras','pam']},
  'logisticadeprocurarodaindustri@gmail.com':{nombre:'Paola',rol:'Procura',apps:['compras','pam']},
- 'analistadecostosrodaindustriam@gmail.com':{nombre:'Paul',rol:'Data',apps:['pam']},
+ 'analistadecostosrodaindustriam@gmail.com':{nombre:'Paul',rol:'Data',apps:['pam','trello']},
  'rodaindustriamaracay.ventas01@gmail.com':{nombre:'Melisa',rol:'Supervisión',apps:['ventas','pam']},
  'dianaherrera0206@gmail.com':{nombre:'Diana',rol:'Dirección',apps:['ventas','pam']},
  'komo.rodaindustria01@gmail.com':{nombre:'Neiger',rol:'Ventas',apps:['ventas','pam']},

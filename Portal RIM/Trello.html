@@ -1,0 +1,117 @@
+<!-- Vista nativa de Trello. Se incluye únicamente en el Portal. -->
+<style>
+#rim-portal-mockup .rim-native-frame{height:100%;min-height:0;overflow:hidden;background:#f1f5f8;color:#243b4c}
+#rim-portal-mockup .rim-trello{height:100%;display:flex;flex-direction:column;gap:16px;padding:22px;min-height:0;font-size:13px}
+#rim-portal-mockup .rim-trello-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#rim-portal-mockup .rim-trello-heading{margin-right:auto;min-width:180px}
+#rim-portal-mockup .rim-trello-heading h2{font-size:20px;letter-spacing:-.5px;color:#253e50}
+#rim-portal-mockup .rim-trello-subtitle{font-size:11px;color:#748799;margin-top:5px}
+#rim-portal-mockup .rim-trello button,#rim-portal-mockup .rim-trello-dialog button{cursor:pointer}
+#rim-portal-mockup .rim-trello-btn{border:1px solid #d3dfe9;border-radius:10px;background:#fff;padding:9px 12px;color:#42617a;font-size:12px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+#rim-portal-mockup .rim-trello-primary{background:linear-gradient(135deg,#2488bc,#156d9f);border-color:#207aa9;color:#fff;box-shadow:0 3px 9px #207aa91a}
+#rim-portal-mockup .rim-trello-btn:disabled{opacity:.5;cursor:wait}
+#rim-portal-mockup .rim-trello input,#rim-portal-mockup .rim-trello select,#rim-portal-mockup .rim-trello-dialog input,#rim-portal-mockup .rim-trello-dialog textarea,#rim-portal-mockup .rim-trello-dialog select{box-sizing:border-box;border:1px solid #cfdeea;border-radius:10px;background:#fff;color:#29465b;padding:10px 12px;font:inherit;max-width:100%}
+#rim-portal-mockup .rim-trello :is(input,select,button):focus-visible,#rim-portal-mockup .rim-trello-dialog :is(input,textarea,select,button):focus-visible{outline:2px solid #86b9da;outline-offset:2px}
+#rim-portal-mockup .rim-trello-search{display:flex;gap:10px;flex-wrap:wrap}
+#rim-portal-mockup .rim-trello-search input{flex:1;min-width:180px}
+#rim-portal-mockup .rim-trello-notice{background:#eaf3fa;border:1px solid #cfe0ee;color:#446981;border-radius:12px;padding:12px 15px;line-height:1.6}
+#rim-portal-mockup .rim-trello-notice[data-error="true"]{background:#fff5ed;border-color:#eed9c5;color:#966335}
+#rim-portal-mockup .rim-trello-pending{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 0;border-top:1px solid #cfdeea}
+#rim-portal-mockup .rim-trello-pending span{flex:1;min-width:160px}
+#rim-portal-mockup .rim-trello-lanes{display:flex;align-items:flex-start;gap:16px;overflow:auto;flex:1;min-height:0;padding:2px 2px 12px}
+#rim-portal-mockup .rim-trello-list{background:#e7eef4b3;border:1px solid #dce6ed;border-radius:17px;padding:12px;flex:0 0 295px;max-height:100%;display:flex;flex-direction:column;gap:11px;box-sizing:border-box}
+#rim-portal-mockup .rim-trello-list h3{font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:3px 2px;color:#415e74}
+#rim-portal-mockup .rim-trello-count{background:#fff9;border-radius:7px;padding:3px 7px;color:#72889b;font-size:11px}
+#rim-portal-mockup .rim-trello-cards{display:grid;gap:10px;overflow:auto;padding:1px 1px 5px}
+#rim-portal-mockup .rim-trello-card{display:block;width:100%;background:#fff;border:1px solid #dce6ed;border-radius:12px;padding:14px;text-align:left;color:#2b4559;box-shadow:0 2px 5px #233f5510;font:inherit}
+#rim-portal-mockup .rim-trello-card:hover{border-color:#99bfd9;box-shadow:0 4px 13px #233f5517}
+#rim-portal-mockup .rim-trello-card strong{font-size:13px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+#rim-portal-mockup .rim-trello-card p{font-size:11px;color:#7b8d9c;margin-top:9px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+#rim-portal-mockup .rim-trello-tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+#rim-portal-mockup .rim-trello-tag{border-radius:5px;background:#e8f1f8;color:#536f86;font-size:10px;padding:3px 7px}
+#rim-portal-mockup .rim-trello-tag[data-color="green"]{background:#e3f2e9;color:#398264}#rim-portal-mockup .rim-trello-tag[data-color="red"]{background:#fce9e8;color:#ad6562}#rim-portal-mockup .rim-trello-tag[data-color="yellow"]{background:#fff3d7;color:#9b8038}#rim-portal-mockup .rim-trello-tag[data-color="purple"]{background:#eee8f7;color:#8970a6}
+#rim-portal-mockup .rim-trello-empty{padding:14px;color:#8091a0;font-size:12px;line-height:1.7}
+#rim-portal-mockup .rim-trello-dialog{border:1px solid #dae4ec;border-radius:19px;padding:0;width:min(560px,calc(100% - 28px));max-height:90dvh;color:#29465b;background:#fff;box-shadow:0 25px 95px #152c4840;font:13px Inter,Arial,sans-serif}
+#rim-portal-mockup .rim-trello-dialog::backdrop{background:#1e344665;backdrop-filter:blur(4px)}
+#rim-portal-mockup .rim-trello-dialog form,#rim-portal-mockup .rim-trello-dialog article{padding:24px;display:grid;gap:15px}
+#rim-portal-mockup .rim-trello-dialog h3{font-size:18px;line-height:1.5;overflow-wrap:anywhere}
+#rim-portal-mockup .rim-trello-dialog label{display:grid;gap:7px;font-size:12px;font-weight:600}
+#rim-portal-mockup .rim-trello-dialog textarea{min-height:120px;resize:vertical}
+#rim-portal-mockup .rim-trello-dialog footer{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+#rim-portal-mockup .rim-trello-description{white-space:pre-wrap;line-height:1.8;color:#617b8e;overflow-wrap:anywhere;max-height:40dvh;overflow:auto}
+#rim-portal-mockup .rim-trello-dialog [role="alert"]{color:#a6603d;line-height:1.6}
+@media(max-width:700px){#rim-portal-mockup .rim-trello{padding:15px;gap:12px}#rim-portal-mockup .rim-trello-list{flex-basis:280px}#rim-portal-mockup .rim-trello-heading{width:100%}#rim-portal-mockup .rim-trello-dialog form,#rim-portal-mockup .rim-trello-dialog article{padding:20px}}
+</style>
+<script>
+(function(){
+ let actual=null;
+ const nodo=(tag,clase,texto)=>{const e=document.createElement(tag);if(clase)e.className=clase;if(texto!==undefined)e.textContent=texto;return e;};
+ const enlace=(texto,url)=>{const a=nodo('a','rim-trello-btn',texto);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;};
+ window.rimTrelloCerrar=function(){if(actual){actual.cerrar();actual=null;}};
+ window.rimTrelloAbrir=function(config){
+  if(actual&&actual.panel===config.panel){actual.actualizar();return;}
+  if(actual)actual.cerrar();actual=crearVista(config);actual.iniciar();
+ };
+ function crearVista(config){
+  const panel=config.panel;let vivo=true,revocado=false,ocupado=false,guardando=false,tableros=[],datos=null;
+  const principal=nodo('div','rim-trello'),barra=nodo('div','rim-trello-toolbar'),titulo=nodo('div','rim-trello-heading'),h=nodo('h2','','Trello'),sub=nodo('p','rim-trello-subtitle','Conectando el tablero…');titulo.append(h,sub);
+  const refrescar=nodo('button','rim-trello-btn','Actualizar'),nuevo=nodo('button','rim-trello-btn rim-trello-primary','+ Nueva tarjeta');refrescar.type=nuevo.type='button';nuevo.disabled=true;barra.append(titulo,refrescar,nuevo);
+  const filtros=nodo('div','rim-trello-search'),selector=nodo('select'),buscar=nodo('input');selector.setAttribute('aria-label','Tablero de Trello');buscar.type='search';buscar.placeholder='Buscar tarjeta, etiqueta o responsable…';buscar.setAttribute('aria-label','Buscar tarjetas');filtros.append(selector,buscar);
+  const aviso=nodo('div','rim-trello-notice'),pendientes=nodo('div','rim-trello-notice'),listas=nodo('div','rim-trello-lanes');aviso.setAttribute('role','status');pendientes.hidden=true;aviso.hidden=true;listas.setAttribute('aria-label','Listas y tarjetas');
+  principal.append(barra,filtros,aviso,pendientes,listas);panel.replaceChildren(principal);
+  const crear=nodo('dialog','rim-trello-dialog'),form=nodo('form');form.innerHTML='<h3>Nueva tarjeta</h3><label>Título<input name="nombre" required maxlength="200"></label><label>Descripción<textarea name="descripcion" maxlength="4000"></textarea></label><label>Lista<select name="lista" required></select></label><p role="alert" hidden></p><footer><button type="button" class="rim-trello-btn" data-cancelar>Cancelar</button><button type="submit" class="rim-trello-btn rim-trello-primary">Crear tarjeta</button></footer>';crear.append(form);
+  const detalle=nodo('dialog','rim-trello-dialog');panel.append(crear,detalle);
+  const vigente=()=>vivo&&config.vigente()&&panel.isConnected;
+  function mensaje(texto,error){if(!vigente())return;aviso.textContent=texto;aviso.dataset.error=String(!!error);aviso.hidden=!texto;}
+  async function rpc(nombre,args){
+   try{if(revocado)throw Error('ACCESO_DENEGADO: Tu acceso a Trello cambió. Recarga el Portal.');const r=await config.rpc(nombre,args||[]);if(!vigente())throw Error('VISTA_CERRADA');if(revocado)throw Error('ACCESO_DENEGADO: Tu acceso a Trello cambió. Recarga el Portal.');if(!r||r.exito!==true)throw Error(r?.mensaje||'No se confirmó la operación.');return r;}
+   catch(e){if(vigente()&&/ACCESO_DENEGADO/.test(e.message)){revocado=true;datos=null;listas.replaceChildren();pendientes.replaceChildren();pendientes.hidden=true;nuevo.disabled=true;crear.close();form.reset();detalle.close();detalle.replaceChildren();h.textContent='Trello';}if(vigente()&&/SESION_REQUERIDA/.test(e.message))config.sesionVencida();throw e;}
+  }
+  function opciones(select,seleccion){select.replaceChildren();(datos?.listas||[]).forEach(l=>select.add(new Option(l.nombre,l.id)));if(seleccion)select.value=seleccion;}
+  function tarjetasFiltradas(){const q=buscar.value.toLocaleLowerCase('es');return (datos?.tarjetas||[]).filter(c=>!q||[c.nombre,c.descripcion,...c.etiquetas.map(l=>l.nombre),...c.miembros.map(id=>datos.miembros.find(m=>m.id===id)?.nombre||'')].join(' ').toLocaleLowerCase('es').includes(q));}
+  function pintar(){
+   listas.replaceChildren();if(!datos)return;const visibles=tarjetasFiltradas();
+   datos.listas.forEach(l=>{const columna=nodo('section','rim-trello-list'),head=nodo('h3','',l.nombre),cards=visibles.filter(c=>c.lista===l.id).sort((a,b)=>a.pos-b.pos),cuenta=nodo('span','rim-trello-count',cards.length);head.append(cuenta);const cont=nodo('div','rim-trello-cards');
+    cards.forEach(c=>{const card=nodo('button','rim-trello-card');card.type='button';card.dataset.tarjeta=c.id;const tags=nodo('div','rim-trello-tags');c.etiquetas.forEach(t=>{const label=nodo('span','rim-trello-tag',t.nombre||t.color||'Etiqueta');label.dataset.color=t.color;tags.append(label);});if(tags.childElementCount)card.append(tags);card.append(nodo('strong','',c.nombre));
+     const extras=[];if(c.descripcion)extras.push(c.descripcion.slice(0,100)+(c.descripcion.length>100?'…':''));if(c.vence)extras.push((c.completa?'Completada · ':'Vence · ')+new Date(c.vence).toLocaleDateString('es-VE',{timeZone:'America/Caracas'}));if(c.miembros.length)extras.push(c.miembros.map(id=>datos.miembros.find(m=>m.id===id)?.nombre||'Miembro').join(', '));if(extras.length)card.append(nodo('p','',extras.join('\n')));card.onclick=()=>abrirTarjeta(c);cont.append(card);});
+    if(!cards.length)cont.append(nodo('div','rim-trello-empty','Sin tarjetas con estos filtros.'));columna.append(head,cont);listas.append(columna);
+   });
+   if(!datos.listas.length)listas.append(nodo('p','rim-trello-empty','Este tablero no tiene listas abiertas. Crea sus listas en Trello original.'));
+   pendientes.replaceChildren();pendientes.hidden=!datos.pendientes.length;
+   if(datos.pendientes.length)pendientes.append(nodo('p','','Hay creaciones por confirmar. Comprueba la tarjeta existente antes de volver a crearla.'));
+   datos.pendientes.forEach(p=>{const fila=nodo('div','rim-trello-pending');fila.append(nodo('span','',p.nombre));const candidatos=datos.tarjetas.filter(c=>c.nombre===p.nombre);if(candidatos.length){const elegir=nodo('select');elegir.setAttribute('aria-label','Tarjeta existente para '+p.nombre);candidatos.forEach(c=>elegir.add(new Option(c.nombre+' · '+(datos.listas.find(l=>l.id===c.lista)?.nombre||''),c.id)));const reconocer=nodo('button','rim-trello-btn','Confirmar tarjeta existente');reconocer.type='button';reconocer.onclick=async()=>{reconocer.disabled=true;try{await rpc('confirmarCreacionTrelloPortal',[selector.value,p.operacion,elegir.value]);await actualizar();}catch(e){mensaje(e.message,true);if(vigente())reconocer.disabled=false;}};fila.append(elegir,reconocer);}pendientes.append(fila);});
+  }
+  async function actualizar(){
+   if(ocupado||!selector.value||!vigente())return;ocupado=true;refrescar.disabled=true;sub.textContent='Actualizando tablero…';
+   try{const r=await rpc('obtenerTableroTrelloPortal',[selector.value]);datos=r;h.textContent=r.nombre;sub.textContent=r.tarjetas.length+' tarjetas · Actualizado '+new Date(r.actualizado).toLocaleTimeString('es-VE',{timeZone:'America/Caracas',hour:'2-digit',minute:'2-digit'});nuevo.disabled=!r.listas.length;mensaje('');pintar();}
+   catch(e){if(vigente()){sub.textContent=datos?'Se conserva la última vista recibida.':'Conexión pendiente';mensaje(e.message,true);}}
+   finally{ocupado=false;if(vigente())refrescar.disabled=false;}
+  }
+  function abrirNueva(){if(!datos||guardando)return;form.reset();form.dataset.operacion=Date.now()+'_'+crypto.randomUUID().replace(/-/g,'');opciones(form.elements.lista);form.querySelector('[role=alert]').hidden=true;crear.showModal();form.elements.nombre.focus();}
+  function abrirTarjeta(c){
+   if(guardando)return;detalle.replaceChildren();const ficha=nodo('article'),title=nodo('h3','',c.nombre),desc=nodo('div','rim-trello-description',c.descripcion||'Sin descripción.'),label=nodo('label','','Mover a'),select=nodo('select');select.setAttribute('aria-label','Lista de destino');opciones(select,c.lista);label.append(select);
+   const error=nodo('p');error.setAttribute('role','alert');error.hidden=true;const footer=nodo('footer'),cerrar=nodo('button','rim-trello-btn','Cerrar'),mover=nodo('button','rim-trello-btn rim-trello-primary','Mover tarjeta');cerrar.type=mover.type='button';cerrar.onclick=()=>detalle.close();if(c.url)footer.append(enlace('Ver en Trello',c.url));footer.append(cerrar,mover);ficha.append(title,desc,label,error,footer);detalle.append(ficha);detalle.showModal();
+   mover.onclick=async()=>{if(select.value===c.lista){detalle.close();return;}guardando=true;mover.disabled=cerrar.disabled=select.disabled=true;
+    try{await rpc('moverTarjetaTrelloPortal',[{tablero:selector.value,tarjeta:c.id,origen:c.lista,lista:select.value}]);detalle.close();await actualizar();mensaje('Tarjeta movida.');}
+    catch(e){if(vigente()){error.textContent=e.message;error.hidden=false;}}
+    finally{guardando=false;if(vigente())mover.disabled=cerrar.disabled=select.disabled=false;}
+   };
+  }
+  form.onsubmit=async e=>{e.preventDefault();if(guardando||!form.reportValidity())return;guardando=true;const submit=form.querySelector('[type=submit]'),cancelar=form.querySelector('[data-cancelar]'),error=form.querySelector('[role=alert]');submit.disabled=cancelar.disabled=true;form.querySelectorAll('input,textarea,select').forEach(e=>e.disabled=true);error.hidden=true;
+   try{const r=await rpc('crearTarjetaTrelloPortal',[{tablero:selector.value,operacion:form.dataset.operacion,nombre:form.elements.nombre.value,descripcion:form.elements.descripcion.value,lista:form.elements.lista.value}]);crear.close();await actualizar();mensaje(r.pendiente?(r.mensaje||'Falta confirmar la creación. Revisa las tarjetas existentes; no se reenviará automáticamente.'):'Tarjeta creada en Trello.',r.pendiente);}
+   catch(e){if(vigente()){if(/TRELLO_HTTP_(400|401|403|404|422|429)/.test(e.message))form.dataset.operacion=Date.now()+'_'+crypto.randomUUID().replace(/-/g,'');error.textContent=e.message;error.hidden=false;}}
+   finally{guardando=false;if(vigente()){submit.disabled=cancelar.disabled=false;form.querySelectorAll('input,textarea,select').forEach(e=>e.disabled=false);}}
+  };
+  form.querySelector('[data-cancelar]').onclick=()=>crear.close();nuevo.onclick=abrirNueva;refrescar.onclick=actualizar;buscar.oninput=pintar;selector.onchange=()=>{revocado=true;datos=null;listas.replaceChildren();actualizar();};
+  [crear,detalle].forEach(d=>d.addEventListener('cancel',e=>{if(guardando)e.preventDefault();}));
+  const timer=setInterval(()=>{if(vigente()&&!revocado&&!panel.hidden&&!panel.closest('[inert]')&&!document.hidden&&!guardando&&!crear.open&&!detalle.open)actualizar();},30000);
+  async function iniciar(){
+   try{const r=await rpc('obtenerTablerosTrelloPortal');tableros=r.tableros;selector.replaceChildren();tableros.forEach(t=>selector.add(new Option(t.nombre,t.clave)));if(tableros.length)barra.insertBefore(enlace('Abrir Trello original',tableros[0].url),nuevo);
+    if(!r.configurado){sub.textContent='Conexión por configurar';mensaje(r.propietario?'Para conectar el tablero, guarda PORTAL_TRELLO_API_KEY y PORTAL_TRELLO_TOKEN en las propiedades del proyecto Portal RIM. Consulta la guía de instalación; no pegues esas credenciales en el chat.':'Administración debe terminar la conexión con Trello para habilitar este tablero.');refrescar.disabled=true;return;}
+    await actualizar();
+   }catch(e){mensaje(e.message,true);}
+  }
+  return {panel,iniciar,actualizar,cerrar(){vivo=false;clearInterval(timer);crear.close();detalle.close();}};
+ }
+})();
+</script>

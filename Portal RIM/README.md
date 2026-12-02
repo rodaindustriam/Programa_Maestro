@@ -11,6 +11,8 @@ Entrada de Apps Script para Ventas, Compras y Proceso PAM con una sesión centra
 
 **Cabecera única y precarga inicial:** [ACTUALIZACION_INTEGRADA.md](ACTUALIZACION_INTEGRADA.md). Si ya utilizas el Portal, aplica esta actualización sobre las mismas implementaciones.
 
+**Trello para Kelvin y Paul:** [conexión del tablero de Data](../Trello/README.md). El adaptador se instala en el mismo proyecto del Portal y no participa en la precarga obligatoria.
+
 Instalación y propiedades: [INSTALACION.md](INSTALACION.md).
 
 Logística e Inventario conserva su acceso reservado en preparación; todavía no tiene aplicación de negocio implementada. Los permisos reales determinan qué iconos recibe cada usuario. El Portal no consulta ni modifica hojas de negocio.
