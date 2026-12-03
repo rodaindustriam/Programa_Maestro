@@ -3,15 +3,21 @@
 // RODAINDUSTRIA MARACAY C.A.
 // ========================================================
 
-// ID DE LA HOJA DE CÁLCULO CENTRAL (DONDE SE ENCUENTRAN Solicitudes_Pedidos y Comentarios_Tickets)
-// Coloca aquí el ID de tu Google Sheet:
-const SPREADSHEET_ID_CENTRAL = "TU_ID_AQUI"; 
+// Libro central compartido con PAM. La propiedad COMPRAS_SPREADSHEET_ID
+// tiene prioridad y se conserva al reemplazar archivos o publicar versiones.
+const SPREADSHEET_ID_CENTRAL = "1qzuGTk_Jvof6OTY2_WPiBjdpITWfeCibv0HNihKGCTA";
 
 function obtenerLibroCentral_() {
-  if (SPREADSHEET_ID_CENTRAL && SPREADSHEET_ID_CENTRAL.trim() !== "" && SPREADSHEET_ID_CENTRAL !== "TU_ID_AQUI") {
-    return SpreadsheetApp.openById(SPREADSHEET_ID_CENTRAL.trim());
+  var configurado = PropertiesService.getScriptProperties().getProperty('COMPRAS_SPREADSHEET_ID');
+  var id = String(configurado || SPREADSHEET_ID_CENTRAL || '').trim();
+  if (!/^[A-Za-z0-9_-]{20,100}$/.test(id) || id === 'TU_ID_AQUI') {
+    throw new Error('COMPRAS_LIBRO_CONFIG: Configura COMPRAS_SPREADSHEET_ID con el ID del libro central en las propiedades del proyecto Compras.');
   }
-  return SpreadsheetApp.getActiveSpreadsheet();
+  var libro;
+  try { libro = SpreadsheetApp.openById(id); }
+  catch (error) { throw new Error('COMPRAS_LIBRO_ACCESO: No se pudo abrir el libro central. Revisa COMPRAS_SPREADSHEET_ID y el acceso de la cuenta que ejecuta Compras. Detalle: ' + String(error && error.message || error)); }
+  if (!libro) throw new Error('COMPRAS_LIBRO_ACCESO: Google no devolvió el libro central. Revisa la configuración y los permisos del proyecto Compras.');
+  return libro;
 }
 
 function doGet(e) {

@@ -6,6 +6,8 @@ Esta actualización parte del HTML aprobado por Kelvin. Conserva el fondo y su a
 
 Conserva las URL, secretos y manifiestos que ya funcionan. No reemplaces `appsscript.json`. Todos los archivos nuevos indicados como HTML se crean como HTML en Apps Script, sin escribir la extensión en el nombre.
 
+**Conexión de Compras:** antes de reemplazar `Código.gs`, guarda el ID de su libro central en la propiedad `COMPRAS_SPREADSHEET_ID` del proyecto Compras. Consulta [la corrección de conexión](../Maestro_de_Compras/CORRECCION_LIBRO_CENTRAL.md).
+
 Publica primero los tres módulos actualizados y, después, el Portal. Entre las dos publicaciones no administres aún usuarios; los módulos nuevos conservan compatibilidad con el Portal anterior.
 
 | Proyecto | Actualizar archivos | Crear HTML |
