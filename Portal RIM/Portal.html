@@ -509,7 +509,7 @@
   preloadMotionFrame=requestAnimationFrame(dibujar);
  }
 
- function frameClear(){if(window.rimConfiguracionCerrar)rimConfiguracionCerrar();cargaSuave=false;if(window.rimTrelloCerrar)rimTrelloCerrar();animarPrecarga(false);loadRound++;clearTimeout(loadTimer);loading=false;ready=false;loadBusy=false;loads.clear();$('rim-portal-preload').hidden=true;frames.forEach(f=>{f.src='about:blank';f.remove();});frames.clear();opening.clear();active=null;}
+ function frameClear(){if(window.rimLogisticaCerrar)rimLogisticaCerrar();if(window.rimConfiguracionCerrar)rimConfiguracionCerrar();cargaSuave=false;if(window.rimTrelloCerrar)rimTrelloCerrar();animarPrecarga(false);loadRound++;clearTimeout(loadTimer);loading=false;ready=false;loadBusy=false;loads.clear();$('rim-portal-preload').hidden=true;frames.forEach(f=>{f.src='about:blank';f.remove();});frames.clear();opening.clear();active=null;}
  function loginShow(message=''){
  $('rim-portal-restoring').hidden=true;
   epoch++;token='';profile=null;apps=[];storage(null);cancelLogin();frameClear();popoverClose();
@@ -540,15 +540,15 @@
   const app=apps.find(a=>a.id===id);if(!profile || !app || !app.disponible || (loading&&!precarga&&!cargaSuave))return;
   if(app.nativa){
    if(precarga)return;
-   if(newTab&&id==='configuracion')return;
+   if(newTab&&['configuracion','logistica'].includes(id))return;
    if(newTab){const tab=window.open('about:blank','_blank');if(!tab){toast('Permite las ventanas emergentes para abrir Trello.');return;}tab.opener=null;tab.location.href=app.url;return;}
    workspace(id);
    if(!reload&&frames.has(id))return;
-   const abrir=id==='configuracion'?window.rimConfiguracionAbrir:window.rimTrelloAbrir;
+   const abrir=({configuracion:window.rimConfiguracionAbrir,trello:window.rimTrelloAbrir,logistica:window.rimLogisticaAbrir})[id];
    if(typeof abrir!=='function'){$('rim-portal-message').textContent='Falta instalar el HTML de esta aplicación en el proyecto Portal RIM.';$('rim-portal-message').hidden=false;return;}
    let panel=frames.get(id);if(!panel){panel=document.createElement('section');panel.className='rim-native-frame';panel.setAttribute('aria-label',app.nombre);frames.set(id,panel);$('rim-portal-frames').append(panel);}
    const revision=epoch,sesion=token;$('rim-portal-message').hidden=true;
-   abrir({panel:panel,vigente:()=>epoch===revision,rpc:(nombre,args)=>limitedRpc(nombre,(args||[]).concat([sesion])),sesionVencida:mensaje=>loginShow(mensaje||'Tu sesión venció. Ingresa nuevamente.')});return;
+   abrir({panel:panel,vigente:()=>epoch===revision,rpc:(nombre,args)=>limitedRpc(nombre,(args||[]).concat([sesion])),abrirAplicacion:id=>openApp(id),sesionVencida:mensaje=>loginShow(mensaje||'Tu sesión venció. Ingresa nuevamente.')});return;
   }
   if(!newTab && !precarga)workspace(id);
   if(!reload && !newTab && (frames.has(id)||opening.has(id)))return;
@@ -574,7 +574,7 @@
   const app=apps.find(a=>a.id===active);
   $('rim-portal-app-title').textContent=app?app.nombre:'Portal RIM';
   $('rim-portal-breadcrumb').textContent=app?'Portal / '+app.nombre:'Rodaindustria Maracay';
-  $('rim-portal-reload').disabled=(!ready&&!cargaSuave) || !app || (loading&&!cargaSuave);$('rim-portal-newtab').disabled=(!ready&&!cargaSuave) || !app || app.id==='configuracion' || (loading&&!cargaSuave);
+  $('rim-portal-reload').disabled=(!ready&&!cargaSuave) || !app || (loading&&!cargaSuave);$('rim-portal-newtab').disabled=(!ready&&!cargaSuave) || !app || ['configuracion','logistica'].includes(app.id) || (loading&&!cargaSuave);
   document.querySelector('.rim-topbar').inert=loading&&!cargaSuave;$('rim-portal-main').inert=loading&&!cargaSuave;$('rim-portal-workspace').inert=loading&&!cargaSuave;
  }
  function limitedRpc(name,args){

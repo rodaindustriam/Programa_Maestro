@@ -12,10 +12,10 @@ function context(folder){
  function load(file){vm.runInContext(fs.readFileSync(path.join(root,folder,file),'utf8'),ctx,{filename:folder+'/'+file});}
  return {ctx,props,cache,load,setActive(email){active=email}};
 }
-const hub=context('Portal RIM');['Código.gs','SeguridadPortal.gs','ConexionModulos.gs','TrelloConexion.gs','ConfiguracionPortal.gs'].forEach(hub.load);
+const hub=context('Portal RIM');['Código.gs','SeguridadPortal.gs','ConexionModulos.gs','TrelloConexion.gs','ConfiguracionPortal.gs','LogisticaServidor.gs'].forEach(hub.load);
 hub.ctx.prepararPortalRIM();const central=hub.ctx.restaurarSesionPortal('');assert(central.token);assert.equal(central.usuario.email,'alzurokelvin17@gmail.com');assert.equal(central.usuario.apps.length,6);
 const secretBefore=hub.props.get('PORTAL_SECRETO_VENTAS');hub.ctx.prepararPortalRIM();assert.equal(hub.props.get('PORTAL_SECRETO_VENTAS'),secretBefore,'Reconfigurar conserva secretos y URL');
-const apps=hub.ctx.obtenerPortal(central.token).apps;assert.equal(apps.filter(a=>a.disponible).length,5);assert.equal(apps.find(a=>a.id==='logistica').disponible,false);
+const apps=hub.ctx.obtenerPortal(central.token).apps;assert.equal(apps.filter(a=>a.disponible).length,6);assert.equal(apps.find(a=>a.id==='logistica').disponible,true);
 const modules={};
 const settings={ventas:['Maestro_de_Ventas','Seguridad.gs','obtenerSesion','Index'],compras:['Maestro_de_Compras','SeguridadCompras.gs','obtenerSesionCompras','Compras'],pam:['Proceso_PAM','SeguridadPAM.gs','obtenerSesionPAM','PAM']};
 let bridgeCalls=0,outage=false;
@@ -65,3 +65,5 @@ for(const dir of ['Portal RIM','Maestro_de_Ventas','Maestro_de_Compras','Proceso
 console.log('SSO: precarga confirmada y aislada por sesión; vista integrada/independiente; sesión única → tres módulos; canje de un uso; audiencia, firma, vencimiento y repetición; permisos; caída de conexión; revocación global; sintaxis: OK.');
 
 module.exports={context,hub,modules,settings,session,root};
+
+assert(hub.ctx.doGet({parameter:{}}).getContent().includes(fs.readFileSync(path.join(root,'Portal RIM/Logistica.html'),'utf8')),'El HTML nativo conserva literales de dólar sin sustituciones de String.replace');

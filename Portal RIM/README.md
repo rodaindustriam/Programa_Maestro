@@ -19,7 +19,7 @@ Entrada de Apps Script para Ventas, Compras y Proceso PAM con una sesión centra
 
 Instalación y propiedades: [INSTALACION.md](INSTALACION.md).
 
-Logística e Inventario conserva su acceso reservado en preparación; todavía no tiene aplicación de negocio implementada. Los permisos reales determinan qué iconos recibe cada usuario. El Portal no consulta ni modifica hojas de negocio.
+**Logística e Inventario:** [instalación e importación inicial](../Logistica/INSTALACION.md). App nativa con tránsito internacional, lectura del tránsito nacional de Compras, proveedores y cuentas por pagar. Usa tablas propias `Log_` en el libro central; no modifica los pedidos de Compras. Los permisos determinan los iconos y el acceso financiero.
 
 Prueba de servidor sin dependencias: `node 'Portal RIM/tests/sso.test.js'`.
 Prueba opcional de navegador con Playwright y Chromium: `node 'Portal RIM/tests/browser.test.js'`. Usa servicios simulados y guarda capturas en el directorio temporal. Puede configurarse `CHROMIUM_PATH` y `RIM_ARTIFACT_DIR`.

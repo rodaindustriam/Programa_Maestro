@@ -1,10 +1,11 @@
-// Portal RIM: entrada central, sin acceso directo a las hojas de negocio.
+// Portal RIM: entrada central y aplicaciones nativas autorizadas por perfil.
 function doGet(e){
  if(e && e.parameter && e.parameter.state)return portalCallbackOAuth_(e);
  var html=HtmlService.createHtmlOutputFromFile('Portal').getContent(),trello='';
  try{trello=HtmlService.createHtmlOutputFromFile('Trello').getContent();}catch(e){}
  try{trello+=HtmlService.createHtmlOutputFromFile('Configuracion').getContent();}catch(e){}
- return HtmlService.createHtmlOutput(html.replace('</body>',trello+'</body>')).setTitle('Portal RIM · Rodaindustria Maracay').addMetaTag('viewport','width=device-width, initial-scale=1');
+ try{trello+=HtmlService.createHtmlOutputFromFile('Logistica').getContent();}catch(e){}
+ return HtmlService.createHtmlOutput(html.replace('</body>',function(){return trello+'</body>';})).setTitle('Portal RIM · Rodaindustria Maracay').addMetaTag('viewport','width=device-width, initial-scale=1');
 }
 function portalPropietario_(){
  var activo=String(Session.getActiveUser().getEmail()||'').toLowerCase(),efectivo=String(Session.getEffectiveUser().getEmail()||'').toLowerCase();
@@ -12,7 +13,7 @@ function portalPropietario_(){
  return activo;
 }
 function portalApp_(id){
- var apps={configuracion:{nombre:'Configuraciones',icono:'settings',color:'rim-logistics',descripcion:'Usuarios, permisos y funcionamiento'},trello:{nombre:'Trello',icono:'trello',color:'rim-sales',descripcion:'Tablero de Data, Costo e Inventario'},ventas:{nombre:'Maestro de Ventas',icono:'bag-dollar',color:'rim-sales',descripcion:'Catálogo, cotizaciones y pedidos'},compras:{nombre:'Maestro de Compras',icono:'package-search',color:'rim-buy',descripcion:'Proveedores y reabastecimiento'},pam:{nombre:'Proceso PAM',icono:'workflow',color:'rim-pam',descripcion:'D.R.D., Procura y Data'},logistica:{nombre:'Logística e Inventario',icono:'warehouse',color:'rim-logistics',descripcion:'Recepción, almacenes y despachos'}};
+ var apps={configuracion:{nombre:'Configuraciones',icono:'settings',color:'rim-logistics',descripcion:'Usuarios, permisos y funcionamiento'},trello:{nombre:'Trello',icono:'trello',color:'rim-sales',descripcion:'Tablero de Data, Costo e Inventario'},ventas:{nombre:'Maestro de Ventas',icono:'bag-dollar',color:'rim-sales',descripcion:'Catálogo, cotizaciones y pedidos'},compras:{nombre:'Maestro de Compras',icono:'package-search',color:'rim-buy',descripcion:'Proveedores y reabastecimiento'},pam:{nombre:'Proceso PAM',icono:'workflow',color:'rim-pam',descripcion:'D.R.D., Procura y Data'},logistica:{nombre:'Logística e Inventario',icono:'warehouse',color:'rim-logistics',descripcion:'Tránsito nacional e internacional, proveedores y cuentas'}};
  if(!Object.prototype.hasOwnProperty.call(apps,id))throw new Error('APP_NO_AUTORIZADA: Aplicación desconocida.');
  return apps[id];
 }
@@ -23,7 +24,7 @@ function portalUrl_(id){
 }
 function obtenerPortal(token){
  var u=portalUsuario_(token);
- return {usuario:u,parametros:typeof portalParametros_==='function'?portalParametros_():{},apps:u.apps.map(function(id){var a=portalApp_(id);if(id==='configuracion')return {id:id,nombre:a.nombre,icono:a.icono,color:a.color,descripcion:a.descripcion,disponible:true,nativa:true,precarga:false,estado:'Administración'};if(id==='trello'){var servicio=typeof PORTAL_TRELLO_TABLEROS_!=='undefined'&&typeof portalTrelloConfigurado_==='function';return {id:id,nombre:a.nombre,icono:a.icono,color:a.color,descripcion:a.descripcion,disponible:servicio,nativa:true,precarga:false,url:servicio?PORTAL_TRELLO_TABLEROS_.data.url:'',estado:!servicio?'Actualizar conexión':portalTrelloConfigurado_()?'Disponible':'Conectar Trello'};}return {id:id,nombre:a.nombre,icono:a.icono,color:a.color,descripcion:a.descripcion,disponible:id!=='logistica' && !!portalUrl_(id),estado:id==='logistica'?'En preparación':portalUrl_(id)?'Disponible':'Pendiente de conexión'};})};
+ return {usuario:u,parametros:typeof portalParametros_==='function'?portalParametros_():{},apps:u.apps.map(function(id){var a=portalApp_(id);if(id==='logistica'){var disponible=typeof obtenerLogisticaPortal==='function';return {id:id,nombre:a.nombre,icono:a.icono,color:a.color,descripcion:a.descripcion,disponible:disponible,nativa:true,precarga:false,estado:disponible?'Disponible':'Actualizar Logística'};}if(id==='configuracion')return {id:id,nombre:a.nombre,icono:a.icono,color:a.color,descripcion:a.descripcion,disponible:true,nativa:true,precarga:false,estado:'Administración'};if(id==='trello'){var servicio=typeof PORTAL_TRELLO_TABLEROS_!=='undefined'&&typeof portalTrelloConfigurado_==='function';return {id:id,nombre:a.nombre,icono:a.icono,color:a.color,descripcion:a.descripcion,disponible:servicio,nativa:true,precarga:false,url:servicio?PORTAL_TRELLO_TABLEROS_.data.url:'',estado:!servicio?'Actualizar conexión':portalTrelloConfigurado_()?'Disponible':'Conectar Trello'};}return {id:id,nombre:a.nombre,icono:a.icono,color:a.color,descripcion:a.descripcion,disponible:id!=='logistica' && !!portalUrl_(id),estado:id==='logistica'?'En preparación':portalUrl_(id)?'Disponible':'Pendiente de conexión'};})};
 }
 function restaurarSesionPortal(token){
  if(token){var u=portalUsuario_(token),p=typeof portalParametros_==='function'?portalParametros_():null;if(p&&p.recordarSesion&&u.vence<Date.now()+p.sesionDias*43200000){portalGuardarSesion_(token,{email:u.email,nombre:u.nombre,vence:Date.now()+p.sesionDias*86400000});u=portalUsuario_(token);}return {token:token,usuario:u};}

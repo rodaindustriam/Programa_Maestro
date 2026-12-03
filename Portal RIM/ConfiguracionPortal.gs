@@ -1,7 +1,7 @@
 // Configuración central. Los perfiles se verifican en el servidor en cada petición.
 var PORTAL_USUARIO_PREFIJO_='PORTAL_USUARIO_V2:';
 var PORTAL_PARAMETROS_='PORTAL_PARAMETROS_V2';
-var PORTAL_ROLES_MODULO_={ventas:['vendedor','supervisora','propietario'],compras:['procura','lprocura','administradora','desarrollador'],pam:['ventas','supervision','procura','data','administrador']};
+var PORTAL_ROLES_MODULO_={ventas:['vendedor','supervisora','propietario'],compras:['procura','lprocura','administradora','desarrollador'],pam:['ventas','supervision','procura','data','administrador'],logistica:['consulta','operador','administrador']};
 function portalParametros_(){
  var d={revision:0,sesionDias:30,recordarSesion:true,cacheHabilitado:true,cacheMaxHoras:24,refrescoSegundos:30,inventarioSegundos:300,versionCache:1};
  var raw=PropertiesService.getScriptProperties().getProperty(PORTAL_PARAMETROS_);if(raw)Object.assign(d,JSON.parse(raw));return d;
@@ -13,7 +13,7 @@ function portalUsuarioSemilla_(email){
   if(a==='ventas')m.ventas={rol:owner?'propietario':sup?'supervisora':'vendedor'};
   if(a==='compras')m.compras={rol:owner?'desarrollador':email==='rodaindustriamaracay.compras03@gmail.com'?'administradora':email==='logisticadeprocurarodaindustri@gmail.com'?'lprocura':'procura'};
   if(a==='pam')m.pam={rol:owner||email==='rodaindustriamaracay.compras03@gmail.com'?'administrador':email==='analistadecostosrodaindustriam@gmail.com'?'data':sup?'supervision':embudos.hasOwnProperty(email)?'ventas':'procura',embudo_id:embudos[email]||''};
-  if(a==='trello')m.trello={tableros:['data']};if(a==='logistica')m.logistica={};
+  if(a==='trello')m.trello={tableros:['data']};if(a==='logistica')m.logistica={rol:owner?'administrador':'consulta',finanzas:owner};
  });
  return {email:email,nombre:b.nombre,cargo:b.rol,activo:true,administrar:owner,revision:0,versionSesion:0,modulos:m};
 }
@@ -51,9 +51,9 @@ function guardarUsuarioPortal(datos,token){
  var actor=portalExigirAdministrador_(token);datos=datos||{};var email=String(datos.email||'').trim().toLowerCase(),nombre=String(datos.nombre||'').trim(),cargo=String(datos.cargo||'').trim(),modulos={};
  if(!/^[^\s@]{1,100}@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email)||email.length>200||!nombre||nombre.length>100||cargo.length>80)throw new Error('CONFIG_CAMPOS: Revisa el correo, nombre y cargo.');
  Object.keys(datos.modulos||{}).forEach(function(a){
-  var g=datos.modulos[a];if(Object.prototype.hasOwnProperty.call(PORTAL_ROLES_MODULO_,a)){if(!g||PORTAL_ROLES_MODULO_[a].indexOf(g.rol)<0)throw new Error('CONFIG_PERMISOS: Rol no válido para '+a);modulos[a]={rol:g.rol};if(a==='pam'){var id=String(g.embudo_id||'');if(id&&!/^[1-9][0-9]{0,19}$/.test(id))throw new Error('CONFIG_EMBUDO: Identificador de embudo no válido.');modulos[a].embudo_id=id;if(g.rol==='ventas'&&!id&&email!=='komo.rodaindustria04@gmail.com')throw new Error('CONFIG_EMBUDO: Asigna el embudo de Kommo para Ventas en PAM.');}}
+  var g=datos.modulos[a];if(Object.prototype.hasOwnProperty.call(PORTAL_ROLES_MODULO_,a)){if(!g||PORTAL_ROLES_MODULO_[a].indexOf(g.rol)<0)throw new Error('CONFIG_PERMISOS: Rol no válido para '+a);modulos[a]={rol:g.rol};if(a==='logistica')modulos[a].finanzas=g.finanzas===true;if(a==='pam'){var id=String(g.embudo_id||'');if(id&&!/^[1-9][0-9]{0,19}$/.test(id))throw new Error('CONFIG_EMBUDO: Identificador de embudo no válido.');modulos[a].embudo_id=id;if(g.rol==='ventas'&&!id&&email!=='komo.rodaindustria04@gmail.com')throw new Error('CONFIG_EMBUDO: Asigna el embudo de Kommo para Ventas en PAM.');}}
   else if(a==='trello'){if(!g||!Array.isArray(g.tableros)||g.tableros.some(function(k){return k!=='data';})||!g.tableros.length)throw new Error('CONFIG_TRELLO: Selecciona el tablero autorizado.');modulos.trello={tableros:['data']};}
-  else if(a==='logistica')modulos.logistica={};else throw new Error('CONFIG_PERMISOS: Aplicación desconocida.');
+  else throw new Error('CONFIG_PERMISOS: Aplicación desconocida.');
  });
  if(typeof datos.activo!=='boolean'||typeof datos.administrar!=='boolean')throw new Error('CONFIG_CAMPOS: Confirma el estado y permiso administrativo.');
  var activo=datos.activo===true,administrar=datos.administrar===true;

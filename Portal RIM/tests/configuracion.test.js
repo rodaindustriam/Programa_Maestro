@@ -23,3 +23,10 @@ all=t.obtenerConfiguracionesPortal(owner);const params={...all.parametros,conexi
 const version=t.portalParametros_().versionCache;t.renovarCachePortal(owner);assert.equal(t.portalParametros_().versionCache,version+1);
 assert(t.obtenerConfiguracionesPortal(owner).auditoria.length>=3);
 console.log('Configuración: administrador, alta real en Ventas/Compras/PAM, roles y embudo, revocación, propietario protegido, parámetros, conflictos y auditoría: OK.');
+
+const correoLog='logistica.prueba@example.com';
+t.guardarUsuarioPortal({email:correoLog,nombre:'Logística prueba',cargo:'Logística',activo:true,administrar:false,revision:0,modulos:{logistica:{rol:'operador',finanzas:true}}},owner);
+let registroLog=t.portalRegistroUsuario_(correoLog);assert.equal(registroLog.modulos.logistica.rol,'operador');assert.equal(registroLog.modulos.logistica.finanzas,true);
+assert(t.obtenerPortal(session(correoLog)).apps.some(a=>a.id==='logistica'&&a.disponible===true));
+t.guardarUsuarioPortal({...registroLog,modulos:{logistica:{rol:'consulta',finanzas:false}}},owner);registroLog=t.portalRegistroUsuario_(correoLog);assert.equal(registroLog.modulos.logistica.finanzas,false);assert.equal(registroLog.modulos.logistica.rol,'consulta');
+console.log('Configuración Logística: asignación de perfil y permiso financiero independiente: OK.');

@@ -1,0 +1,7 @@
+# Los datos de negocio deben permanecer privados.
+*.xlsx
+*.xls
+*.csv
+*datos-iniciales*.json
+datos/
+__pycache__/
