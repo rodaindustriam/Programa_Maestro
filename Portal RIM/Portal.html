@@ -303,12 +303,12 @@
       overflow:visible;
       filter:drop-shadow(0 5px 8px #34465d1c);
       transform-origin:50% 50%;
-      animation:rim-gear-spin 4.8s linear infinite;
+      animation:none;
       will-change:transform;
     }
     #rim-portal-mockup .rim-preload-rotor{
       transform-box:view-box;
-      transform-origin:64px 64px;
+      transform-origin:0 0;
       will-change:transform;
     }
 
@@ -524,10 +524,13 @@
   const anterior=visita(),suave=parametros.cacheHabilitado!==false&&anterior&&anterior.email===profile.email&&anterior.revision===(profile.revision||0)&&anterior.cache===(parametros.versionCache||1)&&Date.now()-anterior.fecha<(parametros.cacheMaxHoras||24)*3600000;
   renderHome();iniciarPrecarga(false,null,!!suave);
  }
+ function estadoAplicacion(app){
+  const l=loads.get(app.id);return app.id==='compras'&&l&&l.estado!=='LISTO'&&ready?'Confirmación pendiente':app.estado;
+ }
  function renderHome(){
   if(!profile || (loading&&!cargaSuave))return;
   active=null;frames.forEach(f=>f.hidden=true);$('rim-portal-workspace').hidden=true;$('rim-portal-main').hidden=false;popoverClose();headerState();
-  $('rim-portal-main').innerHTML='<div class="rim-home-title"><div><div class="rim-overline">Portal de aplicaciones</div><h1>Todo RIM, <span>en un solo lugar.</span></h1><p>Elige una aplicación para comenzar.</p></div></div><div class="rim-app-grid">'+apps.map(a=>'<button class="rim-app" type="button" data-app="'+esc(a.id)+'"'+(a.disponible?'':' disabled')+'><span class="rim-app-icon '+esc(a.color)+'">'+icon(a.icono)+'</span><strong>'+esc(a.nombre)+'</strong><p>'+esc(a.descripcion)+'</p><span class="rim-app-state">'+esc(a.estado)+'</span></button>').join('')+'</div><div class="rim-home-foot"><span>Impulsando el desarrollo industrial</span><span>'+esc(profile.rol)+'</span></div>';
+  $('rim-portal-main').innerHTML='<div class="rim-home-title"><div><div class="rim-overline">Portal de aplicaciones</div><h1>Todo RIM, <span>en un solo lugar.</span></h1><p>Elige una aplicación para comenzar.</p></div></div><div class="rim-app-grid">'+apps.map(a=>'<button class="rim-app" type="button" data-app="'+esc(a.id)+'"'+(a.disponible?'':' disabled')+'><span class="rim-app-icon '+esc(a.color)+'">'+icon(a.icono)+'</span><strong>'+esc(a.nombre)+'</strong><p>'+esc(a.descripcion)+'</p><span class="rim-app-state">'+esc(estadoAplicacion(a))+'</span></button>').join('')+'</div><div class="rim-home-foot"><span>Impulsando el desarrollo industrial</span><span>'+esc(profile.rol)+'</span></div>';
  }
  function workspace(id){
   active=id;const app=apps.find(a=>a.id===id);$('rim-portal-main').hidden=true;$('rim-portal-workspace').hidden=false;headerState();
@@ -605,6 +608,34 @@
   loads.set(app,{estado:'ABRIENDO',avance:0,id:'',desde:Date.now(),expirada:false,reintentos:intentos,errorDesde:0,agotada:false});
   mostrarProgreso();await openApp(app,true,false,true);
  }
+ // Confirmar en segundo plano nunca reabre ni sustituye una interfaz en uso.
+ function confirmarComprasPendiente(revision,round,id,intento=0){
+  if(!id||intento>=12)return;
+  loadTimer=setTimeout(async()=>{
+   if(revision!==epoch||round!==loadRound||!ready||loading)return;
+   const l=loads.get('compras');if(!l||l.id!==id||l.estado==='LISTO')return;
+   try{
+    const respuesta=await limitedRpc('consultarPrecargaPortal',[[id],token]);
+    if(revision!==epoch||round!==loadRound||loads.get('compras')!==l)return;
+    const r=respuesta.find(x=>x.app==='compras'&&x.id===id);
+    if(r&&r.estado==='LISTO'){l.estado='LISTO';l.avance=1;mostrarProgreso();const etiqueta=root.querySelector('.rim-app[data-app="compras"] .rim-app-state'),app=apps.find(a=>a.id==='compras');if(etiqueta&&app)etiqueta.textContent=app.estado;return;}
+   }catch(error){if(revision!==epoch||round!==loadRound)return;if(/SESION_REQUERIDA/.test(error.message)){loginShow('Tu sesión venció. Ingresa nuevamente.');return;}}
+   confirmarComprasPendiente(revision,round,id,intento+1);
+  },5000);
+ }
+ // PAM es la referencia de salida cuando sólo falta la confirmación de Compras.
+ // El acceso no equivale a marcar Compras como LISTO ni a reiniciar su marco.
+ function completarPrecarga(target){
+  const requeridas=apps.filter(a=>a.disponible&&a.precarga!==false);
+  const completas=requeridas.every(a=>loads.get(a.id)?.estado==='LISTO');
+  const salidaPAM=requeridas.some(a=>a.id==='pam')&&loads.get('pam')?.estado==='LISTO'&&requeridas.filter(a=>a.id!=='compras').every(a=>loads.get(a.id)?.estado==='LISTO');
+  if(!completas&&!salidaPAM)return false;
+  mostrarProgreso();
+  visita({email:profile.email,revision:profile.revision||0,cache:parametros.versionCache||1,fecha:Date.now()});loading=false;ready=true;cargaSuave=false;clearTimeout(loadTimer);$('rim-portal-preload').hidden=true;animarPrecarga(false);headerState();
+  const destino=active||target;if(destino&&frames.has(destino))workspace(destino);else renderHome();
+  if(!completas){toast('PAM está listo. Puedes continuar; la confirmación de Compras sigue pendiente.');confirmarComprasPendiente(epoch,loadRound,loads.get('compras')?.id);}
+  return true;
+ }
  async function consultarProgreso(revision,target,round){
   if(revision!==epoch || round!==loadRound || !loading || loadBusy)return;
   const pending=[...loads.values()].filter(l=>l.estado!=='LISTO' && l.id && !l.expirada);
@@ -628,6 +659,7 @@
    }finally{if(revision===epoch && round===loadRound)loadBusy=false;}
   }
   if(revision!==epoch || round!==loadRound || !loading)return;
+  if(completarPrecarga(target))return;
   const recuperar=[];
   loads.forEach((l,app)=>{
    if(l.estado==='LISTO'||l.agotada||opening.has(app))return;
@@ -642,10 +674,7 @@
    if(revision!==epoch || round!==loadRound)return;
   }
   mostrarProgreso();
-  if(apps.filter(a=>a.disponible&&a.precarga!==false).every(a=>loads.get(a.id)?.estado==='LISTO')){
-   visita({email:profile.email,revision:profile.revision||0,cache:parametros.versionCache||1,fecha:Date.now()});loading=false;ready=true;cargaSuave=false;$('rim-portal-preload').hidden=true;animarPrecarga(false);headerState();
-   const destino=active||target;if(destino&&frames.has(destino))workspace(destino);else renderHome();return;
-  }
+  if(completarPrecarga(target))return;
   if([...loads.values()].some(l=>l.estado!=='LISTO' && !l.agotada))loadTimer=setTimeout(()=>consultarProgreso(revision,target,round),1500);
  }
  function cancelLogin(){loginRevision++;clearTimeout(loginTimer);if(popup && !popup.closed)popup.close();popup=null;$('rim-login-email').disabled=false;$('rim-login-button').disabled=false;$('rim-login-native').disabled=false;$('rim-login-cancel').hidden=true;}

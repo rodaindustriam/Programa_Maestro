@@ -105,4 +105,4 @@ node 'Portal RIM/tests/trello-browser.test.js'
 node Proceso_PAM/tests/productos-catalogo.test.js
 ```
 
-Las pruebas usan servicios simulados. Se comprueba administración, alta en módulos sin directorios estáticos, revocación, aislamiento de permisos, restauración sin formulario, copias persistentes y actualización diferida. La prueba heredada de animación conserva su fallo previo de muestreo de colores; se conservan los colores y el movimiento aprobados por Kelvin. Se corrige un primer fotograma con tiempo negativo que podía interrumpir la animación.
+Las pruebas usan servicios simulados. Se comprueba administración, alta en módulos sin directorios estáticos, revocación, aislamiento de permisos, restauración sin formulario, copias persistentes y actualización diferida. La corrección posterior de salida por PAM y giro centrado se documenta en [CORRECCION_PRECARGA_PAM.md](CORRECCION_PRECARGA_PAM.md).

@@ -6,6 +6,8 @@ const html=fs.readFileSync(path.join(root,'Portal RIM/Portal.html'),'utf8'),clea
  try{
  for(const scenario of ['transient','stalled','bounded']){
   hub.setActive('alzurokelvin17@gmail.com');
+  // Sin PAM: se conserva la recuperación completa; la salida por PAM se prueba aparte.
+  hub.ctx.PORTAL_PERFILES_['alzurokelvin17@gmail.com'].apps=['ventas','compras'];
   const ctx=await browser.newContext({viewport:{width:1280,height:900}}),page=await ctx.newPage(),errors=[],opened={ventas:[],compras:[],pam:[]},reads={};let mode=scenario,pollFailed=false,releaseError,releaseProvider;
   page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(10000);await page.clock.install();
   const urls=Object.fromEntries(Object.keys(modules).map(a=>[a,hub.ctx.portalUrl_(a)]));
@@ -44,9 +46,9 @@ const html=fs.readFileSync(path.join(root,'Portal RIM/Portal.html'),'utf8'),clea
    else body='<!doctype html><meta charset="UTF-8"><p>Aplicación preparada</p><script>window.estadoConservado="edición en curso";google.script.run.withSuccessHandler(function(){}).withFailureHandler(function(){}).registrarCargaPortal("LISTO",'+JSON.stringify(boot.token)+');</script>';
    return route.fulfill({body,contentType:'text/html'});
   });
-  await page.goto('https://recovery-rim.test/');await page.waitForFunction(()=>document.querySelectorAll('#rim-portal-frames iframe').length===3);
-  await page.frameLocator('iframe[title="Maestro de Ventas"]').locator('p').waitFor({state:'attached'});await page.frameLocator('iframe[title="Proceso PAM"]').locator('p').waitFor({state:'attached'});
-  const sf=page.frames().find(f=>f.url().startsWith(urls.ventas)),pf=page.frames().find(f=>f.url().startsWith(urls.pam));
+  await page.goto('https://recovery-rim.test/');await page.waitForFunction(()=>document.querySelectorAll('#rim-portal-frames iframe').length===2);
+  await page.frameLocator('iframe[title="Maestro de Ventas"]').locator('p').waitFor({state:'attached'});
+  const sf=page.frames().find(f=>f.url().startsWith(urls.ventas));
   async function tick(ms){await page.clock.runFor(ms);await new Promise(r=>setTimeout(r,15));}
   if(scenario==='transient'){
    for(let i=0;i<30&&await page.locator('#rim-portal-preload').isVisible();i++)await tick(2500);
@@ -65,7 +67,7 @@ const html=fs.readFileSync(path.join(root,'Portal RIM/Portal.html'),'utf8'),clea
    assert.equal(await page.locator('#rim-portal-preload').isVisible(),false,'Se recupera sólo la aplicación detenida');
   }
   const record=JSON.parse(hub.props.get(hub.ctx.PORTAL_CARGA_PREFIJO_+opened.compras.at(-1).carga_id));assert.equal(record.estado,'LISTO','Un ERROR tardío no degrada LISTO');
-  assert.equal(opened.ventas.length,1);assert.equal(opened.pam.length,1);assert.equal(page.frames().find(f=>f.url().startsWith(urls.ventas)),sf);assert.equal(page.frames().find(f=>f.url().startsWith(urls.pam)),pf);assert.equal(await sf.evaluate(()=>window.estadoConservado),'edición en curso');
+  assert.equal(opened.ventas.length,1);assert.equal(opened.pam.length,0);assert.equal(page.frames().find(f=>f.url().startsWith(urls.ventas)),sf);assert.equal(await sf.evaluate(()=>window.estadoConservado),'edición en curso');
   assert.deepEqual(errors,[]);await ctx.close();console.log('Precarga recuperable: '+scenario+' OK.');
  }
  }finally{await browser.close();}

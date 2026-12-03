@@ -16,9 +16,10 @@ const html=fs.readFileSync(path.join(root,'Portal RIM/Portal.html'),'utf8');
    await page.addStyleTag({content:'*{animation:none!important;transition:none!important}'});
    await page.clock.runFor(120);const rotor=page.locator('.rim-preload-rotor'),luz=page.locator('.rim-preload-light').first();
    const antes=await rotor.evaluate(e=>[e.getCTM().a,e.getCTM().b,e.getCTM().c,e.getCTM().d]);await page.clock.runFor(450);assert.notDeepEqual(await rotor.evaluate(e=>[e.getCTM().a,e.getCTM().b,e.getCTM().c,e.getCTM().d]),antes,'La matriz visible del piñón gira sin depender de CSS');
+   const centro=()=>rotor.locator('circle').evaluate(e=>{const p=new DOMPoint(64,64).matrixTransform(e.getScreenCTM());return {x:p.x,y:p.y};});const fijo=await centro();for(let n=0;n<4;n++){await page.clock.runFor(600);const c=await centro();assert(Math.hypot(c.x-fijo.x,c.y-fijo.y)<1,'El piñón rota sin orbitar fuera de su centro');}
    const colores=[await luz.evaluate(e=>getComputedStyle(e).backgroundColor)];
    const progreso=await page.locator('#rim-preload-percent').textContent();
-   for(let i=0;i<2;i++){await page.clock.runFor(6000);colores.push(await luz.evaluate(e=>getComputedStyle(e).backgroundColor));}
+   for(let i=0;i<2;i++){await page.clock.runFor(4000);colores.push(await luz.evaluate(e=>getComputedStyle(e).backgroundColor));}
    assert.equal(new Set(colores).size,3,'El fondo alterna violeta, turquesa y verde');assert.equal(await page.locator('#rim-preload-percent').textContent(),progreso,'El reloj visual no inventa progreso');
    assert(await luz.evaluate(e=>!!e.style.transform),'Las luces se desplazan');
    if(reducedMotion==='reduce'){

@@ -9,6 +9,8 @@ Entrada de Apps Script para Ventas, Compras y Proceso PAM con una sesión centra
 - `ConexionModulos.gs`: pases de acceso de un uso y validación central de sesiones.
 - `appsscript.json`: manifiesto inicial privado. La guía explica el acceso requerido para la conexión entre servidores.
 
+**Corrección de precarga por PAM y giro centrado:** [CORRECCION_PRECARGA_PAM.md](CORRECCION_PRECARGA_PAM.md). Sólo requiere actualizar `Portal.html`.
+
 **Configuraciones, usuarios y recuperación de datos:** [ACTUALIZACION_CONFIGURACIONES.md](ACTUALIZACION_CONFIGURACIONES.md). Incluye la lista de archivos que se deben actualizar en los cuatro proyectos.
 
 **Cabecera única y precarga inicial:** [ACTUALIZACION_INTEGRADA.md](ACTUALIZACION_INTEGRADA.md). Si ya utilizas el Portal, aplica esta actualización sobre las mismas implementaciones.
