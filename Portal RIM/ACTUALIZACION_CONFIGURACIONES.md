@@ -17,7 +17,7 @@ Publica primero los tres módulos actualizados y, después, el Portal. Entre las
 | Proceso PAM | `Código.gs`, `SeguridadPAM.gs`, `PortalSesion.gs`, `PAM.html` | `PortalCache` con el contenido de `Proceso_PAM/PortalCache.html` |
 | Portal RIM | `Código.gs`, `SeguridadPortal.gs`, `ConexionModulos.gs`, `Portal.html`, `TrelloConexion.gs` | `Configuracion` con el contenido de `Portal RIM/Configuracion.html` |
 
-En el proyecto Portal crea además el script **Configuracion.gs** con el archivo del mismo nombre. Conserva `Trello.html`, `PortalIntegrado.html` y los demás archivos existentes. Las tres copias de `PortalCache.html` llevan el mismo contenido, pero cada módulo requiere su propia copia.
+En el proyecto Portal crea además el script **ConfiguracionPortal.gs** con el archivo del mismo nombre. El HTML se llama **Configuracion** y el script **ConfiguracionPortal**: Apps Script exige nombres base distintos, aunque uno sea HTML y el otro script. Conserva `Trello.html`, `PortalIntegrado.html` y los demás archivos existentes. Las tres copias de `PortalCache.html` llevan el mismo contenido, pero cada módulo requiere su propia copia.
 
 En cada proyecto publica **Nueva versión de la implementación existente**, con la misma URL y los mismos ajustes de acceso. Después recarga el Portal y deja que las tres aplicaciones terminen su primer arranque actualizado.
 

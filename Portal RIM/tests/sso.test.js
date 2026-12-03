@@ -12,7 +12,7 @@ function context(folder){
  function load(file){vm.runInContext(fs.readFileSync(path.join(root,folder,file),'utf8'),ctx,{filename:folder+'/'+file});}
  return {ctx,props,cache,load,setActive(email){active=email}};
 }
-const hub=context('Portal RIM');['Código.gs','SeguridadPortal.gs','ConexionModulos.gs','TrelloConexion.gs','Configuracion.gs'].forEach(hub.load);
+const hub=context('Portal RIM');['Código.gs','SeguridadPortal.gs','ConexionModulos.gs','TrelloConexion.gs','ConfiguracionPortal.gs'].forEach(hub.load);
 hub.ctx.prepararPortalRIM();const central=hub.ctx.restaurarSesionPortal('');assert(central.token);assert.equal(central.usuario.email,'alzurokelvin17@gmail.com');assert.equal(central.usuario.apps.length,6);
 const secretBefore=hub.props.get('PORTAL_SECRETO_VENTAS');hub.ctx.prepararPortalRIM();assert.equal(hub.props.get('PORTAL_SECRETO_VENTAS'),secretBefore,'Reconfigurar conserva secretos y URL');
 const apps=hub.ctx.obtenerPortal(central.token).apps;assert.equal(apps.filter(a=>a.disponible).length,5);assert.equal(apps.find(a=>a.id==='logistica').disponible,false);
