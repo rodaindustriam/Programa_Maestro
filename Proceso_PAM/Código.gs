@@ -8,7 +8,7 @@ var PAM_COLUMNAS_ = [
   'VERSION','FECHA_ACTUALIZACION','CLAVE_CREACION','ULTIMA_OPERACION','PROVEEDOR','COSTO_BASE',
   'PLAZO_ENTREGA','MARCA','CODIGO_PROVEEDOR','PRECIO_DETAL_BCV','PRECIO_DETAL_DIV','DESCRIPCION',
   'MEDIDA_INTERNA','MEDIDA_EXTERNA','ANCHO','OTRAS_REFERENCIAS','KOMMO_ESTADO','CONTACTO_ID',
-  'RESPONSABLE_KOMMO_ID','ESTADO_KOMMO_ID','ORIGEN','PLAZO_MARACAY','PLAZO_EL_TIGRE','PLAZO_BARQUISIMETO','CONFIRMACION_VENTAS','FECHA_CONFIRMACION','FECHA_TOMA_PROCURA'
+  'RESPONSABLE_KOMMO_ID','ESTADO_KOMMO_ID','ORIGEN','PLAZO_MARACAY','PLAZO_EL_TIGRE','PLAZO_BARQUISIMETO','CONFIRMACION_VENTAS','FECHA_CONFIRMACION','FECHA_TOMA_PROCURA','IVA_COMPRA'
 ];
 var PAM_HOJAS_ = {
   solicitudes: ['PAM_Solicitudes', PAM_COLUMNAS_],
@@ -133,7 +133,7 @@ function pamPublico_(o) {
     actualizado: fecha(o.FECHA_ACTUALIZACION), asesora: o.ASESORA, cliente: o.CLIENTE,
     telefono: String(o.TELEFONO || ''), ultimos_4: String(o.ULTIMOS_4 || ''),
     prioridad: o.PRIORIDAD || 'NORMAL', item: o.ITEM_SOLICITADO, cant: Number(o.CANTIDAD) || 1,
-    proveedor: o.PROVEEDOR, costo: Number(o.COSTO_BASE) || 0, plazo: o.PLAZO_ENTREGA,
+    iva: o.IVA_COMPRA === 'SI' ? 'SI' : o.IVA_COMPRA === 'NO' ? 'NO' : '', proveedor: o.PROVEEDOR, costo: Number(o.COSTO_BASE) || 0, plazo: o.PLAZO_ENTREGA,
     precio_bcv: Number(o.PRECIO_MAYOR_BCV) || 0, precio_div: Number(o.PRECIO_MAYOR_DIV) || 0,
     detal_bcv: Number(o.PRECIO_DETAL_BCV) || 0, detal_div: Number(o.PRECIO_DETAL_DIV) || 0,
     plazos: { maracay: o.PLAZO_MARACAY || '', el_tigre: o.PLAZO_EL_TIGRE || '', barquisimeto: o.PLAZO_BARQUISIMETO || '' },
@@ -145,9 +145,9 @@ function pamPublico_(o) {
     estado_kommo_id: String(o.ESTADO_KOMMO_ID || ''), nota: o.NOTA_PROCURA,
     version: o.VERSION, kommo_estado: o.KOMMO_ESTADO || 'SIN_CONEXION',
     grupo: String(o.PIPELINE_ID || o.EMBUDO_ORIGEN || o.ASESORA || 'SIN_EMBUDO'),
-    estado_cliente: o.KOMMO_ESTADO === 'DEMO_DISPONIBLE' ? 'Ya disponible (simulado)' : 'PAM (simulado)',
+    estado_cliente: o.KOMMO_ESTADO === 'KOMMO_DISPONIBLE' ? 'Ya disponible' : o.KOMMO_ESTADO === 'DEMO_DISPONIBLE' ? 'Ya disponible (simulado)' : 'PAM (simulado)',
     confirmado: !!o.CONFIRMACION_VENTAS, fecha_confirmacion: fecha(o.FECHA_CONFIRMACION),
-    drd_etapa: o.KOMMO_ESTADO === 'DEMO_DISPONIBLE' ? 'YA_DISPONIBLE' :
+    drd_etapa: ['DEMO_DISPONIBLE','KOMMO_DISPONIBLE'].indexOf(o.KOMMO_ESTADO)>=0 ? 'YA_DISPONIBLE' :
       (o.FECHA_TOMA_PROCURA || o.ETAPA_PAM === 'EN_DATA' || o.ETAPA_PAM === 'DISPONIBLE' ? 'PROCESANDO' : 'PAM')
   };
 }
@@ -299,7 +299,7 @@ function pamAplicarOperacionAnterior_(hojas, filaOperacion, operacion) {
   if (!actual || actual.objeto.ULTIMA_OPERACION !== operacion[0]) {
     var fila = actual ? actual.fila : hojas.solicitudes.getLastRow() + 1;
     hojas.solicitudes.getRange(fila, 1, 1, PAM_COLUMNAS_.length).setValues([pamFilaObjeto_(objeto)]);
-    SpreadsheetApp.flush();
+    if(plan.catalogo)SpreadsheetApp.flush();
   }
   var eventos = pamFilas_(hojas.eventos, 7);
   if (!eventos.some(function(f) { return f[0] === operacion[0]; })) {
@@ -307,23 +307,30 @@ function pamAplicarOperacionAnterior_(hojas, filaOperacion, operacion) {
       operacion[0], objeto.FECHA_ACTUALIZACION, objeto.ID_PAM, operacion[1],
       plan.etapaAnterior, objeto.ETAPA_PAM, pamCelda_(operacion[7])
     ]]);
-    SpreadsheetApp.flush();
+    if(plan.catalogo)SpreadsheetApp.flush();
   }
-  var respuesta = { exito: true, id: objeto.ID_PAM, modo: objeto.ORIGEN === 'KOMMO' ? 'KOMMO_REAL' : 'PRUEBA',publicado_productos:!!publicadoProducto,fila_productos:publicadoProducto?publicadoProducto.fila:null };
+  var solicitud=pamPublico_(objeto);if(!pamPerfilDemoInternoRespuesta_(operacion))solicitud=pamComercial_(solicitud);
+  var respuesta = { exito: true, solicitud:solicitud, operacion:operacion[0], id: objeto.ID_PAM, modo: objeto.ORIGEN === 'KOMMO' ? 'KOMMO_REAL' : 'PRUEBA',publicado_productos:!!publicadoProducto,fila_productos:publicadoProducto?publicadoProducto.fila:null };
   hojas.operaciones.getRange(filaOperacion, 5, 1, 3).setValues([['CONFIRMADO', operacion[5], JSON.stringify(respuesta)]]);
   SpreadsheetApp.flush();
   return respuesta;
 }
 
+function pamRespuestaPerfil_(respuesta,perfil){if(perfil.interno)return respuesta;var r=Object.assign({},respuesta);if(r.solicitud)r.solicitud=pamComercial_(r.solicitud);if(r.solicitudes)r.solicitudes=r.solicitudes.map(pamComercial_);return r;}
+function pamPerfilDemoInternoRespuesta_(operacion){return JSON.parse(operacion[5]).interno===true;}
+function pamIVA_(valor){if(['','SI','NO'].indexOf(valor)<0)throw new Error('IVA: Selecciona Con IVA, Sin IVA o Por confirmar.');return valor;}
+
 function pamGuardar_(tipo, datos, rol) {
   var perfil = pamExigirDemo_(rol, (tipo === 'PROCURA' || tipo === 'TOMAR_PAM') ? 'procura' : tipo === 'PUBLICAR_PRUEBA' ? 'data' : null);
   if(perfil.real && perfil.rol==='supervision')throw new Error('ACCESO_DENEGADO: Supervisión tiene acceso de consulta.');
-  return pamConBloqueo_(function() {
+  return pamConBloqueo_(function() { var libro=pamLibro_();return pamRespuestaPerfil_(pamGuardarDentro_(tipo,datos,perfil,{libro:libro,hojas:pamPreparar_(libro)}),perfil); });
+}
+function pamGuardarDentro_(tipo,datos,perfil,contexto){
     datos = datos || {};
     var opId = pamRequerido_(datos.operacion, 'identificador de operación', 100);
     if (!/^[a-zA-Z0-9_-]{20,100}$/.test(opId)) throw new Error('Identificador de operación inválido.');
-    var hojas = pamPreparar_(pamLibro_());
-    var operaciones = pamFilas_(hojas.operaciones, 8);
+    var hojas = contexto.hojas;
+    var operaciones = contexto.operaciones || pamFilas_(hojas.operaciones, 8);
     var indice = operaciones.findIndex(function(f) { return f[0] === opId; });
     if (indice >= 0) {
       var anterior = operaciones[indice], planAnterior = JSON.parse(anterior[5]);
@@ -334,6 +341,7 @@ function pamGuardar_(tipo, datos, rol) {
         throw new Error('Ese identificador ya corresponde a otro envío.');
       }
       if (anterior[4] === 'CONFIRMADO') return JSON.parse(anterior[6] || JSON.stringify({ exito: true, id: anterior[2] }));
+      if(contexto.validar)return {exito:true};
       return pamAplicarOperacion_(hojas, indice + 2, anterior);
     }
     var existente = datos.id ? pamBuscar_(hojas.solicitudes, pamTexto_(datos.id, 100)) : null;
@@ -371,7 +379,7 @@ function pamGuardar_(tipo, datos, rol) {
       // El nombre del embudo procede de la fuente de la demo, nunca de un texto libre.
       o.ETAPA_PAM = 'POR_UBICAR';
       o.ORIGEN = 'DEMO';
-      if (pamModoReal_()) pamKommoCompletarSolicitud_(o, datos, perfil);
+      if (pamModoReal_()) pamKommoCompletarSolicitud_(o, datos, perfil,contexto);
     } else if (tipo === 'CONFIRMAR_DRD') {
       if (perfil.rol === 'ventas') pamEsMiEmbudoDemo_(o, datos, perfil);
       o.CONFIRMACION_VENTAS = 'CONFIRMADO';
@@ -382,7 +390,8 @@ function pamGuardar_(tipo, datos, rol) {
     } else if (tipo === 'PROCURA') {
       if (etapaAnterior !== 'POR_UBICAR' && etapaAnterior !== 'EN_DATA') throw new Error('La solicitud ya está publicada en prueba.');
       o.ITEM_SOLICITADO = pamRequerido_(datos.item, 'producto solicitado', 1000);
-      pamAsignarProveedor_(o, pamProveedor_(pamLibro_(), datos.proveedor_codigo));
+      pamAsignarProveedor_(o, pamProveedor_(contexto.libro, datos.proveedor_codigo));
+      if(datos.iva!==undefined)o.IVA_COMPRA=pamIVA_(datos.iva);
       o.COSTO_BASE = pamNumero_(datos.costo, 'costo base', false);
       o.PROVEEDOR_COSTO = o.PROVEEDOR + ' | ' + o.COSTO_BASE;
       o.NOTA_PROCURA = pamTexto_(datos.nota, 2000);
@@ -391,10 +400,11 @@ function pamGuardar_(tipo, datos, rol) {
     } else if (tipo === 'PUBLICAR_PRUEBA') {
       if (etapaAnterior !== 'EN_DATA' && !(pamModoReal_() && etapaAnterior==='DISPONIBLE')) throw new Error('Procura debe registrar la cotización antes de publicar.');
       if(pamModoReal_() && operaciones.some(function(op){return op[2]===o.ID_PAM && op[4]==='CONFIRMADO' && JSON.parse(op[5]).productos;}))throw new Error('CATALOGO_REGISTRADO: Esta ficha ya fue publicada en Productos. No se creará otro producto para la misma ficha.');
+      if(datos.iva!==undefined)o.IVA_COMPRA=pamIVA_(datos.iva);
       o.CODIGO_MAESTRO = pamRequerido_(datos.codigo_maestro, 'código de catálogo', 200).toUpperCase();
       o.MARCA = pamRequerido_(datos.marca, 'marca', 100).toUpperCase();
       // La identidad del proveedor la valida el servidor con el directorio de Compras.
-      pamAsignarProveedor_(o, pamProveedor_(pamLibro_(), o.CODIGO_PROVEEDOR, o.PROVEEDOR));
+      pamAsignarProveedor_(o, pamProveedor_(contexto.libro, o.CODIGO_PROVEEDOR, o.PROVEEDOR));
       o.PRECIO_MAYOR_BCV = pamNumero_(datos.precio_bcv, 'precio mayor BCV', false);
       o.PRECIO_MAYOR_DIV = pamNumero_(datos.precio_div, 'precio mayor divisa', false);
       o.PRECIO_DETAL_BCV = '';
@@ -420,8 +430,8 @@ function pamGuardar_(tipo, datos, rol) {
     o.FECHA_ACTUALIZACION = new Date().toISOString();
     o.ULTIMA_OPERACION = opId;
     o.KOMMO_ESTADO = o.KOMMO_ESTADO || 'DEMO_PAM';
-    var productos = tipo === 'PUBLICAR_PRUEBA' && pamModoReal_()?pamPrepararProducto_(pamLibro_(),o,datos):null;
-    var formulas = tipo === 'PUBLICAR_PRUEBA' && !productos ? pamFormulasDetal_(pamLibro_()) : null;
+    var productos = tipo === 'PUBLICAR_PRUEBA' && pamModoReal_()?pamPrepararProducto_(contexto.libro,o,datos):null;
+    var formulas = tipo === 'PUBLICAR_PRUEBA' && !productos ? pamFormulasDetal_(contexto.libro) : null;
     var filaCatalogo = tipo==='PUBLICAR_PRUEBA' ? pamSiguienteFilaCatalogo_(hojas) : null;
     var catalogo = tipo === 'PUBLICAR_PRUEBA' ? [
       o.CODIGO_MAESTRO,o.MARCA,o.MEDIDA_INTERNA,o.MEDIDA_EXTERNA,o.ANCHO,o.OTRAS_REFERENCIAS,o.DESCRIPCION,
@@ -429,19 +439,57 @@ function pamGuardar_(tipo, datos, rol) {
       'NO',o.ID_PAM,opId,o.FECHA_ACTUALIZACION
     ] : null;
     var autor = pamModoReal_() ? (perfil.email || Session.getActiveUser().getEmail()) : 'Demo · ' + perfil.nombre;
-    var plan = { objeto: o, entrada: datos, catalogo: catalogo, productos:productos, formulas: formulas, filaCatalogo: filaCatalogo, etapaAnterior: etapaAnterior, versionAnterior: versionAnterior };
+    var plan = { interno:perfil.interno, objeto: o, entrada: datos, catalogo: catalogo, productos:productos, formulas: formulas, filaCatalogo: filaCatalogo, etapaAnterior: etapaAnterior, versionAnterior: versionAnterior };
     var json = JSON.stringify(plan);
     if (json.length > 45000) throw new Error('La solicitud es demasiado extensa.');
+    if(contexto.validar)return {exito:true};
     var filaOperacion = hojas.operaciones.getLastRow() + 1;
     var operacion = [opId,tipo,o.ID_PAM,new Date().toISOString(),'PENDIENTE',json,'',autor];
     hojas.operaciones.getRange(filaOperacion, 1, 1, 8).setValues([operacion]);
+    if(contexto.operaciones)contexto.operaciones.push(operacion);
     SpreadsheetApp.flush();
     return pamAplicarOperacion_(hojas, filaOperacion, operacion,productos && productos.contexto);
-  });
 }
 
 function tomarSolicitudPAM(datos, rol) { return pamGuardar_('TOMAR_PAM', datos, rol); }
 function guardarSolicitudPAM(datos, rol) { return pamGuardar_('SOLICITUD', datos, rol); }
+// Un envío de varios renglones conserva un ID de operación estable por producto.
+function pamRenglonesLote_(datos,tipo){
+  datos=datos||{};var items=datos.items;
+  if(!/^[A-Za-z0-9_-]{20,80}$/.test(String(datos.operacion||''))||!Array.isArray(items)||!items.length||items.length>30)throw new Error('PAM_LOTE: Selecciona entre 1 y 30 productos por envío.');
+  var huella=Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(datos))).replace(/=+$/,''),ids={};
+  return items.map(function(item,i){
+    var entrada=Object.assign({},datos,item,{operacion:datos.operacion+'_'+i,lote_huella:huella});delete entrada.items;
+    if(tipo==='SOLICITUD'){
+      if(datos.id||item.id)throw new Error('PAM_LOTE: Para editar utiliza la ficha individual.');
+      // El cliente y su asignación se comparten; cada renglón sólo define pieza y cantidad.
+      entrada=Object.assign({},datos,{item:item.item,cant:item.cant,operacion:datos.operacion+'_'+i,lote_huella:huella});delete entrada.items;
+      pamRequerido_(item.item,'producto solicitado',1000);var n=pamNumero_(item.cant,'cantidad',false);if(!Number.isInteger(n))throw new Error('La cantidad debe ser un número entero.');
+    }else{var id=pamRequerido_(item.id,'solicitud',100);if(ids[id])throw new Error('PAM_LOTE: La selección contiene un producto repetido.');ids[id]=true;}
+    return entrada;
+  });
+}
+function pamGuardarLote_(tipo,datos,rol){
+  var perfil=pamExigirDemo_(rol,tipo==='TOMAR_PAM'?'procura':null);
+  if(perfil.real&&perfil.rol==='supervision')throw new Error('ACCESO_DENEGADO: Supervisión tiene acceso de consulta.');
+  var entradas=pamRenglonesLote_(datos,tipo);
+  return pamConBloqueo_(function(){var libro=pamLibro_(),hojas=pamPreparar_(libro),contexto={libro:libro,hojas:hojas,validar:true,operaciones:pamFilas_(hojas.operaciones,8)};
+    // Validar el envío completo antes de iniciar escrituras nuevas.
+    entradas.forEach(function(d){pamGuardarDentro_(tipo,d,perfil,contexto);});contexto.validar=false;
+    var respuestas=entradas.map(function(d){return pamGuardarDentro_(tipo,d,perfil,contexto);});
+    return {exito:true,operacion:datos.operacion,solicitudes:respuestas.map(function(r){return pamRespuestaPerfil_(r,perfil).solicitud;}).filter(Boolean),ids:respuestas.map(function(r){return r.id;}),total:respuestas.length};
+  });
+}
+function guardarSolicitudesPAM(datos,rol){return pamGuardarLote_('SOLICITUD',datos,rol);}
+function tomarSolicitudesPAM(datos,rol){return pamGuardarLote_('TOMAR_PAM',datos,rol);}
+function consultarLotePAM(datos,rol){
+  var perfil=pamPerfilDemo_(rol),tipo=datos&&datos.tipo_lote==='TOMAR_PAM'?'TOMAR_PAM':'SOLICITUD',entradas=pamRenglonesLote_(datos,tipo);
+  return pamConBloqueo_(function(){var hojas=pamPreparar_(pamLibro_()),ops=pamFilas_(hojas.operaciones,8),encontradas=entradas.map(function(d){return ops.find(function(o){return o[0]===d.operacion;});}).filter(Boolean);
+    encontradas.forEach(function(o){var plan=JSON.parse(o[5]);if((perfil.real&&o[7]!==perfil.email)||o[1]!==tipo||((plan.objeto.ORIGEN==='KOMMO')!==pamModoReal_()))throw new Error('ACCESO_DENEGADO: Lote de otra cuenta o modo.');if(!perfil.interno)pamEsMiEmbudoDemo_(plan.objeto,datos,perfil);});
+    var confirmadas=encontradas.filter(function(o){return o[4]==='CONFIRMADO';});
+    return {exito:true,registrada:!!encontradas.length,estado:confirmadas.length===entradas.length?'CONFIRMADO':'PENDIENTE',confirmadas:confirmadas.length,total:entradas.length};
+  });
+}
 function guardarProcuraPAM(datos, rol) { return pamGuardar_('PROCURA', datos, rol); }
 function publicarPAMPrueba(datos, rol) { return pamGuardar_('PUBLICAR_PRUEBA', datos, rol); }
 function confirmarAlojamientoPAM(datos, rol) { return pamGuardar_('CONFIRMAR_DRD', datos, rol); }
@@ -484,7 +532,7 @@ function consultarOperacionPAM(id, rol) {
     if (op && !perfil.interno && op[1] !== 'SOLICITUD' && op[1] !== 'CONFIRMAR_DRD') {
       throw new Error('ACCESO_DENEGADO: Operación interna.');
     }
-    return { exito: true, registrada: !!op, estado: op ? op[4] : 'SIN_REGISTRO' };
+    return { exito: true, registrada: !!op, estado: op ? op[4] : 'SIN_REGISTRO', resultado:op&&op[4]==='CONFIRMADO'?pamRespuestaPerfil_(JSON.parse(op[6]||'{}'),perfil):null };
   });
 }
 

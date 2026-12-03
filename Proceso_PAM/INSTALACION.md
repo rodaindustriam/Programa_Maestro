@@ -163,3 +163,7 @@ los últimos cuatro dígitos del teléfono.
 
 El selector Mi embudo de la demo actualiza la consulta al servidor y limpia los resultados
 anteriores. El filtro Todas las asesoras se reserva a los perfiles internos.
+
+## Actualización de trabajo por productos
+
+Para solicitudes de varios productos, IVA y lista consolidada de Procura, consulta [MEJORAS_FLUJO_PAM.md](MEJORAS_FLUJO_PAM.md). Se actualizan cuatro archivos del proyecto PAM y se publica la misma implementación.

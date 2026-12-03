@@ -116,10 +116,12 @@ function pamKommoObtenerCliente_(leadId,perfil,forzar) {
   return publico;
 }
 
-function pamKommoCompletarSolicitud_(objeto,datos,perfil) {
+function pamKommoCompletarSolicitud_(objeto,datos,perfil,contexto) {
   var id=pamKommoId_(datos.lead_id);
   if(objeto.ID_LEAD_KOMMO && String(objeto.ID_LEAD_KOMMO)!==id)throw new Error('KOMMO_LEAD: No se puede cambiar el cliente de una solicitud existente.');
-  var cliente=pamKommoObtenerCliente_(id,perfil,true);
+  // Reutilizar la lectura verificada sólo dentro del mismo envío, nunca desde el navegador.
+  var clientes=contexto?(contexto.clientes||(contexto.clientes=Object.create(null))):Object.create(null);
+  var cliente=clientes[id];if(!cliente){cliente=pamKommoObtenerCliente_(id,perfil,true);clientes[id]=cliente;}
   if(cliente.drd_etapa==='YA_DISPONIBLE')throw new Error('KOMMO_ETAPA: El lead ya está disponible. Revisa su etapa antes de agregar artículos.');
   objeto.ID_LEAD_KOMMO=cliente.lead_id;objeto.PIPELINE_ID=cliente.pipeline_id;
   objeto.CLIENTE=pamRequerido_(cliente.cliente,'cliente de Kommo',200);
@@ -195,7 +197,7 @@ function moverLeadDisponibleKommoPAM(datos,token) {
     }
     registros.forEach(function(r){if(r.objeto.KOMMO_ESTADO==='KOMMO_DISPONIBLE')return;r.objeto.KOMMO_ESTADO='KOMMO_DISPONIBLE';r.objeto.ESTADO_KOMMO_ID=ctx.embudo.etapas.disponible;r.objeto.VERSION++;r.objeto.FECHA_ACTUALIZACION=new Date().toISOString();hojas.solicitudes.getRange(r.fila,1,1,PAM_COLUMNAS_.length).setValues([pamFilaObjeto_(r.objeto)]);});
     hoja.getRange(fila,6,1,2).setValues([['CONFIRMADO',new Date().toISOString()]]);SpreadsheetApp.flush();
-    return {exito:true,id:o.ID_PAM,lead_id:String(lead.id),simulado:false,productos:registros.length};
+    return {exito:true,id:o.ID_PAM,lead_id:String(lead.id),simulado:false,productos:registros.length,versiones:registros.map(function(r){return {id:r.objeto.ID_PAM,version:r.objeto.VERSION};})};
   });
 }
 

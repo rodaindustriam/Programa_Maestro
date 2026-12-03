@@ -151,6 +151,7 @@ body.rim-pam {
 .pam-producto-vecino{width:100%;border:0;background:transparent;color:#718391;text-align:center;padding:7px 10px;font-size:13px;cursor:pointer;min-height:52px}.pam-producto-vecino span{display:block;font-size:10px;margin:3px;color:#8797a3}.pam-producto-vecino strong{font-weight:500;display:block;overflow-wrap:anywhere}
 .pam-producto-nuevo{border:1px solid #9dc1e3;border-radius:12px;background:#eef6fe;box-shadow:0 6px 18px #2f619912;padding:15px 18px;text-align:center;color:#1b507f}.pam-producto-nuevo small{display:block;letter-spacing:.08em;text-transform:uppercase;font-size:10px;margin-bottom:7px}.pam-producto-nuevo strong{font-size:17px;display:block;overflow-wrap:anywhere}.pam-producto-nuevo p{font-size:12px;margin:6px 0 0}
 .pam-producto-control{display:flex;align-items:center;justify-content:space-between;gap:10px}.pam-producto-control input{max-width:100px;text-align:center}.pam-producto-error{color:#9d4e25;font-size:12px;line-height:1.6}
+.pam-renglon{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:12px;border:1px solid #dae5ed;padding:12px;border-radius:12px;margin:10px 0}.pam-renglon-extra button{grid-column:1/-1;justify-self:end}.pam-cotizar{margin:25px 0;background:#fff;border:1px solid #d8e4ec;border-radius:16px;padding:18px}.pam-cotizar-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:15px 0}.pam-tabla-scroll{overflow:auto;max-height:570px}.pam-tabla-pendientes{width:100%;border-collapse:collapse;min-width:840px;font-size:12px}.pam-tabla-pendientes input[type=checkbox]{width:16px;height:16px;min-height:16px;margin:0;accent-color:#19816f}.pam-tabla-pendientes .btn{padding:7px 10px;min-height:30px}.pam-tabla-pendientes th{background:#edf5f4;color:#36565b;position:sticky;top:0;z-index:1;text-align:left}.pam-tabla-pendientes td,.pam-tabla-pendientes th{padding:11px;border-bottom:1px solid #e4ecf0}.pam-tabla-pendientes tbody tr:nth-child(even){background:#f8fafc}.pam-tabla-pendientes td:nth-child(3){min-width:220px;white-space:pre-wrap}@media(max-width:600px){.pam-renglon{grid-template-columns:minmax(0,1fr) 80px}.pam-cotizar{padding:12px}}
 </style>
 </head>
 <body class="rim-pam">
@@ -186,18 +187,19 @@ body.rim-pam {
     <section class="stage"><div class="stage-head"><div><h2><span class="dot"></span>Por ubicar · Procura</h2><p>Proveedor, cotización y plazo</p></div><span class="stage-count" id="badge-POR_UBICAR">0</span></div><div class="stage-list" id="lista-POR_UBICAR"></div></section>
     <section class="stage data"><div class="stage-head"><div><h2><span class="dot"></span>En cálculo · Data</h2><p>Revisión y preparación del producto</p></div><span class="stage-count" id="badge-EN_DATA">0</span></div><div class="stage-list" id="lista-EN_DATA"></div></section>
     <section class="stage ready"><div class="stage-head"><div><h2><span class="dot"></span>Publicado en prueba</h2><p>Revisable en PAM_Catalogo_Prueba</p></div><span class="stage-count" id="badge-DISPONIBLE">0</span></div><div class="stage-list" id="lista-DISPONIBLE"></div></section>
-  </section><section id="proc-clientes" hidden><div class="view-title"><h2>Clientes en procesamiento</h2><p>Seguimiento de Procura · <span id="proc-clientes-total">0</span> clientes</p></div><div id="proc-clientes-lista"></div></section></section>
+  </section><section id="proc-clientes" hidden class="pam-cotizar"><div class="view-title"><h2>Pendientes por cotizar</h2><p><span id="proc-clientes-total">0</span> productos · Una fila por producto, de todos los clientes pendientes.</p></div><div class="pam-cotizar-actions"><button class="btn green" id="pam-tomar-seleccion" onclick="pamTomarSeleccion()">Tomar seleccionados</button><button class="btn" onclick="pamCopiarPendientes(true)">Copiar seleccionados</button><button class="btn" onclick="pamCopiarPendientes(false)">Copiar toda la lista</button><span id="pam-seleccion-total" class="help"></span></div><p class="help">Se aplican la búsqueda, asesora y prioridad del tablero. Tomar un producto no lo retira de esta lista: permanece hasta registrar su cotización.</p><div id="proc-clientes-lista" class="pam-tabla-scroll"></div></section></section>
 </main>
 <dialog id="modal-solicitud" aria-labelledby="titulo-solicitud">
 <form id="form-solicitud" onsubmit="event.preventDefault(); guardarSolicitud()">
-  <div class="dialog-head"><div><h2 id="titulo-solicitud">Nueva solicitud PAM</h2><p>Un producto por solicitud. Un lead puede tener varias solicitudes.</p></div><button type="button" class="close" aria-label="Cerrar" onclick="cerrarModal('modal-solicitud')">✕</button></div>
+  <div class="dialog-head"><div><h2 id="titulo-solicitud">Nueva solicitud PAM</h2><p>Registra todos los productos del cliente en un solo envío. Cada producto conserva su propia fila.</p></div><button type="button" class="close" aria-label="Cerrar" onclick="cerrarModal('modal-solicitud')">✕</button></div>
   <div class="dialog-body">
     <input name="id" type="hidden"><input name="version" type="hidden">
     <div class="form-error" id="error-solicitud" role="alert" hidden></div>
     <div id="pam-selector-cliente" hidden><label for="pam-cliente-kommo" style="margin-top:12px">Cliente de Kommo *</label><select id="pam-cliente-kommo" onchange="pamSeleccionarCliente()"></select><p id="pam-cliente-estado" class="help" role="status"></p></div>
     <div><label for="new-embudo-demo">Embudo de la asesora · demo *</label><select id="new-embudo-demo" name="embudo_demo" required onchange="actualizarNombreEmbudo()"></select><p class="help" id="new-nombre-asesora"></p></div><div><label for="new-cliente">Cliente *</label><input id="new-cliente" name="cliente" required maxlength="200"></div>
-    <div><label for="new-item">Producto y especificaciones *</label><textarea id="new-item" name="item" required rows="3" maxlength="1000" placeholder="Referencia, marca solicitada, medidas, aplicación…"></textarea></div>
-    <div class="grid-2"><div><label for="new-cant">Cantidad *</label><input id="new-cant" name="cant" type="number" min="1" max="1000000000" step="1" value="1" required></div><div><label for="new-telf">Teléfono o últimos 4 dígitos</label><input id="new-telf" name="telefono" type="tel" maxlength="50"></div></div>
+    <div id="pam-renglones-solicitud"><div class="pam-renglon"><div><label for="new-item">Producto y especificaciones *</label><textarea id="new-item" name="item" required rows="2" maxlength="1000" placeholder="Referencia, marca solicitada, medidas, aplicación…"></textarea></div><div><label for="new-cant">Cantidad *</label><input id="new-cant" name="cant" type="number" min="1" max="1000000000" step="1" value="1" required></div></div></div>
+    <button type="button" class="btn" id="pam-agregar-renglon" onclick="pamAgregarRenglon()">+ Agregar otro producto</button><p class="help" id="pam-total-renglones">1 producto · Una fila por producto</p>
+    <div><label for="new-telf">Teléfono o últimos 4 dígitos</label><input id="new-telf" name="telefono" type="tel" maxlength="50"></div>
     <label class="form-check"><input type="checkbox" name="vip"> Prioridad VIP</label>
     <details><summary>Vinculación con Kommo (opcional en esta prueba)</summary><p class="help">Puedes probar sin lead. Estos campos se completarán desde Kommo al conectar la integración.</p>
       <div class="grid-2"><div><label for="new-lead">ID de lead</label><input id="new-lead" name="lead_id" inputmode="numeric" pattern="[1-9][0-9]{0,19}" maxlength="20"></div><div><label for="new-pipeline">ID de embudo</label><input id="new-pipeline" name="pipeline_id" inputmode="numeric" pattern="[1-9][0-9]{0,19}" maxlength="20"></div></div>
@@ -212,6 +214,7 @@ body.rim-pam {
     <div><label for="proc-proveedor">Proveedor autorizado por Compras *</label><select id="proc-proveedor" name="proveedor_codigo" required onchange="pamMostrarProveedor('proc')"><option value="">Selecciona un proveedor</option></select><button class="btn quiet" type="button" onclick="actualizarProveedoresPAM()">Actualizar proveedores</button><p class="help">Las altas y modificaciones se realizan desde Maestro de Compras.</p></div>
     <div class="reference"><b>Código: <span id="proc-codigo-proveedor">—</span></b><div id="proc-plazos" class="help"></div></div>
     <div><label for="proc-costo">Costo base USD *</label><input id="proc-costo" name="costo" type="number" min="0.01" max="1000000000" step="0.01" required></div>
+    <div><label for="proc-iva">IVA de la cotización</label><select id="proc-iva" name="iva"><option value="">Por confirmar</option><option value="SI">Con IVA</option><option value="NO">Sin IVA</option></select><p class="help">Indicador de la oferta del proveedor. No modifica automáticamente costos ni precios.</p></div>
     <div><label for="proc-nota">Observaciones y referencia de la oferta</label><textarea id="proc-nota" name="nota" maxlength="2000" rows="3" placeholder="Condiciones, referencia de cotización o enlace al soporte"></textarea></div>
   </div><div class="dialog-footer"><button type="button" class="btn" onclick="cerrarModal('modal-procura')">Cancelar</button><button class="btn primary" type="submit">Guardar y pasar a Data</button></div>
 </form></dialog>
@@ -242,6 +245,7 @@ body.rim-pam {
       <button class="btn quiet" type="button" onclick="pamCargarOrdenProductos()">Actualizar orden del catálogo</button>
     </section>
     <details><summary>Medidas y otras referencias (opcional)</summary><div class="grid-2"><div><label for="data-interna">Medida interna mm</label><input id="data-interna" name="interna" type="number" min="0" max="1000000000" step="any"></div><div><label for="data-externa">Medida externa mm</label><input id="data-externa" name="externa" type="number" min="0" max="1000000000" step="any"></div><div><label for="data-ancho">Ancho mm</label><input id="data-ancho" name="ancho" type="number" min="0" max="1000000000" step="any"></div><div><label for="data-referencias">Otras referencias</label><input id="data-referencias" name="referencias" maxlength="500"></div></div></details>
+    <div><label for="data-iva">IVA de la cotización</label><select id="data-iva" name="iva"><option value="">Por confirmar</option><option value="SI">Con IVA</option><option value="NO">Sin IVA</option></select><p class="help">Indicador de la oferta del proveedor. No modifica automáticamente costos ni precios.</p></div>
     <p class="help">Se guardará en PAM_Catalogo_Prueba. Este paso no publica en Ventas ni mueve el lead en Kommo.</p>
   </div><div class="dialog-footer"><button type="button" class="btn" onclick="cerrarModal('modal-data')">Cancelar</button><button class="btn green" type="submit">Publicar en prueba</button></div>
 </form></dialog>
@@ -271,6 +275,7 @@ let pamOrdenProducto=null,pamFilaProducto=2,pamRevisionProducto=0,pamOpProducto=
 let pamReal = false, pamClientePendiente = false, pamRevisionCliente = 0, pamUltimaCarga = 0;
 let pamRolDemo = 'administrador', pamVista = 'drd', pamRevisionPerfil = 0, pamEmbudos = [], pamPermisos = {interno:true,procura:true,data:true};
 let solicitudesPAM = [], proveedoresPAM = [], soloVIP = false, pamCargando = false, pamGuardando = false;
+let pamRevisionDatos=0;
 let pamPendientesServidor = [], pamPendienteLocal = null, pamToastTimer, pamActividadRevision = 0;
 const PAM_ESTADO = {POR_UBICAR:'Por ubicar',EN_DATA:'En cálculo',DISPONIBLE:'Publicado en prueba'};
 const PAM_ACCIONES = {SOLICITUD:'Solicitud registrada / editada',PROCURA:'Cotización de Procura guardada',PUBLICAR_PRUEBA:'Producto publicado en prueba',CONFIRMAR_DRD:'Alojamiento confirmado por Ventas',DEMO_YA_DISPONIBLE:'Pase a Ya disponible simulado',TOMAR_PAM:'Procura tomó el PAM'};
@@ -352,7 +357,7 @@ function pamQuitarTrabajoProducto(operacion){
 }
 function pamRegistrarEnSegundoPlano(datos){
  if(pamTrabajoProducto(datos.id) && !pamEditandoTrabajo){mostrarToast('Este producto ya tiene un registro en curso.');return;}
- if(pamPendienteLocal){mostrarToast('Confirma primero el envío anterior del tablero.');return;}
+ if(pamTienePendiente(datos,'publicarPAMPrueba')){mostrarToast('Este producto tiene un envío por confirmar. Reinténtalo desde el tablero.');return;}
  const operacion=pamEditandoTrabajo||pamOperacion();datos.operacion=operacion;
  pamQuitarTrabajoProducto(operacion);const fila=Number(datos.productos_fila);pamTrabajosProductos.push({datos,estado:'cola',error:'',antes:pamOrdenProducto?.items[fila-3]?.codigo||null,despues:pamOrdenProducto?.items[fila-2]?.codigo||null,intentado:false});
  if(!pamPersistirTrabajos()){pamQuitarTrabajoProducto(operacion);mostrarToast('No se pudo conservar el envío en este navegador. No se inició el registro.');return;}
@@ -457,14 +462,15 @@ function pamRpcDirecto(nombre, args) {
       reject(new Error('Abre esta interfaz desde su implementación en Apps Script para guardar y consultar los datos.'));
       return;
     }
+    const timer=setTimeout(()=>reject(new Error('PAM_CONEXION: No se recibió confirmación a tiempo. El envío se conserva para revisarlo sin duplicarlo.')),25000);const ok=r=>{clearTimeout(timer);resolve(r);},fallo=e=>{clearTimeout(timer);reject(e);};
     const revision=pamRevisionPerfil, rol=pamToken || pamRolDemo;
     const runner = google.script.run.withSuccessHandler(res=>{
-      if(revision!==pamRevisionPerfil){reject(new Error('PERFIL_CAMBIO'));return;}resolve(res);
-    }).withFailureHandler(error => {const mensaje=error.message || String(error);if(revision===pamRevisionPerfil && /SESION_REQUERIDA/.test(mensaje))pamPedirAcceso();reject(new Error(mensaje));});
+      if(revision!==pamRevisionPerfil){fallo(new Error('PERFIL_CAMBIO'));return;}ok(res);
+    }).withFailureHandler(error => {const mensaje=error.message || String(error);if(revision===pamRevisionPerfil && /SESION_REQUERIDA/.test(mensaje))pamPedirAcceso();fallo(new Error(mensaje));});
     const parametros=(args || []).concat([rol]);
-    if(nombre==='obtenerDatosTableroPAM')parametros.push(document.getElementById('mi-embudo-demo').value,[pamPendienteLocal?.datos?.operacion,...pamTrabajosProductos.map(j=>j.datos.operacion)].filter(Boolean));
+    if(nombre==='obtenerDatosTableroPAM')parametros.push(document.getElementById('mi-embudo-demo').value,[...pamTodosPendientes().map(p=>p.datos.operacion),...pamTrabajosProductos.map(j=>j.datos.operacion)].filter(Boolean));
     const funcion=runner[nombre];
-    if(typeof funcion!=='function'){reject(new Error('PAM_VERSION: La versión de PAM que está abierta no incluye '+nombre+'. Guarda ProductosCatalogo.gs, publica una Nueva versión de la implementación actual y pulsa Reabrir en el Portal.'));return;}
+    if(typeof funcion!=='function'){fallo(new Error('PAM_VERSION: La versión de PAM que está abierta no incluye '+nombre+'. Actualiza Código.gs, KommoReal.gs, PerfilesDemo.gs y PAM.html, conserva ProductosCatalogo.gs y publica una Nueva versión de la implementación actual y pulsa Reabrir en el Portal.'));return;}
     funcion.apply(runner,parametros);
   });
 }
@@ -477,13 +483,14 @@ function pamClavePendiente() {
   return 'proceso_pam:v3:envio:'+(pamReal?'real:'+(pamUsuario?pamUsuario.email+':':''):'')+pamRolDemo+(pamRolDemo==='ventas'?':'+document.getElementById('mi-embudo-demo').value:'');
 }
 function pamGuardarPendiente(valor) {
+  const otros=pamOtrosPendientes();if(valor&&pamPendienteLocal&&pamPendienteLocal.datos.operacion!==valor.datos.operacion&&!otros.some(p=>p.datos.operacion===pamPendienteLocal.datos.operacion)){otros.push(pamPendienteLocal);if(!pamGuardarOtrosPendientes(otros))return false;}
   pamPendienteLocal = valor;
   try { if (valor) localStorage.setItem(pamClavePendiente(),JSON.stringify(valor)); else localStorage.removeItem(pamClavePendiente()); } catch(e) { /* El envío sigue recuperable en esta ventana y en el servidor si ya comenzó. */ }
   pamMostrarPendientes();
 }
 function pamMostrarPendientes() {
   const mapa = new Map(pamPendientesServidor.map(p=>[p.operacion,p]));
-  if (pamPendienteLocal) mapa.set(pamPendienteLocal.datos.operacion,{operacion:pamPendienteLocal.datos.operacion,id:pamPendienteLocal.datos.id || 'Nueva solicitud',tipo:pamPendienteLocal.nombre});
+  pamTodosPendientes().forEach(p=>mapa.set(p.datos.operacion,{operacion:p.datos.operacion,id:p.datos.id || (p.datos.items?'Envío de '+p.datos.items.length+' productos':'Nueva solicitud'),tipo:p.nombre}));
   const lista = document.getElementById('lista-pendientes');
   lista.replaceChildren();
   mapa.forEach(p=>{
@@ -496,11 +503,12 @@ function pamMostrarPendientes() {
 }
 async function cargarDatosPAM() {
   if (!pamAccesoListo || pamCargando || pamGuardando) return;
-  pamCargando=true;const revision=pamRevisionPerfil;
+  pamCargando=true;const revision=pamRevisionPerfil,revisionDatos=pamRevisionDatos;
   const estado=document.getElementById('estado-carga'), boton=document.getElementById('btn-actualizar');
   boton.disabled=true;estado.textContent='Actualizando solicitudes…';estado.parentElement.classList.remove('error');
   try {
     const res=await pamRpc('obtenerDatosTableroPAM');
+    if(revisionDatos!==pamRevisionDatos){pamResumenActualizado();return;}
     if (!res || !res.exito) throw new Error(res && res.error || 'No se pudo leer el tablero.');
     const modoAnterior=pamReal;
     pamReal = res.modo === 'KOMMO_REAL';
@@ -509,7 +517,7 @@ async function cargarDatosPAM() {
     if(modoAnterior!==pamReal){pamPendienteLocal=null;try{pamPendienteLocal=JSON.parse(localStorage.getItem(pamClavePendiente()) || 'null');}catch(error){}}
     solicitudesPAM=res.lista; proveedoresPAM=res.proveedores || []; pamPendientesServidor=res.pendientes || [];
     pamPermisos=res.perfil;pamEmbudos=res.embudos || [];
-    if(pamPendienteLocal && (res.confirmadas||[]).includes(pamPendienteLocal.datos.operacion))pamGuardarPendiente(null);
+    (res.confirmadas||[]).forEach(op=>pamQuitarPendiente(op));
     const embudo=document.getElementById('mi-embudo-demo'), seleccionado=embudo.value;
     embudo.replaceChildren();pamEmbudos.forEach(e=>embudo.add(new Option(e.nombre,e.id)));
     if(pamEmbudos.some(e=>e.id===seleccionado))embudo.value=seleccionado;
@@ -569,7 +577,7 @@ function cambiarPerfilDemo() {
   if(pamGuardando)return;
   pamLimpiarSelectorProducto();pamRolDemo=document.getElementById('perfil-demo').value;pamRevisionPerfil++;
   pamPermisos={interno:pamRolDemo!=='ventas',procura:['procura','administrador'].includes(pamRolDemo),data:['data','administrador'].includes(pamRolDemo)};
-  solicitudesPAM=[];proveedoresPAM=[];pamPendientesServidor=[];pamPendienteLocal=null;pamLimpiarPrecargas();
+  solicitudesPAM=[];proveedoresPAM=[];pamPendientesServidor=[];pamPendienteLocal=null;pamSeleccionProcura.clear();pamPendientesCotizar=[];pamLimpiarPrecargas();
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());
   pamActividadRevision++;
   document.querySelectorAll('dialog form').forEach(f=>f.reset());
@@ -589,6 +597,58 @@ function pamEsMiSolicitud(p) {
   const embudo=pamEmbudos.find(e=>e.id===document.getElementById('mi-embudo-demo').value);
   return !!embudo && String(p.embudo_origen || p.asesora).toUpperCase()===embudo.nombre;
 }
+const pamSeleccionProcura=new Set();let pamPendientesCotizar=[];
+function pamFechaOrden(f){const m=String(f).match(/(\d{2})\/(\d{2})\/(\d{4})(?: (\d{2}):(\d{2}))?/);return m?Date.UTC(+m[3],+m[2]-1,+m[1],+(m[4]||0),+(m[5]||0)):0;}
+function pamTextoIVA(valor){return valor==='SI'?'Con IVA':valor==='NO'?'Sin IVA':'IVA por confirmar';}
+function pamContarRenglones(){const n=document.querySelectorAll('#pam-renglones-solicitud .pam-renglon').length;document.getElementById('pam-total-renglones').textContent=n+(n===1?' producto':' productos')+' · Una fila por producto';}
+function pamAgregarRenglon(){
+ const cont=document.getElementById('pam-renglones-solicitud');if(cont.children.length>=30){mostrarToast('Puedes registrar hasta 30 productos por envío.');return;}
+ const r=document.createElement('div');r.className='pam-renglon pam-renglon-extra';r.innerHTML='<label>Producto y especificaciones *<textarea name="item_extra" required rows="2" maxlength="1000"></textarea></label><label>Cantidad *<input name="cant_extra" type="number" min="1" max="1000000000" step="1" value="1" required></label><button type="button" class="btn quiet">Quitar producto</button>';r.querySelector('button').onclick=()=>{r.remove();pamContarRenglones();};cont.append(r);pamContarRenglones();r.querySelector('textarea').focus();
+}
+function pamRenderPendientesProcura(lista){
+ const visible=pamPermisos.interno&&(pamPermisos.procura||pamPermisos.data);document.getElementById('proc-clientes').hidden=!visible;const seccion=document.getElementById('proc-clientes'),vista=document.getElementById('vista-procura'),board=vista.querySelector('.board');if(pamPermisos.procura)vista.insertBefore(seccion,board);else vista.append(seccion);
+ pamPendientesCotizar=visible?lista.filter(p=>!p.sin_articulos&&!p.fuera_circuito&&p.etapa==='POR_UBICAR'&&p.drd_etapa!=='YA_DISPONIBLE').sort((a,b)=>Number(b.prioridad==='VIP')-Number(a.prioridad==='VIP')||pamFechaOrden(a.fecha)-pamFechaOrden(b.fecha)):[];
+ const validos=new Set(solicitudesPAM.filter(p=>p.etapa==='POR_UBICAR').map(p=>p.id));for(const id of pamSeleccionProcura)if(!validos.has(id))pamSeleccionProcura.delete(id);
+ document.getElementById('proc-clientes-total').textContent=pamPendientesCotizar.length;
+ document.getElementById('pam-tomar-seleccion').hidden=!pamPermisos.procura;
+ document.getElementById('proc-clientes-lista').innerHTML=pamPendientesCotizar.length?'<table class="pam-tabla-pendientes"><thead><tr><th><input type="checkbox" aria-label="Seleccionar todos los pendientes visibles" onchange="pamSeleccionarPendientes(this.checked)"></th><th>Fecha</th><th>Producto solicitado</th><th>Cantidad</th><th>Asesora</th><th>Cliente</th><th>Últimos 4</th><th>IVA</th><th>Gestión</th></tr></thead><tbody>'+pamPendientesCotizar.map(p=>'<tr><td><input type="checkbox" aria-label="Seleccionar '+pamEsc(p.item)+'" data-pam-seleccion="'+pamEsc(p.id)+'" '+(pamSeleccionProcura.has(p.id)?'checked':'')+' onchange="pamSeleccionarFila(this.dataset.pamSeleccion,this.checked)"></td><td>'+pamEsc(p.fecha)+'</td><td>'+pamEsc(p.item)+(p.prioridad==='VIP'?' <span class="tag vip">VIP</span>':'')+'</td><td>'+Number(p.cant)+'</td><td>'+pamEsc(p.asesora)+'</td><td>'+pamEsc(p.cliente)+'</td><td>'+pamEsc(p.ultimos_4)+'</td><td>'+pamTextoIVA(p.iva)+'</td><td>'+(pamPermisos.procura?'<button class="btn" data-accion="procura" data-id="'+pamEsc(p.id)+'">Cotizar</button>':'Consulta')+(p.drd_etapa==='PROCESANDO'?'<span class="help">En gestión</span>':'')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No hay productos pendientes de cotización con estos filtros. Los clientes sin piezas registradas permanecen en el D.R.D.</div>';
+ pamEstadoSeleccionProcura();
+}
+function pamSeleccionarFila(id,valor){if(valor)pamSeleccionProcura.add(id);else pamSeleccionProcura.delete(id);pamEstadoSeleccionProcura();}
+function pamSeleccionarPendientes(valor){pamPendientesCotizar.forEach(p=>pamSeleccionarFila(p.id,valor));document.querySelectorAll('[data-pam-seleccion]').forEach(i=>i.checked=valor);}
+function pamEstadoSeleccionProcura(){const n=pamPendientesCotizar.filter(p=>pamSeleccionProcura.has(p.id)).length;document.getElementById('pam-seleccion-total').textContent=n+' seleccionados';}
+async function pamCopiarPendientes(seleccion){
+ const filas=pamPendientesCotizar.filter(p=>!seleccion||pamSeleccionProcura.has(p.id));if(!filas.length){mostrarToast('Selecciona los productos que quieres copiar.');return;}
+ const celda=v=>String(v??'').replace(/[\t\r\n]+/g,' '),texto=[['Fecha','Producto','Cantidad','Asesora','Cliente','Últimos 4','Prioridad','IVA','Lead'],...filas.map(p=>[p.fecha,p.item,p.cant,p.asesora,p.cliente,p.ultimos_4,p.prioridad,pamTextoIVA(p.iva),p.lead_id])].map(f=>f.map(celda).join('\t')).join('\n');
+ try{await navigator.clipboard.writeText(texto);mostrarToast(filas.length+' productos copiados. Puedes pegarlos en Excel o enviarlos al proveedor.');}catch(e){const d=document.createElement('dialog'),t=document.createElement('textarea'),b=document.createElement('button');d.style.width='min(850px,92vw)';t.value=texto;t.style.cssText='width:100%;height:320px';t.setAttribute('aria-label','Lista para copiar');b.textContent='Cerrar';b.className='btn';b.onclick=()=>{d.close();d.remove();};d.append(t,b);document.body.append(d);d.showModal();t.focus();t.select();}
+}
+function pamTomarSeleccion(){const filas=pamPendientesCotizar.filter(p=>pamSeleccionProcura.has(p.id)&&p.drd_etapa!=='PROCESANDO');if(!filas.length){mostrarToast('Selecciona productos que aún no estén en gestión.');return;}if(filas.length>30){mostrarToast('Toma hasta 30 productos por envío. Puedes copiar toda la lista sin ese límite.');return;}pamEnviar('tomarSolicitudesPAM',{tipo_lote:'TOMAR_PAM',items:filas.map(p=>({id:p.id,version:p.version}))},null);}
+function pamOtrosPendientes(){try{const r=JSON.parse(localStorage.getItem(pamClavePendiente()+':otros')||'[]');return Array.isArray(r)?r.filter(p=>p?.datos?.operacion):[];}catch(e){return [];}}
+function pamGuardarOtrosPendientes(lista){try{localStorage.setItem(pamClavePendiente()+':otros',JSON.stringify(lista));return true;}catch(e){mostrarToast('No se pudo conservar la lista de envíos pendientes en este navegador. Reintenta el envío anterior antes de iniciar otro.');return false;}}
+function pamTodosPendientes(){const m=new Map(pamOtrosPendientes().map(p=>[p.datos.operacion,p]));if(pamPendienteLocal)m.set(pamPendienteLocal.datos.operacion,pamPendienteLocal);return [...m.values()];}
+function pamQuitarPendiente(op){pamGuardarOtrosPendientes(pamOtrosPendientes().filter(p=>p.datos.operacion!==op));if(pamPendienteLocal?.datos.operacion===op)pamGuardarPendiente(null);}
+function pamTienePendiente(datos,nombre){return pamTodosPendientes().some(p=>{
+ const anteriores=[p.datos.id,...(p.datos.items||[]).map(i=>i.id)].filter(Boolean),actuales=[datos.id,...(datos.items||[]).map(i=>i.id)].filter(Boolean);
+ if(anteriores.some(id=>actuales.includes(id)))return true;
+ return !actuales.length&&datos.lead_id&&datos.lead_id===p.datos.lead_id&&/guardarSolicitud/.test(nombre)&&/guardarSolicitud/.test(p.nombre);
+});}
+async function pamReconciliarRelacionados(datos,nombre){
+ for(const envio of pamTodosPendientes()){
+  const relacionados=[envio.datos.id,...(envio.datos.items||[]).map(i=>i.id)].filter(Boolean),actuales=[datos.id,...(datos.items||[]).map(i=>i.id)].filter(Boolean);if(!relacionados.some(id=>actuales.includes(id)))continue;
+  pamOcupado(true);try{if(envio.nombre==='publicarPAMPrueba'){const r=await pamRpc('recuperarRegistroProductoPAM',[envio.datos.operacion]);if(r.confirmado){pamAplicarProductoConfirmado(r);pamQuitarPendiente(envio.datos.operacion);}}else{const c=await pamConsultarEnvio(envio.nombre,envio.datos);if(c.estado==='CONFIRMADO'){if(c.resultado)pamAplicarCambios(c.resultado);pamQuitarPendiente(envio.datos.operacion);}else if(!c.registrada)pamQuitarPendiente(envio.datos.operacion);}}catch(e){mostrarToast(e.message);}finally{pamOcupado(false);}
+ }
+}
+function pamConsultarEnvio(nombre,datos){return ['guardarSolicitudesPAM','tomarSolicitudesPAM'].includes(nombre)?pamRpc('consultarLotePAM',[datos]):pamRpc('consultarOperacionPAM',[datos.operacion]);}
+function pamResumenActualizado(){const e=document.getElementById('estado-carga');e.parentElement.classList.remove('error');e.textContent='Actualizado '+new Date().toLocaleTimeString('es-VE',{timeZone:'America/Caracas',hour:'2-digit',minute:'2-digit'})+' · '+(pamReal?(new Set(solicitudesPAM.filter(p=>!p.fuera_circuito).map(p=>p.lead_id)).size)+' leads · '+solicitudesPAM.filter(p=>!p.sin_articulos).length+' artículos registrados':solicitudesPAM.length+' solicitudes');}
+function pamAplicarCambios(res){
+ const cambios=res?.solicitudes||(res?.solicitud?[res.solicitud]:[]);if(!cambios.length)return false;
+ const clientesPrevios=new Map(solicitudesPAM.filter(p=>p.lead_id).map(p=>[p.lead_id,p]));
+ cambios.forEach(n=>{const i=solicitudesPAM.findIndex(p=>p.id===n.id),anterior=i>=0?solicitudesPAM[i]:clientesPrevios.get(n.lead_id),nuevo={...anterior,...n,sin_articulos:false};if(i<0){nuevo.publicado_productos=false;nuevo.producto_registrado=false;}
+ if(pamReal&&anterior){['estado_cliente','kommo_estado','estado_kommo_id','fuera_circuito'].forEach(k=>{if(anterior[k]!==undefined)nuevo[k]=anterior[k];});nuevo.drd_etapa=n.etapa==='POR_UBICAR'&&n.drd_etapa==='PAM'?anterior.drd_etapa:n.drd_etapa;}
+ if(i>=0)solicitudesPAM[i]=nuevo;else solicitudesPAM.unshift(nuevo);solicitudesPAM=solicitudesPAM.filter(p=>!p.sin_articulos||p.lead_id!==n.lead_id);
+ });pamRevisionDatos++;pamUltimaCarga=Date.now();renderizarTablero();pamMostrarPendientes();pamResumenActualizado();return true;
+}
+
 function renderizarDRD(lista) {
   const clientes=new Map();
   lista.filter(p=>!p.fuera_circuito).forEach(p=>{
@@ -603,9 +663,7 @@ function renderizarDRD(lista) {
     if(segmento==='PROCESANDO')procesando.push(items);else segmentos[segmento].push(items);
   });
   const etiquetas={PAM:'PAM',PAM_VIP:'PAM VIP',YA_DISPONIBLE:'Ya disponible'};
-  document.getElementById('proc-clientes').hidden=!pamPermisos.procura;
-  document.getElementById('proc-clientes-total').textContent=pamPermisos.procura?procesando.length:0;
-  document.getElementById('proc-clientes-lista').innerHTML=pamPermisos.procura?(procesando.length?procesando.map(items=>pamTarjetaClienteDRD(items,'PROCESANDO')).join(''):'<div class="empty">Sin clientes en procesamiento.</div>'):'';
+  pamRenderPendientesProcura(lista);
   document.getElementById('drd-columnas').innerHTML=Object.keys(segmentos).map(segmento=>{
     const grupos=segmentos[segmento];
     return '<section class="stage '+(segmento==='PAM_VIP'?'data':segmento==='YA_DISPONIBLE'?'ready':'')+'"><div class="stage-head"><h2><span class="dot"></span>'+etiquetas[segmento]+'</h2><span class="stage-count" id="drd-total-'+segmento+'">'+grupos.length+'</span></div><div class="stage-list">'+
@@ -621,7 +679,7 @@ function pamTarjetaClienteDRD(items, segmento) {
     const confirmar=!p.confirmado && propio?'<button class="btn" data-accion="confirmar" data-id="'+pamEsc(p.id)+'">Confirmar alojamiento</button>':'';
     const editar=p.etapa==='POR_UBICAR' && propio?'<button class="btn" data-accion="editar" data-id="'+pamEsc(p.id)+'">Editar</button>':'';
     const estado=p.drd_etapa==='YA_DISPONIBLE'?'Ya disponible':p.drd_etapa==='PROCESANDO'?'En gestión':'Pendiente de Procura';
-    return '<div class="drd-producto"><strong>'+pamEsc(p.item)+'</strong><p class="help">Cantidad: '+Number(p.cant)+(p.codigo_maestro?' · Código: '+pamEsc(p.codigo_maestro):'')+'</p><span class="drd-estado-item">'+estado+'</span>'+
+    return '<div class="drd-producto"><strong>'+pamEsc(p.item)+'</strong><span class="tag">'+pamTextoIVA(p.iva)+'</span><p class="help">Cantidad: '+Number(p.cant)+(p.codigo_maestro?' · Código: '+pamEsc(p.codigo_maestro):'')+'</p><span class="drd-estado-item">'+estado+'</span>'+
       ((confirmar || editar)?'<div class="card-bottom">'+confirmar+editar+'</div>':'')+'</div>';
   }).join('');
   return '<article class="card"><div class="card-top"><span class="card-id">'+(principal.lead_id?'Lead '+pamEsc(principal.lead_id):pamEsc(principal.id))+'</span>'+
@@ -662,7 +720,7 @@ function pamTarjeta(p) {
   if (p.etapa==='POR_UBICAR') {
     accion=(pamPermisos.procura && p.drd_etapa==='PAM'?'<button class="btn green" data-accion="tomar" data-id="'+id+'">Tomar PAM</button>':'')+(pamPermisos.procura?'<button class="btn primary" data-accion="procura" data-id="'+id+'">Cargar cotización</button><button class="btn" data-accion="editar" data-id="'+id+'">Editar</button>':'');
   } else if (p.etapa==='EN_DATA') {
-    extra='<div class="card-detail"><p><b>'+pamEsc(p.proveedor)+'</b> · Costo '+pamDinero(p.costo)+'</p><p>'+pamEsc(p.plazo)+'</p></div>';
+    extra='<div class="card-detail"><p><b>'+pamEsc(p.proveedor)+'</b> · Costo '+pamDinero(p.costo)+' · '+pamTextoIVA(p.iva)+'</p><p>'+pamEsc(p.plazo)+'</p></div>';
     accion=(pamPermisos.data && !p.producto_registrado?'<button class="btn primary" data-accion="data" data-id="'+id+'">Preparar producto</button>':'')+(pamPermisos.procura?'<button class="btn" data-accion="procura" data-id="'+id+'">Procura</button>':'');
   } else {
     extra='<div class="card-detail ready-info"><p><b>'+pamEsc(p.codigo_maestro)+'</b></p><p>Mayor BCV '+pamDinero(p.precio_bcv)+' · Divisa '+pamDinero(p.precio_div)+'</p><p>'+(pamReal?(p.publicado_productos?'Publicado en el catálogo de Ventas.':p.producto_registrado?'Producto registrado · Confirmación pendiente.':'Ficha anterior: verifica su registro en Ventas antes del pase.'):'Guardado en catálogo de prueba · Kommo sin conexión')+'</p></div>';
@@ -681,7 +739,7 @@ function pamTarjeta(p) {
   extra+='<p class="demo-ready">Estado del cliente: '+pamEsc(p.estado_cliente || 'PAM (simulado)')+'</p>';
   return '<article class="card"><div class="card-top"><span class="card-id">'+id+'</span><span>'+
     (p.prioridad==='VIP'?'<span class="tag vip">VIP</span>':'')+(p.lead_id?' <span class="tag">Lead '+pamEsc(p.lead_id)+'</span>':'')+
-    '</span></div><h3>'+pamEsc(p.item)+'</h3><div class="card-qty">Cantidad: <b>'+Number(p.cant)+'</b></div>'+
+    '</span></div><h3>'+pamEsc(p.item)+'</h3><div class="card-qty">Cantidad: <b>'+Number(p.cant)+'</b> · '+pamTextoIVA(p.iva)+'</div>'+
     '<div class="card-client"><div><strong>'+pamEsc(p.cliente)+'</strong><small>'+(p.ultimos_4?'Terminación '+pamEsc(p.ultimos_4):'Sin teléfono registrado')+
     '</small></div><span class="tag">'+pamEsc(p.asesora)+'</span></div>'+extra+(accion?'<div class="card-bottom">'+accion+'</div>':'')+
     '<div class="card-activity"><span>'+pamEsc(p.fecha)+'</span><button class="btn quiet" data-accion="actividad" data-id="'+id+'">Actividad</button></div></article>';
@@ -696,6 +754,7 @@ function abrirSolicitud(id) {
   if(pamReal && pamRolDemo==='supervision'){mostrarToast('Tu perfil tiene acceso de consulta.');return;}
   pamRevisionCliente++;
   const p=id ? solicitudesPAM.find(x=>x.id===id) : null;
+  document.querySelectorAll('#pam-renglones-solicitud .pam-renglon-extra').forEach(e=>e.remove());document.getElementById('pam-agregar-renglon').hidden=!!p;pamContarRenglones();
   pamClientePendiente=false;document.getElementById('pam-cliente-estado').textContent='';
   const form=pamForm('solicitud',p);
   form.elements.vip.checked=!!(p && p.prioridad==='VIP');
@@ -758,7 +817,7 @@ function abrirModalData(id,revisar=false) {
   pamForm('data',Object.assign({},p,{codigo_maestro:p.codigo_maestro || p.item,descripcion:p.descripcion || p.item,
     precio_bcv:p.precio_bcv || '',precio_div:p.precio_div || ''}));
   pamOpcionesProveedor('data',pamCodigoProveedor(p));
-  document.getElementById('data-ref-procura').textContent=p.proveedor+' · Costo '+pamDinero(p.costo)+' · '+p.plazo;
+  document.getElementById('data-ref-procura').textContent=p.proveedor+' · Costo '+pamDinero(p.costo)+' · '+pamTextoIVA(p.iva)+' · '+p.plazo;
   pamLimpiarSelectorProducto();document.getElementById('pam-producto-posicion').hidden=!pamReal;
   document.getElementById('pam-producto-confirmar').required=pamReal;
   document.getElementById('modal-data').showModal();if(pamReal)pamCargarOrdenProductos(true);
@@ -769,7 +828,7 @@ function abrirFicha(id) {
   document.getElementById('ficha-id').textContent=p.id+' · '+(PAM_ESTADO[p.etapa] || p.etapa);
   const campos=[
     ['Producto',p.item],['Cantidad',p.cant],['Cliente',p.cliente],['Asesora',p.asesora],['Proveedor',p.proveedor],
-    ['Costo USD',pamDinero(p.costo)],['Plazo cotizado',p.plazo],['Observaciones de Procura',p.nota],
+    ['IVA de la cotización',pamTextoIVA(p.iva)],['Costo USD',pamDinero(p.costo)],['Plazo cotizado',p.plazo],['Observaciones de Procura',p.nota],
     ['Código de catálogo',p.codigo_maestro],['Marca',p.marca],['Código de proveedor',p.prv],['Descripción',p.descripcion],
     ['Mayor BCV',pamDinero(p.precio_bcv)],['Mayor divisa',pamDinero(p.precio_div)],
     ['Detal BCV',p.detal_bcv>0?pamDinero(p.detal_bcv):'Se calcula en la hoja'],['Detal divisa',p.detal_div>0?pamDinero(p.detal_div):'Se calcula en la hoja'],
@@ -809,11 +868,11 @@ function pamAplicarProductoConfirmado(res){
  if(i>=0)solicitudesPAM[i]=nuevo;else solicitudesPAM.push(nuevo);
  pamPendientesServidor=pamPendientesServidor.filter(p=>p.operacion!==res.operacion && p.id!==res.id);
  if(pamPendienteLocal && pamPendienteLocal.datos.operacion===res.operacion)pamGuardarPendiente(null);
- pamUltimaCarga=Date.now();renderizarTablero();pamMostrarPendientes();return true;
+ pamRevisionDatos++;pamUltimaCarga=Date.now();renderizarTablero();pamMostrarPendientes();pamResumenActualizado();return true;
 }
 function pamAplicarPaseConfirmado(res){
  if(!res || res.simulado!==false || !res.lead_id)return false;
- solicitudesPAM.forEach(p=>{if(p.lead_id===String(res.lead_id)){p.estado_cliente='Ya disponible';p.drd_etapa='YA_DISPONIBLE';p.kommo_estado='KOMMO_DISPONIBLE';p.pase_pendiente=false;}});pamUltimaCarga=Date.now();renderizarTablero();return true;
+ solicitudesPAM.forEach(p=>{if(p.lead_id===String(res.lead_id)){p.estado_cliente='Ya disponible';p.drd_etapa='YA_DISPONIBLE';p.kommo_estado='KOMMO_DISPONIBLE';p.pase_pendiente=false;const v=res.versiones?.find(x=>x.id===p.id);if(v)p.version=v.version;}});pamRevisionDatos++;pamUltimaCarga=Date.now();renderizarTablero();pamResumenActualizado();return true;
 }
 async function pamRecuperarProductoVisible(id){
  if(pamGuardando)return;pamOcupado(true);
@@ -822,33 +881,30 @@ async function pamRecuperarProductoVisible(id){
 }
 async function pamEnviar(nombre, datos, formulario) {
   if(pamGuardando)return;
-  if(pamPendienteLocal?.nombre==='publicarPAMPrueba'){
-    pamOcupado(true);
-    try{const recuperado=await pamRpc('recuperarRegistroProductoPAM',[pamPendienteLocal.datos.operacion]);if(!recuperado.confirmado){mostrarToast(recuperado.error||'Confirma el envío pendiente desde el tablero.');return;}pamAplicarProductoConfirmado(recuperado);pamGuardarPendiente(null);}
-    catch(error){mostrarToast(error.message);return;}finally{pamOcupado(false);}
-  }
-  if(pamPendienteLocal){mostrarToast('Hay un envío anterior por confirmar. Reinténtalo desde el aviso del tablero.');return;}
+  if(pamTienePendiente(datos,nombre)){await pamReconciliarRelacionados(datos,nombre);}
+  if(pamTienePendiente(datos,nombre)){mostrarToast('Este producto o cliente tiene un envío pendiente. Reintenta ese envío desde el tablero.');return;}
   let actualizacionDirecta=false;
   datos.operacion=pamOperacion();
-  pamGuardarPendiente({nombre,datos});
+  if(pamGuardarPendiente({nombre,datos})===false)return;
   pamOcupado(true);
   try {
     const res=await pamRpc(nombre,[datos]);
     if(!res || !res.exito)throw new Error(res && res.error || 'No se confirmó la operación.');
-    actualizacionDirecta=pamAplicarProductoConfirmado(res)||pamAplicarPaseConfirmado(res);pamGuardarPendiente(null);
+    actualizacionDirecta=pamAplicarProductoConfirmado(res)||pamAplicarPaseConfirmado(res)||pamAplicarCambios(res);pamQuitarPendiente(datos.operacion);
     if(formulario)document.getElementById('modal-'+formulario).close();if(formulario==='data')pamLimpiarSelectorProducto();
     mostrarToast(res.advertencia || (nombre==='publicarPAMPrueba'?(pamReal?'Producto publicado en el catálogo de Ventas.':'Producto guardado en el catálogo de prueba.'):(nombre==='moverLeadDisponibleDemoPAM' && pamReal?'Lead actualizado en Kommo.':'Cambios guardados.')));
   } catch(error) {
     const caja=document.getElementById('error-'+formulario);if(caja){caja.textContent=error.message;caja.hidden=false;}else mostrarToast(error.message);
     let registrada = true;
     try {
-      const consulta = await pamRpc('consultarOperacionPAM',[datos.operacion]);
+      const consulta = await pamConsultarEnvio(nombre,datos);
       registrada = !consulta || !consulta.exito || consulta.registrada;
       if(nombre==='publicarPAMPrueba' && consulta?.registrada){
         const recuperado=await pamRpc('recuperarRegistroProductoPAM',[datos.operacion]);
         if(recuperado.confirmado){actualizacionDirecta=pamAplicarProductoConfirmado(recuperado);pamGuardarPendiente(null);if(formulario)document.getElementById('modal-'+formulario).close();pamLimpiarSelectorProducto();mostrarToast(recuperado.advertencia||'Producto registrado y confirmado.');return;}
       }
-      if (!registrada) pamGuardarPendiente(null);
+      if(consulta?.estado==='CONFIRMADO'){const recuperado=await pamRpc(nombre,[datos]);actualizacionDirecta=pamAplicarProductoConfirmado(recuperado)||pamAplicarPaseConfirmado(recuperado)||pamAplicarCambios(recuperado);pamQuitarPendiente(datos.operacion);if(formulario)document.getElementById('modal-'+formulario).close();mostrarToast('Envío confirmado. Puedes continuar.');return;}
+      if (!registrada) pamQuitarPendiente(datos.operacion);
     } catch(e) { /* Ante una caída de conexión, conservar el mismo envío para reintentar. */ }
     mostrarToast(registrada ? 'No se confirmó el envío. Reinténtalo desde el aviso del tablero.' : 'Revisa los campos indicados y vuelve a guardar.');
   } finally {
@@ -856,7 +912,7 @@ async function pamEnviar(nombre, datos, formulario) {
     if(!actualizacionDirecta)await cargarDatosPAM();
   }
 }
-function guardarSolicitud() { if(pamReal && !document.getElementById('new-lead').value){mostrarToast('Selecciona un cliente de Kommo y espera a que cargue sus datos.');return;} if(pamClientePendiente){mostrarToast('Espera a que se cargue el cliente de Kommo.');return;} const datos=pamDatosForm('solicitud');if(datos)pamEnviar('guardarSolicitudPAM',datos,'solicitud'); }
+function guardarSolicitud() { if(pamReal && !document.getElementById('new-lead').value){mostrarToast('Selecciona un cliente de Kommo y espera a que cargue sus datos.');return;} if(pamClientePendiente){mostrarToast('Espera a que se cargue el cliente de Kommo.');return;} const datos=pamDatosForm('solicitud');if(!datos)return;const rows=[...document.querySelectorAll('#pam-renglones-solicitud .pam-renglon')].map(r=>({item:r.querySelector('textarea').value,cant:r.querySelector('input[type=number]').value}));delete datos.item_extra;delete datos.cant_extra;if(rows.length>1){datos.items=rows;delete datos.item;delete datos.cant;pamEnviar('guardarSolicitudesPAM',datos,'solicitud');}else pamEnviar('guardarSolicitudPAM',datos,'solicitud'); }
 function guardarProcura() { const datos=pamDatosForm('procura');if(datos)pamEnviar('guardarProcuraPAM',datos,'procura'); }
 function publicarEnPrueba() {
  if(pamReal && (!pamOrdenProducto || !pamProductoCodigoValido() || !document.getElementById('pam-producto-confirmar').checked)){mostrarToast('Revisa el código y confirma su ubicación en Productos.');return;}
@@ -868,16 +924,16 @@ function publicarEnPrueba() {
 async function reintentarPAM(operacion) {
   if(pamGuardando)return;pamOcupado(true);let directo=false;
   try {
-    const local=pamPendienteLocal && pamPendienteLocal.datos.operacion===operacion?pamPendienteLocal:null;
+    const local=pamTodosPendientes().find(p=>p.datos.operacion===operacion);
     const res=local?await pamRpc(local.nombre,[local.datos]):await pamRpc('reintentarOperacionPAM',[operacion]);
     if(!res || !res.exito)throw new Error('No se confirmó la recuperación.');
-    directo=pamAplicarProductoConfirmado(res);if(local)pamGuardarPendiente(null);
+    directo=pamAplicarProductoConfirmado(res)||pamAplicarPaseConfirmado(res)||pamAplicarCambios(res);if(local)pamQuitarPendiente(operacion);
     ['modal-solicitud','modal-procura','modal-data','modal-estado'].forEach(id=>document.getElementById(id).close());
     mostrarToast('Envío confirmado sin duplicados.');
   } catch(error) {
     try {
-      const consulta=await pamRpc('consultarOperacionPAM',[operacion]);
-      if(consulta && consulta.exito && !consulta.registrada && pamPendienteLocal && pamPendienteLocal.datos.operacion===operacion) pamGuardarPendiente(null);
+      const envio=pamTodosPendientes().find(p=>p.datos.operacion===operacion);const consulta=envio?await pamConsultarEnvio(envio.nombre,envio.datos):await pamRpc('consultarOperacionPAM',[operacion]);
+      if(consulta && consulta.exito && !consulta.registrada)pamQuitarPendiente(operacion);
     } catch(e) { /* Conservar el envío si no se pudo comprobar su estado. */ }
     mostrarToast(error.message);
   } finally { pamOcupado(false);if(!directo)await cargarDatosPAM(); }
@@ -1036,7 +1092,7 @@ function pamPedirAcceso() {
  pamLimpiarSelectorProducto();pamCancelarAcceso();document.getElementById('pam-login-msg').textContent='';
  pamAccesoListo=false;pamRevisionPerfil++;pamLimpiarPrecargas();pamRevisionCliente++;pamActividadRevision++;
  pamToken='';pamUsuario=null;try{localStorage.removeItem('PAM_TOKEN_V1');}catch(e){}
- solicitudesPAM=[];proveedoresPAM=[];pamPendientesServidor=[];pamPendienteLocal=null;
+ solicitudesPAM=[];proveedoresPAM=[];pamPendientesServidor=[];pamPendienteLocal=null;pamSeleccionProcura.clear();pamPendientesCotizar=[];
  pamPermisos={interno:false,procura:false,data:false};pamRolDemo='ventas';
  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
  document.querySelectorAll('dialog form').forEach(f=>f.reset());
@@ -1097,7 +1153,7 @@ async function pamInicializarAcceso() {
  }catch(error){pamPedirAcceso();document.getElementById('pam-login-msg').textContent=error.message;}
 }
 window.rimPortalCacheOcupado=()=>pamGuardando||pamCargando||pamProcesandoProductos;
-window.rimPortalCacheSeguro=()=>!pamPendienteLocal&&!pamTrabajosProductos.length;
+window.rimPortalCacheSeguro=()=>!pamTodosPendientes().length&&!pamTrabajosProductos.length;
 window.rimPortalCacheActualizar=()=>cargarDatosPAM();
 pamInicializarAcceso();
 window.addEventListener('offline',()=>pamEstadoKommo(false));
