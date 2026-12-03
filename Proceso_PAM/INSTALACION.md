@@ -167,3 +167,7 @@ anteriores. El filtro Todas las asesoras se reserva a los perfiles internos.
 ## Actualización de trabajo por productos
 
 Para solicitudes de varios productos, IVA y lista consolidada de Procura, consulta [MEJORAS_FLUJO_PAM.md](MEJORAS_FLUJO_PAM.md). Se actualizan cuatro archivos del proyecto PAM y se publica la misma implementación.
+
+## Optimización de sincronización y envíos
+
+La actualización vigente de velocidad se instala con [OPTIMIZACION_SINCRONIZACION.md](OPTIMIZACION_SINCRONIZACION.md): copia horaria de clientes, estados locales cada cinco segundos, cola no bloqueante y un script nuevo de sincronización. Incluye un permiso adicional para crear los activadores desde la cuenta propietaria.

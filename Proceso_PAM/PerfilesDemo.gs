@@ -58,7 +58,7 @@ function pamComercial_(p) {
   // Lista explícita de campos. Ni proveedor, ni costo, ni notas internas viajan a Ventas.
   return {
     id: p.id, lead_id: p.lead_id, fecha: p.fecha, actualizado: p.actualizado, asesora: p.asesora,
-    iva:p.iva, cliente: p.cliente, ultimos_4: p.ultimos_4, prioridad: p.prioridad, item: p.item, cant: p.cant,
+    iva:p.iva, telefono:p.telefono||'',contacto_nombre:p.contacto_nombre||'',contacto_id:p.contacto_id||'', cliente: p.cliente, ultimos_4: p.ultimos_4, prioridad: p.prioridad, item: p.item, cant: p.cant,
     etapa: p.etapa, codigo_maestro: p.codigo_maestro, version: p.version, embudo_origen: p.embudo_origen,
     pipeline_id: p.pipeline_id, grupo: p.grupo, estado_cliente: p.estado_cliente,
     confirmado: p.confirmado, fecha_confirmacion: p.fecha_confirmacion, drd_etapa: p.drd_etapa, sin_articulos: p.sin_articulos, origen:p.origen, fuera_circuito:p.fuera_circuito, estado_kommo_id:p.estado_kommo_id
@@ -113,6 +113,6 @@ function moverLeadDisponibleDemoPAM(datos, rol) {
         op,fecha,o.ID_PAM,'DEMO_YA_DISPONIBLE','PAM','YA_DISPONIBLE','Demo · Data'
       ]]);
     }
-    return { exito: true, id: o.ID_PAM, simulado: true, productos: registros.length };
+    pamMarcarCambio_();return { exito: true, id: o.ID_PAM, simulado: true, productos: registros.length };
   });
 }

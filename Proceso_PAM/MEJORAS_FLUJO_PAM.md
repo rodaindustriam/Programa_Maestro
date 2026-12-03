@@ -70,3 +70,7 @@ node Proceso_PAM/tests/productos-browser.test.js
 Las pruebas usan Sheets, Kommo y Google simulados: varios productos en filas distintas, metadatos del cliente, errores antes y después de escritura, reintentos sin duplicados, permisos, IVA, copia de la lista, toma conjunta, respuestas directas, envíos pendientes de otros clientes y lecturas atrasadas. La interfaz se revisa en escritorio y móvil.
 
 Después de publicar, verifica con un cliente real de prueba: registra dos piezas, comprueba sus dos filas, copia la lista de Procura, toma ambas y guarda una cotización con IVA. Comprueba en Data el indicador antes de publicar y realizar el pase del lead.
+
+## Actualización posterior de rendimiento
+
+Para separar Kommo del trabajo diario y enviar sin bloquear formularios, aplica además [OPTIMIZACION_SINCRONIZACION.md](OPTIMIZACION_SINCRONIZACION.md). Sustituye el refresco frecuente del CRM y la espera de 25 segundos descritos anteriormente por sincronización horaria y una cola de envíos.

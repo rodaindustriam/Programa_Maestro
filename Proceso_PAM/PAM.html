@@ -171,8 +171,9 @@ body.rim-pam {
     <p>Selector para probar las vistas. No representa autenticación real. Mantén esta implementación con acceso «Solo yo».</p>
   </section>
   <section class="notice" aria-label="Modo de funcionamiento"><div><b>Prueba funcional · Base central</b><p>Las solicitudes y publicaciones se guardan en pestañas PAM. La publicación de prueba permite revisar el producto antes de incorporarlo al catálogo de Ventas. Kommo está pendiente de conexión.</p></div></section>
-  <div class="status-line"><span id="estado-carga" role="status">Cargando solicitudes…</span><button class="btn" id="btn-actualizar" onclick="cargarDatosPAM()">Actualizar</button></div>
-  <section id="pendientes" class="pending" hidden aria-live="polite"><h2>Envíos por confirmar</h2><p>Reintenta el mismo envío para completar su registro sin duplicarlo.</p><div id="lista-pendientes"></div></section>
+  <div class="status-line"><span id="estado-carga" role="status">Cargando solicitudes…</span><button class="btn" id="btn-actualizar" onclick="pamSincronizarKommo()">Sincronizar con Kommo</button></div>
+  <p id="pam-sync-estado" class="help" role="status"></p>
+  <section id="pendientes" class="pending" hidden aria-live="polite"><h2>Envíos y confirmaciones</h2><p>Puedes seguir trabajando mientras se confirman. Los envíos por revisar se reintentan con el mismo identificador.</p><div id="lista-pendientes"></div></section>
   <section class="filters" aria-label="Filtros">
     <div><label for="buscador-pam">Buscar solicitud</label><input id="buscador-pam" type="search" placeholder="Producto, cliente, asesora, PAM o lead…" oninput="renderizarTablero()"></div>
     <div><label for="filtro-asesora">Asesora</label><select id="filtro-asesora" onchange="renderizarTablero()"><option value="">Todas las asesoras</option></select></div>
@@ -329,9 +330,7 @@ function pamPrecargarCatalogo(forzar=false){
 function pamAnticiparLecturas(){
  if(!pamReal)return;
  if(pamPermisos.data)pamPrecargarCatalogo().catch(()=>{});
- // Anticipar unos pocos contactos sin descargar centenares en cada actualización.
- const ids=[...new Set(solicitudesPAM.filter(p=>!p.fuera_circuito && p.drd_etapa!=='YA_DISPONIBLE').map(p=>p.lead_id).filter(Boolean))].slice(0,4),rev=pamRevisionPerfil;
- (async()=>{for(const id of ids){if(rev!==pamRevisionPerfil)return;try{await pamDatosCliente(id);}catch(e){}}})();
+
 }
 document.addEventListener('pointerover',pamAnticiparCliente);
 document.addEventListener('focusin',pamAnticiparCliente);
@@ -382,7 +381,7 @@ async function pamProcesarProductos(){
  pamProcesandoProductos=true;const lote=++pamLoteProductos,revision=pamRevisionPerfil,scope=pamScopeProductos;
  try{
   let trabajo;
-  while(revision===pamRevisionPerfil && scope===pamScopeProductos && (trabajo=pamTrabajosProductos.find(j=>j.estado==='cola'))){
+  while(revision===pamRevisionPerfil && scope===pamScopeProductos && (trabajo=pamTrabajosProductos.find(j=>j.estado==='cola'&&(!j.proximo||j.proximo<=Date.now())))){
    trabajo.estado='registrando';pamPersistirTrabajos();renderizarTablero();pamMostrarPendientes();
    try{
     if(!trabajo.intentado){const orden=await pamPrecargarCatalogo();if(revision!==pamRevisionPerfil || scope!==pamScopeProductos)return;pamActualizarUbicacionTrabajo(trabajo,orden);trabajo.intentado=true;}
@@ -424,6 +423,7 @@ function pamMostrarTrabajosProductos(){
  if(pamTrabajosProductos.length)document.getElementById('pendientes').hidden=false;
 }
 function pamLimpiarPrecargas(){
+ pamColaAcciones=[];pamScopeAcciones='';pamRevisionRemota='';pamLoteAcciones++;pamProcesandoAcciones=false;
  pamClientesCache.clear();pamClientesEnCurso.clear();pamCatalogoCache=null;pamCatalogoPeticion=null;
  pamTrabajosProductos=[];pamScopeProductos='';pamEditandoTrabajo='';pamLoteProductos++;pamProcesandoProductos=false;
 }
@@ -462,7 +462,7 @@ function pamRpcDirecto(nombre, args) {
       reject(new Error('Abre esta interfaz desde su implementación en Apps Script para guardar y consultar los datos.'));
       return;
     }
-    const timer=setTimeout(()=>reject(new Error('PAM_CONEXION: No se recibió confirmación a tiempo. El envío se conserva para revisarlo sin duplicarlo.')),25000);const ok=r=>{clearTimeout(timer);resolve(r);},fallo=e=>{clearTimeout(timer);reject(e);};
+    const timer=setTimeout(()=>reject(new Error('PAM_CONEXION: No se recibió confirmación a tiempo. El envío se conserva para revisarlo sin duplicarlo.')),(['sincronizarClientesKommoPAM','publicarPAMPrueba','moverLeadDisponibleDemoPAM'].includes(nombre)?120000:45000));const ok=r=>{clearTimeout(timer);resolve(r);},fallo=e=>{clearTimeout(timer);reject(e);};
     const revision=pamRevisionPerfil, rol=pamToken || pamRolDemo;
     const runner = google.script.run.withSuccessHandler(res=>{
       if(revision!==pamRevisionPerfil){fallo(new Error('PERFIL_CAMBIO'));return;}ok(res);
@@ -499,7 +499,7 @@ function pamMostrarPendientes() {
     const boton=document.createElement('button');boton.className='btn';boton.textContent='Reintentar';boton.disabled=pamGuardando;
     boton.onclick=()=>reintentarPAM(p.operacion);fila.append(texto,boton);if(pamReal && pamPermisos.data && ['PUBLICAR_PRUEBA','publicarPAMPrueba'].includes(p.tipo)){const ubicar=document.createElement('button');ubicar.className='btn';ubicar.textContent='Revisar ubicación';ubicar.disabled=pamGuardando;ubicar.onclick=()=>pamAbrirProductoPendiente(p.operacion);fila.append(ubicar);}lista.append(fila);
   });
-  document.getElementById('pendientes').hidden=!mapa.size;pamMostrarTrabajosProductos();
+  document.getElementById('pendientes').hidden=!mapa.size;pamMostrarTrabajosProductos();pamMostrarAcciones();
 }
 async function cargarDatosPAM() {
   if (!pamAccesoListo || pamCargando || pamGuardando) return;
@@ -515,7 +515,7 @@ async function cargarDatosPAM() {
     pamUsuario=res.perfil.real?res.perfil:null;
     pamAplicarModoReal();pamActualizarUsuario();
     if(modoAnterior!==pamReal){pamPendienteLocal=null;try{pamPendienteLocal=JSON.parse(localStorage.getItem(pamClavePendiente()) || 'null');}catch(error){}}
-    solicitudesPAM=res.lista; proveedoresPAM=res.proveedores || []; pamPendientesServidor=res.pendientes || [];
+    solicitudesPAM=res.lista;solicitudesPAM.forEach(p=>{if(p.lead_id)pamClientesCache.set(p.lead_id,{datos:p,fecha:Date.now()});}); proveedoresPAM=res.proveedores || []; pamPendientesServidor=res.pendientes || [];
     pamPermisos=res.perfil;pamEmbudos=res.embudos || [];
     (res.confirmadas||[]).forEach(op=>pamQuitarPendiente(op));
     const embudo=document.getElementById('mi-embudo-demo'), seleccionado=embudo.value;
@@ -527,7 +527,7 @@ async function cargarDatosPAM() {
     selector.replaceChildren(new Option('Todas las asesoras',''));
     (res.asesoras || []).forEach(a=>selector.add(new Option(a,a)));
     if ((res.asesoras || []).includes(actual)) selector.value=actual;
-    pamCargarTrabajosProductos(res.confirmadas||[]);renderizarTablero();pamMostrarPendientes();pamAnticiparLecturas();
+    pamRevisionRemota=res.revision||'';pamEstadoSync(res.sincronizacion);pamCargarAcciones();pamCargarTrabajosProductos(res.confirmadas||[]);renderizarTablero();pamMostrarPendientes();pamAnticiparLecturas();
     if(window.rimPortalDatos)rimPortalDatos('tablero',true);
     estado.textContent='Actualizado '+new Date().toLocaleTimeString('es-VE',{timeZone:'America/Caracas',hour:'2-digit',minute:'2-digit'})+' · '+(pamReal?(new Set(solicitudesPAM.filter(p=>!p.fuera_circuito).map(p=>p.lead_id)).size)+' leads · '+solicitudesPAM.filter(p=>!p.sin_articulos).length+' artículos registrados':solicitudesPAM.length+' solicitudes');
   } catch(error) {
@@ -632,18 +632,13 @@ function pamTienePendiente(datos,nombre){return pamTodosPendientes().some(p=>{
  if(anteriores.some(id=>actuales.includes(id)))return true;
  return !actuales.length&&datos.lead_id&&datos.lead_id===p.datos.lead_id&&/guardarSolicitud/.test(nombre)&&/guardarSolicitud/.test(p.nombre);
 });}
-async function pamReconciliarRelacionados(datos,nombre){
- for(const envio of pamTodosPendientes()){
-  const relacionados=[envio.datos.id,...(envio.datos.items||[]).map(i=>i.id)].filter(Boolean),actuales=[datos.id,...(datos.items||[]).map(i=>i.id)].filter(Boolean);if(!relacionados.some(id=>actuales.includes(id)))continue;
-  pamOcupado(true);try{if(envio.nombre==='publicarPAMPrueba'){const r=await pamRpc('recuperarRegistroProductoPAM',[envio.datos.operacion]);if(r.confirmado){pamAplicarProductoConfirmado(r);pamQuitarPendiente(envio.datos.operacion);}}else{const c=await pamConsultarEnvio(envio.nombre,envio.datos);if(c.estado==='CONFIRMADO'){if(c.resultado)pamAplicarCambios(c.resultado);pamQuitarPendiente(envio.datos.operacion);}else if(!c.registrada)pamQuitarPendiente(envio.datos.operacion);}}catch(e){mostrarToast(e.message);}finally{pamOcupado(false);}
- }
-}
 function pamConsultarEnvio(nombre,datos){return ['guardarSolicitudesPAM','tomarSolicitudesPAM'].includes(nombre)?pamRpc('consultarLotePAM',[datos]):pamRpc('consultarOperacionPAM',[datos.operacion]);}
 function pamResumenActualizado(){const e=document.getElementById('estado-carga');e.parentElement.classList.remove('error');e.textContent='Actualizado '+new Date().toLocaleTimeString('es-VE',{timeZone:'America/Caracas',hour:'2-digit',minute:'2-digit'})+' · '+(pamReal?(new Set(solicitudesPAM.filter(p=>!p.fuera_circuito).map(p=>p.lead_id)).size)+' leads · '+solicitudesPAM.filter(p=>!p.sin_articulos).length+' artículos registrados':solicitudesPAM.length+' solicitudes');}
+function pamActualizarRevisionRespuesta(r){if(r?.revision&&r.revision_base===pamRevisionRemota)pamRevisionRemota=r.revision;}
 function pamAplicarCambios(res){
- const cambios=res?.solicitudes||(res?.solicitud?[res.solicitud]:[]);if(!cambios.length)return false;
+ pamActualizarRevisionRespuesta(res);const cambios=res?.solicitudes||(res?.solicitud?[res.solicitud]:[]);if(!cambios.length)return false;
  const clientesPrevios=new Map(solicitudesPAM.filter(p=>p.lead_id).map(p=>[p.lead_id,p]));
- cambios.forEach(n=>{const i=solicitudesPAM.findIndex(p=>p.id===n.id),anterior=i>=0?solicitudesPAM[i]:clientesPrevios.get(n.lead_id),nuevo={...anterior,...n,sin_articulos:false};if(i<0){nuevo.publicado_productos=false;nuevo.producto_registrado=false;}
+ cambios.forEach(n=>{const i=solicitudesPAM.findIndex(p=>p.id===n.id),anterior=i>=0?solicitudesPAM[i]:clientesPrevios.get(n.lead_id),nuevo={...anterior,...n,sin_articulos:false};if(i>=0&&Number(n.version)<Number(anterior.version))return;if(i<0){nuevo.publicado_productos=false;nuevo.producto_registrado=false;}
  if(pamReal&&anterior){['estado_cliente','kommo_estado','estado_kommo_id','fuera_circuito'].forEach(k=>{if(anterior[k]!==undefined)nuevo[k]=anterior[k];});nuevo.drd_etapa=n.etapa==='POR_UBICAR'&&n.drd_etapa==='PAM'?anterior.drd_etapa:n.drd_etapa;}
  if(i>=0)solicitudesPAM[i]=nuevo;else solicitudesPAM.unshift(nuevo);solicitudesPAM=solicitudesPAM.filter(p=>!p.sin_articulos||p.lead_id!==n.lead_id);
  });pamRevisionDatos++;pamUltimaCarga=Date.now();renderizarTablero();pamMostrarPendientes();pamResumenActualizado();return true;
@@ -734,6 +729,7 @@ function pamTarjeta(p) {
     }
   }
   if(pamReal && pamPermisos.data && p.producto_registrado && !p.publicado_productos)accion+='<button class="btn green" data-accion="recuperar" data-id="'+id+'">Confirmar registro existente</button>';
+  const cambio=pamTrabajoAccion(p.id);if(cambio)accion='<span class="tag">'+(cambio.estado==='revisar'?'Cambio por revisar':'Cambio en curso…')+'</span>';
   if(trabajo)accion='<span class="tag">'+(trabajo.estado==='revisar'?'Registro por revisar':'Registrando en Productos…')+'</span>';
   if(pamReal && p.fuera_circuito) accion='<button class="btn" data-accion="ficha" data-id="'+id+'">Ver ficha</button>';
   extra+='<p class="demo-ready">Estado del cliente: '+pamEsc(p.estado_cliente || 'PAM (simulado)')+'</p>';
@@ -860,9 +856,10 @@ function pamOcupado(valor) {
   pamMostrarPendientes();pamBotonProducto();
 }
 function pamAplicarProductoConfirmado(res){
- if(!res || !res.publicado_productos || !res.solicitud)return false;
+ pamActualizarRevisionRespuesta(res); if(!res || !res.publicado_productos || !res.solicitud)return false;
  pamQuitarTrabajoProducto(res.operacion);pamCatalogoCache=null;
  const i=solicitudesPAM.findIndex(p=>p.id===res.id),old=i>=0?solicitudesPAM[i]:null;
+ if(old&&Number(res.solicitud.version)<Number(old.version)){old.publicado_productos=true;old.producto_registrado=true;return true;}
  const nuevo=Object.assign({},old||{},res.solicitud,{publicado_productos:true,producto_registrado:true});
  if(old)['estado_cliente','kommo_estado','estado_kommo_id','drd_etapa','fuera_circuito'].forEach(k=>{if(old[k]!==undefined)nuevo[k]=old[k];});
  if(i>=0)solicitudesPAM[i]=nuevo;else solicitudesPAM.push(nuevo);
@@ -871,7 +868,7 @@ function pamAplicarProductoConfirmado(res){
  pamRevisionDatos++;pamUltimaCarga=Date.now();renderizarTablero();pamMostrarPendientes();pamResumenActualizado();return true;
 }
 function pamAplicarPaseConfirmado(res){
- if(!res || res.simulado!==false || !res.lead_id)return false;
+ pamActualizarRevisionRespuesta(res); if(!res || res.simulado!==false || !res.lead_id)return false;
  solicitudesPAM.forEach(p=>{if(p.lead_id===String(res.lead_id)){p.estado_cliente='Ya disponible';p.drd_etapa='YA_DISPONIBLE';p.kommo_estado='KOMMO_DISPONIBLE';p.pase_pendiente=false;const v=res.versiones?.find(x=>x.id===p.id);if(v)p.version=v.version;}});pamRevisionDatos++;pamUltimaCarga=Date.now();renderizarTablero();pamResumenActualizado();return true;
 }
 async function pamRecuperarProductoVisible(id){
@@ -879,39 +876,54 @@ async function pamRecuperarProductoVisible(id){
  try{const res=await pamRpc('recuperarRegistroProductoPAM',[id]);if(!res.confirmado)throw new Error(res.error||'La confirmación sigue pendiente.');pamAplicarProductoConfirmado(res);mostrarToast(res.advertencia||'Registro confirmado. Puedes continuar con el lead.');}
  catch(error){mostrarToast(error.message);}finally{pamOcupado(false);}
 }
-async function pamEnviar(nombre, datos, formulario) {
-  if(pamGuardando)return;
-  if(pamTienePendiente(datos,nombre)){await pamReconciliarRelacionados(datos,nombre);}
-  if(pamTienePendiente(datos,nombre)){mostrarToast('Este producto o cliente tiene un envío pendiente. Reintenta ese envío desde el tablero.');return;}
-  let actualizacionDirecta=false;
-  datos.operacion=pamOperacion();
-  if(pamGuardarPendiente({nombre,datos})===false)return;
-  pamOcupado(true);
-  try {
-    const res=await pamRpc(nombre,[datos]);
-    if(!res || !res.exito)throw new Error(res && res.error || 'No se confirmó la operación.');
-    actualizacionDirecta=pamAplicarProductoConfirmado(res)||pamAplicarPaseConfirmado(res)||pamAplicarCambios(res);pamQuitarPendiente(datos.operacion);
-    if(formulario)document.getElementById('modal-'+formulario).close();if(formulario==='data')pamLimpiarSelectorProducto();
-    mostrarToast(res.advertencia || (nombre==='publicarPAMPrueba'?(pamReal?'Producto publicado en el catálogo de Ventas.':'Producto guardado en el catálogo de prueba.'):(nombre==='moverLeadDisponibleDemoPAM' && pamReal?'Lead actualizado en Kommo.':'Cambios guardados.')));
-  } catch(error) {
-    const caja=document.getElementById('error-'+formulario);if(caja){caja.textContent=error.message;caja.hidden=false;}else mostrarToast(error.message);
-    let registrada = true;
-    try {
-      const consulta = await pamConsultarEnvio(nombre,datos);
-      registrada = !consulta || !consulta.exito || consulta.registrada;
-      if(nombre==='publicarPAMPrueba' && consulta?.registrada){
-        const recuperado=await pamRpc('recuperarRegistroProductoPAM',[datos.operacion]);
-        if(recuperado.confirmado){actualizacionDirecta=pamAplicarProductoConfirmado(recuperado);pamGuardarPendiente(null);if(formulario)document.getElementById('modal-'+formulario).close();pamLimpiarSelectorProducto();mostrarToast(recuperado.advertencia||'Producto registrado y confirmado.');return;}
-      }
-      if(consulta?.estado==='CONFIRMADO'){const recuperado=await pamRpc(nombre,[datos]);actualizacionDirecta=pamAplicarProductoConfirmado(recuperado)||pamAplicarPaseConfirmado(recuperado)||pamAplicarCambios(recuperado);pamQuitarPendiente(datos.operacion);if(formulario)document.getElementById('modal-'+formulario).close();mostrarToast('Envío confirmado. Puedes continuar.');return;}
-      if (!registrada) pamQuitarPendiente(datos.operacion);
-    } catch(e) { /* Ante una caída de conexión, conservar el mismo envío para reintentar. */ }
-    mostrarToast(registrada ? 'No se confirmó el envío. Reinténtalo desde el aviso del tablero.' : 'Revisa los campos indicados y vuelve a guardar.');
-  } finally {
-    pamOcupado(false);
-    if(!actualizacionDirecta)await cargarDatosPAM();
-  }
+let pamColaAcciones=[],pamScopeAcciones='',pamProcesandoAcciones=false,pamLoteAcciones=0,pamRevisionRemota='',pamConsultandoCambios=false,pamSincronizando=false;
+function pamClaveAcciones(){return pamClavePendiente()+':acciones-v1';}
+function pamPersistirAcciones(){try{localStorage.setItem(pamScopeAcciones,JSON.stringify(pamColaAcciones));return true;}catch(e){return false;}}
+function pamCargarAcciones(){const scope=pamClaveAcciones();if(scope!==pamScopeAcciones){pamScopeAcciones=scope;pamColaAcciones=[];try{const r=JSON.parse(localStorage.getItem(scope)||'[]');if(Array.isArray(r))pamColaAcciones=r.filter(j=>j?.datos?.operacion).map(j=>({...j,estado:j.estado==='enviando'?'cola':j.estado}));}catch(e){}
+ const permitidas=['guardarSolicitudPAM','guardarSolicitudesPAM','guardarProcuraPAM','tomarSolicitudPAM','tomarSolicitudesPAM','confirmarAlojamientoPAM','moverLeadDisponibleDemoPAM'],antes=pamColaAcciones.length,importadas=pamTodosPendientes().filter(p=>permitidas.includes(p.nombre)&&!pamColaAcciones.some(j=>j.datos.operacion===p.datos.operacion));
+ importadas.forEach(p=>pamColaAcciones.push({...p,etiqueta:p.datos.cliente||p.datos.id||'Envío anterior',estado:'cola',intentos:0,intentado:true,error:''}));if(importadas.length){if(pamPersistirAcciones())importadas.forEach(p=>pamQuitarPendiente(p.datos.operacion));else pamColaAcciones=pamColaAcciones.slice(0,antes);}}
+ pamProcesarAcciones();}
+function pamTrabajoAccion(id){return pamColaAcciones.find(j=>j.datos.id===id||(j.datos.items||[]).some(i=>i.id===id));}
+function pamIdsAccion(datos){return [datos.id,...(datos.items||[]).map(i=>i.id)].filter(Boolean);}
+function pamMostrarAcciones(){const lista=document.getElementById('lista-pendientes');pamColaAcciones.forEach(j=>{const f=document.createElement('div'),t=document.createElement('span');f.className='pending-row';t.textContent=j.etiqueta+' · '+({cola:j.proximo>Date.now()?'Reintentando la conexión en segundo plano':'En cola',enviando:'Enviando en segundo plano',revisar:'Por revisar: '+j.error}[j.estado]||'Por confirmar');f.append(t);if(j.estado==='revisar'){for(const [texto,fn]of [['Reintentar',pamReintentarAccion],['Revisar formulario',pamRevisarAccion]]){const b=document.createElement('button');b.className='btn';b.textContent=texto;b.onclick=()=>fn(j.datos.operacion);f.append(b);}}lista.append(f);});if(pamColaAcciones.length)document.getElementById('pendientes').hidden=false;}
+function pamEnviar(nombre,datos,formulario){
+ if(!pamAccesoListo)return;const ids=pamIdsAccion(datos);if(pamColaAcciones.some(j=>ids.some(id=>pamIdsAccion(j.datos).includes(id)))){mostrarToast('Esta pieza tiene un cambio en curso. Puedes seguir con las demás.');return;}
+ if(pamScopeAcciones!==pamClaveAcciones())pamCargarAcciones();datos={...datos,operacion:pamOperacion()};const p=solicitudesPAM.find(p=>p.id===datos.id),etiqueta=datos.cliente||p?.cliente||(datos.items?'Selección de '+datos.items.length+' productos':datos.id||'Nueva solicitud');
+ const j={nombre,datos,formulario,etiqueta,estado:'cola',intentos:0,error:'',intentado:false};pamColaAcciones.push(j);if(!pamPersistirAcciones()){pamColaAcciones.pop();mostrarToast('El navegador no permite conservar el envío. No se inició: habilita el almacenamiento para evitar perderlo.');return;}
+ if(formulario)document.getElementById('modal-'+formulario).close();renderizarTablero();pamMostrarPendientes();mostrarToast('Envío en curso. Puedes continuar trabajando con otros clientes.');pamProcesarAcciones();
 }
+async function pamResolverLegadoAccion(j){for(const envio of pamTodosPendientes()){
+ if(envio.datos.operacion===j.datos.operacion)continue;if(!pamIdsAccion(envio.datos).some(id=>pamIdsAccion(j.datos).includes(id)))continue;
+ if(envio.nombre==='publicarPAMPrueba'){const r=await pamRpc('recuperarRegistroProductoPAM',[envio.datos.operacion]);if(r.confirmado){pamAplicarProductoConfirmado(r);pamQuitarPendiente(envio.datos.operacion);}else throw Error(r.error||'Confirma el registro previo de esta pieza.');}
+ else{const c=await pamConsultarEnvio(envio.nombre,envio.datos);if(c.estado==='CONFIRMADO'){if(c.resultado)pamAplicarCambios(c.resultado);pamQuitarPendiente(envio.datos.operacion);}else if(!c.registrada)pamQuitarPendiente(envio.datos.operacion);else throw Error('Reintenta primero el envío anterior de esta pieza.');}
+}}
+async function pamProcesarAcciones(){
+ if(pamProcesandoAcciones||!pamAccesoListo||!pamScopeAcciones)return;const revision=pamRevisionPerfil,scope=pamScopeAcciones,lote=++pamLoteAcciones;pamProcesandoAcciones=true;
+ try{let j;while(revision===pamRevisionPerfil&&scope===pamScopeAcciones&&(j=pamColaAcciones.find(j=>j.estado==='cola'))){j.estado='enviando';j.intentos++;pamPersistirAcciones();pamMostrarPendientes();renderizarTablero();
+  try{await pamResolverLegadoAccion(j);if(revision!==pamRevisionPerfil)return;let r;
+   if(j.intentado&&j.nombre!=='moverLeadDisponibleDemoPAM'){const c=await pamConsultarEnvio(j.nombre,j.datos);if(revision!==pamRevisionPerfil)return;if(c.estado==='CONFIRMADO'&&c.resultado)r=c.resultado;}
+   j.intentado=true;if(!pamPersistirAcciones())throw Error('No se pudo conservar el envío antes de ejecutarlo.');if(!r)r=await pamRpc(j.nombre,[j.datos]);if(revision!==pamRevisionPerfil||scope!==pamScopeAcciones)return;if(!r?.exito)throw Error(r?.error||'No se confirmó la acción.');
+   pamAplicarProductoConfirmado(r)||pamAplicarPaseConfirmado(r)||pamAplicarCambios(r);pamQuitarPendiente(j.datos.operacion);pamColaAcciones=pamColaAcciones.filter(x=>x!==j);pamPersistirAcciones();pamMostrarPendientes();renderizarTablero();if(r.advertencia)mostrarToast(r.advertencia);
+  }catch(e){if(revision!==pamRevisionPerfil||scope!==pamScopeAcciones)return;let confirmada=false;
+   try{if(j.nombre!=='moverLeadDisponibleDemoPAM'){const c=await pamConsultarEnvio(j.nombre,j.datos);if(c.estado==='CONFIRMADO'){const r=c.resultado||await pamRpc(j.nombre,[j.datos]);if(revision!==pamRevisionPerfil)return;pamAplicarProductoConfirmado(r)||pamAplicarPaseConfirmado(r)||pamAplicarCambios(r);pamColaAcciones=pamColaAcciones.filter(x=>x!==j);confirmada=true;}}}catch(ignorado){}
+   if(!confirmada){j.error=e.message;if(j.intentos<3&&/PAM_CONEXION|tempor|timed out|conexi|Connection|bloqueo|Lock timeout/i.test(e.message)){j.estado='cola';j.proximo=Date.now()+Math.min(30000,2000*Math.pow(2,j.intentos));setTimeout(()=>{if(revision===pamRevisionPerfil&&scope===pamScopeAcciones)pamProcesarAcciones();},j.proximo-Date.now()+50);}else j.estado='revisar';}pamPersistirAcciones();pamMostrarPendientes();renderizarTablero();
+  }
+ }}finally{if(lote===pamLoteAcciones)pamProcesandoAcciones=false;}
+}
+function pamReintentarAccion(op){const j=pamColaAcciones.find(j=>j.datos.operacion===op);if(!j||j.estado==='enviando')return;j.estado='cola';j.error='';j.proximo=0;pamPersistirAcciones();pamProcesarAcciones();}
+async function pamRevisarAccion(op){const j=pamColaAcciones.find(j=>j.datos.operacion===op);if(!j||j.estado!=='revisar')return;
+ try{if(j.nombre==='moverLeadDisponibleDemoPAM'){pamReintentarAccion(op);return;}const c=await pamConsultarEnvio(j.nombre,j.datos);if(c.registrada){mostrarToast('El servidor conserva este envío. Usa Reintentar para completarlo sin duplicar.');return;}
+  pamColaAcciones=pamColaAcciones.filter(x=>x!==j);pamPersistirAcciones();await cargarDatosPAM();
+  if(j.nombre==='guardarProcuraPAM'){abrirModalProcura(j.datos.id);const f=document.getElementById('form-procura');for(const [k,v]of Object.entries(j.datos)){const el=f.elements.namedItem(k);if(el&&k!=='version'&&k!=='id')el.value=v;}}
+  else if(['guardarSolicitudPAM','guardarSolicitudesPAM'].includes(j.nombre)){j.datos.id?abrirSolicitud(j.datos.id):pamAbrirSolicitudLead(j.datos.lead_id);const rows=j.datos.items||[{item:j.datos.item,cant:j.datos.cant}];while(document.querySelectorAll('#pam-renglones-solicitud .pam-renglon').length<rows.length)pamAgregarRenglon();[...document.querySelectorAll('#pam-renglones-solicitud .pam-renglon')].forEach((r,i)=>{r.querySelector('textarea').value=rows[i].item;r.querySelector('input[type=number]').value=rows[i].cant;});}
+  else mostrarToast('Los datos se actualizaron. Selecciona de nuevo las piezas para continuar.');pamMostrarPendientes();renderizarTablero();
+ }catch(e){mostrarToast(e.message);}
+}
+function pamEstadoSync(info){if(!info)return;const e=document.getElementById('pam-sync-estado');e.textContent=info.fecha?'Clientes de Kommo: '+new Date(info.fecha).toLocaleString('es-VE',{timeZone:'America/Caracas'})+(info.contactosPendientes?' · '+info.contactosPendientes+' contactos actualizándose':''): 'Sin clientes sincronizados. Pulsa Sincronizar con Kommo.';if(info.atrasada)e.textContent+=' · Copia de más de una hora';if(info.error)e.textContent+=' · Última sincronización pendiente; se conserva la copia anterior.';if(!info.horaria)e.textContent+=' · Sincronización automática pendiente de configuración.';}
+async function pamSincronizarKommo(){if(!pamReal){cargarDatosPAM();return;}if(pamSincronizando)return;pamSincronizando=true;const boton=document.getElementById('btn-actualizar');boton.disabled=true;boton.textContent='Sincronizando…';try{const r=await pamRpc('sincronizarClientesKommoPAM');pamEstadoSync(r.sincronizacion);await cargarDatosPAM();mostrarToast(r.ocupada?'Ya hay una sincronización en curso. Puedes seguir trabajando.':'Clientes sincronizados. PAM continúa trabajando con su copia local.');}catch(e){mostrarToast('No se pudo sincronizar Kommo: '+e.message);}finally{pamSincronizando=false;boton.disabled=false;boton.textContent='Sincronizar con Kommo';}}
+async function pamConsultarCambios(){if(!pamAccesoListo||pamConsultandoCambios||document.hidden)return;return pamConsultarCambiosCarga();}
+async function pamConsultarCambiosCarga(){pamConsultandoCambios=true;const rev=pamRevisionPerfil;try{const r=await pamRpc('consultarCambiosPAM',[pamRevisionRemota]);if(rev!==pamRevisionPerfil)return;pamEstadoSync(r.sincronizacion);if(r.cambio&&!pamCargando&&!document.querySelector('dialog[open]'))await cargarDatosPAM();}catch(e){}finally{pamConsultandoCambios=false;}}
+
 function guardarSolicitud() { if(pamReal && !document.getElementById('new-lead').value){mostrarToast('Selecciona un cliente de Kommo y espera a que cargue sus datos.');return;} if(pamClientePendiente){mostrarToast('Espera a que se cargue el cliente de Kommo.');return;} const datos=pamDatosForm('solicitud');if(!datos)return;const rows=[...document.querySelectorAll('#pam-renglones-solicitud .pam-renglon')].map(r=>({item:r.querySelector('textarea').value,cant:r.querySelector('input[type=number]').value}));delete datos.item_extra;delete datos.cant_extra;if(rows.length>1){datos.items=rows;delete datos.item;delete datos.cant;pamEnviar('guardarSolicitudesPAM',datos,'solicitud');}else pamEnviar('guardarSolicitudPAM',datos,'solicitud'); }
 function guardarProcura() { const datos=pamDatosForm('procura');if(datos)pamEnviar('guardarProcuraPAM',datos,'procura'); }
 function publicarEnPrueba() {
@@ -1080,7 +1092,7 @@ function pamPublicRpc(nombre,args=[]) {
 }
 function pamEstadoKommo(conectado) {
  const b=document.getElementById('btn-integracion');b.dataset.conectado=String(!!conectado);
- b.textContent=conectado?'Kommo conectado':'Kommo · Sin actualizar';
+ b.textContent=conectado?'Kommo · Datos sincronizados':'Kommo · Sin actualizar';
  b.title=conectado?'Última consulta completada correctamente.':'No se ha podido actualizar la consulta. Vuelve a intentar.';
 }
 function pamActualizarUsuario() {
@@ -1152,12 +1164,13 @@ async function pamInicializarAcceso() {
    pamMostrarPendientes();cargarDatosPAM();
  }catch(error){pamPedirAcceso();document.getElementById('pam-login-msg').textContent=error.message;}
 }
-window.rimPortalCacheOcupado=()=>pamGuardando||pamCargando||pamProcesandoProductos;
-window.rimPortalCacheSeguro=()=>!pamTodosPendientes().length&&!pamTrabajosProductos.length;
+window.rimPortalCacheOcupado=()=>pamGuardando||pamCargando||pamProcesandoProductos||pamProcesandoAcciones;
+window.rimPortalCacheSeguro=()=>!pamTodosPendientes().length&&!pamTrabajosProductos.length&&!pamColaAcciones.length;
 window.rimPortalCacheActualizar=()=>cargarDatosPAM();
 pamInicializarAcceso();
 window.addEventListener('offline',()=>pamEstadoKommo(false));
-setInterval(()=>{if(pamAccesoListo && !document.hidden && !document.querySelector('dialog[open]') && !pamGuardando && Date.now()-pamUltimaCarga>=(pamReal?((window.RIM_PORTAL_BOOTSTRAP&&RIM_PORTAL_BOOTSTRAP.preferencias&&RIM_PORTAL_BOOTSTRAP.preferencias.refrescoSegundos)||15)*1000:60000))cargarDatosPAM();},15000);
+setInterval(pamConsultarCambios,5000);
+
 </script>
 </body>
 </html>

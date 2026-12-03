@@ -54,7 +54,7 @@ function environment(){
  Session:{getActiveUser:()=>({getEmail:()=> 'owner@example.invalid'})},
  LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})}
  });
- vm.runInContext(source,ctx);vm.runInContext(fs.readFileSync('Proceso_PAM/PerfilesDemo.gs','utf8'),ctx);
+ vm.runInContext(source,ctx);vm.runInContext(fs.readFileSync('Proceso_PAM/PerfilesDemo.gs','utf8'),ctx);vm.runInContext(fs.readFileSync('Proceso_PAM/SincronizacionPAM.gs','utf8'),ctx);
  return {ctx,book,props,failAtNext(n){failOn=flushes+n;},resetFailure(){failOn=0;}};
 }
 function op(){return crypto.randomUUID().replaceAll('-','');}
@@ -98,6 +98,7 @@ function realEnvironment(){
   assert.equal(options.method,'get');if(failGet)throw Error('Connection timed out');return response(200,lead);
  }};
  props.set('PAM_KOMMO_URL',mapa.url);props.set('PAM_KOMMO_TOKEN','token-falso-de-pruebas');
+ const activar=ctx.activarPilotoRealPAM;ctx.activarPilotoRealPAM=function(){const r=activar();ctx.pamSincronizarClientes_(ctx.pamPerfilSistemaSync_());ctx.pamCompletarContactos_();return r;};
  return {...env,leads,calls,mapa,sheetsAPI,setOwner(v){active=v;},get patches(){return patches;},loseNextPatch(){loseReply=true;},failReads(v){failGet=v;}};
 }
 function publishReal(env,p,codigo,token){const orden=env.ctx.obtenerOrdenProductosPAM(token);return {...publish(p),codigo_maestro:codigo,productos_fila:String(orden.ultima),productos_revision:orden.revision,productos_codigo:codigo,confirmar_ubicacion:'on'};}
@@ -144,7 +145,7 @@ live.leads[0].status_id=Number(live.mapa.embudos[0].etapas.pam);
 assert.throws(()=>live.ctx.moverLeadDisponibleKommoPAM({id:created.id,confirmar_disponibilidad:'on'}),/pase confirmado/);assert.equal(live.patches,1);
 live.setOwner('otra@example.com');assert.throws(()=>live.ctx.guardarSolicitudPAM({...input,operacion:op()},'administrador'),/SESION_REQUERIDA/);assert.throws(()=>live.ctx.obtenerDatosTableroPAM('administrador'),/SESION_REQUERIDA/);assert.throws(()=>live.ctx.moverLeadDisponibleKommoPAM({id:created.id,confirmar_disponibilidad:'on'}),/SESION_REQUERIDA/);live.setOwner('owner@example.invalid');
 assert.equal(JSON.stringify([...live.book.sheets].filter(([n])=>!n.startsWith('PAM_') && n!=='Productos').map(([n,s])=>[n,s.rows])),protectedRows);
-const paseGuardado=live.book.sheets.get('PAM_Kommo_Pases').rows[1];paseGuardado[5]='PENDIENTE';assert(live.ctx.obtenerDatosTableroPAM().lista.find(p=>p.id===created.id).pase_pendiente);paseGuardado[5]='CONFIRMADO';
+const paseGuardado=live.book.sheets.get('PAM_Kommo_Pases').rows[1];paseGuardado[5]='PENDIENTE';live.ctx.pamMarcarCambio_();assert(live.ctx.obtenerDatosTableroPAM().lista.find(p=>p.id===created.id).pase_pendiente);paseGuardado[5]='CONFIRMADO';live.ctx.pamMarcarCambio_();
 live.ctx.desactivarPilotoRealPAM();const demoAgain=live.ctx.obtenerDatosTableroPAM();assert(demoAgain.lista.every(p=>p.origen!=='KOMMO'));assert(demoAgain.lista.some(p=>p.id===demo.id));assert.throws(()=>live.ctx.guardarSolicitudPAM({...input,id:created.id,version:1,operacion:op()},'administrador'),/registros demo/);
 // Identidad verificada, aislamiento por embudo y permisos reales de equipo.
 const team=realEnvironment(),t=team.ctx; t.activarPilotoRealPAM();

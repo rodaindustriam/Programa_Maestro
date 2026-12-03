@@ -67,18 +67,18 @@ function pamKommoLeadPublico_(lead) {
     kommo_estado:contexto.etapa==='disponible'?'KOMMO_DISPONIBLE':'KOMMO_'+contexto.etapa.toUpperCase()};
 }
 
-function pamKommoListadoLeads_(perfil) {
+function pamKommoListadoLeads_(perfil,incluirVinculos) {
   var config=pamKommoCuentaReal_(perfil), resultado=[], vistos={};
   pamKommoMapa_().embudos.filter(function(e){return !perfil || perfil.interno || e.pipeline_id===perfil.embudo_id;}).forEach(function(embudo){
     ['pam','pam_vip','procesando','disponible'].filter(function(k){return !perfil || perfil.interno || k!=='procesando';}).forEach(function(clave){
       for(var pagina=1;pagina<=10;pagina++){
-        var query={'limit':250,'page':pagina,'filter[statuses][0][pipeline_id]':embudo.pipeline_id,'filter[statuses][0][status_id]':embudo.etapas[clave]};
+        var query={'with':'contacts','limit':250,'page':pagina,'filter[statuses][0][pipeline_id]':embudo.pipeline_id,'filter[statuses][0][status_id]':embudo.etapas[clave]};
         var res=pamKommoAPIReal_(config,'lista',null,query), lista=res._embedded && res._embedded.leads;
         if(!Array.isArray(lista))throw new Error('KOMMO_RESPUESTA: Falta la lista de leads.');
         var nuevos=0;
         lista.forEach(function(lead){
           if(String(lead.pipeline_id)!==embudo.pipeline_id || String(lead.status_id)!==embudo.etapas[clave])throw new Error('KOMMO_FILTRO: La respuesta no respeta el embudo y la etapa solicitados.');
-          var id=pamKommoId_(lead.id);if(vistos[id])return;vistos[id]=true;nuevos++;resultado.push(pamKommoLeadPublico_(lead));
+          var id=pamKommoId_(lead.id);if(vistos[id])return;vistos[id]=true;nuevos++;var publico=pamKommoLeadPublico_(lead);if(incluirVinculos){var contactos=lead._embedded&&lead._embedded.contacts||[],contacto=contactos.find(function(c){return c.is_main;})||(contactos.length===1?contactos[0]:null),empresas=lead._embedded&&lead._embedded.companies||[];publico._contacto=contacto?String(contacto.id):'';publico._empresa=empresas.length===1?String(empresas[0].id):'';publico.contacto_id=publico._contacto;publico.telefono='';}resultado.push(publico);
         });
         if(!(res._links && res._links.next))break;
         if(!nuevos || pagina===10)throw new Error('KOMMO_PAGINACION: No se pudo obtener la lista completa. Se conserva la vista anterior.');
@@ -89,7 +89,7 @@ function pamKommoListadoLeads_(perfil) {
 }
 
 function obtenerClienteKommoPAM(leadId, token) {
- return pamKommoObtenerCliente_(leadId,pamPerfilDemo_(token));
+ return pamClienteLocal_(leadId,pamPerfilDemo_(token));
 }
 function pamKommoObtenerCliente_(leadId,perfil,forzar) {
   var config=pamKommoCuentaReal_(perfil),clave='PAM_CLIENTE_V1:'+String(perfil.email||perfil.embudo_id||'propietario')+':'+pamKommoId_(leadId),cache;
@@ -121,7 +121,7 @@ function pamKommoCompletarSolicitud_(objeto,datos,perfil,contexto) {
   if(objeto.ID_LEAD_KOMMO && String(objeto.ID_LEAD_KOMMO)!==id)throw new Error('KOMMO_LEAD: No se puede cambiar el cliente de una solicitud existente.');
   // Reutilizar la lectura verificada sólo dentro del mismo envío, nunca desde el navegador.
   var clientes=contexto?(contexto.clientes||(contexto.clientes=Object.create(null))):Object.create(null);
-  var cliente=clientes[id];if(!cliente){cliente=pamKommoObtenerCliente_(id,perfil,true);clientes[id]=cliente;}
+  var cliente=clientes[id];if(!cliente){cliente=pamClienteLocal_(id,perfil);clientes[id]=cliente;}
   if(cliente.drd_etapa==='YA_DISPONIBLE')throw new Error('KOMMO_ETAPA: El lead ya está disponible. Revisa su etapa antes de agregar artículos.');
   objeto.ID_LEAD_KOMMO=cliente.lead_id;objeto.PIPELINE_ID=cliente.pipeline_id;
   objeto.CLIENTE=pamRequerido_(cliente.cliente,'cliente de Kommo',200);
@@ -131,15 +131,15 @@ function pamKommoCompletarSolicitud_(objeto,datos,perfil,contexto) {
   objeto.ESTADO_KOMMO_ID=cliente.estado_kommo_id;objeto.ORIGEN='KOMMO';objeto.KOMMO_ESTADO=cliente.kommo_estado;
 }
 
-function pamKommoCombinarTablero_(lista,leads) {
+function pamKommoCombinarTablero_(lista,leads,pasesLocales) {
   var mapa={};leads.forEach(function(l){mapa[l.lead_id]=l;});
-  var ultimosPases={},hojaPases=pamLibro_().getSheetByName('PAM_Kommo_Pases');
-  if(hojaPases)pamFilas_(hojaPases,8).forEach(function(f){ultimosPases[String(f[1])]=f[5];});
+  var ultimosPases={},hojaPases=pasesLocales?null:pamLibro_().getSheetByName('PAM_Kommo_Pases');
+  if(pasesLocales||hojaPases)(pasesLocales||pamFilas_(hojaPases,8)).forEach(function(f){ultimosPases[String(f[1])]=f[5];});
   var presentes={};
   var registros=lista.filter(function(p){return p.origen==='KOMMO';}).map(function(p){
     presentes[p.lead_id]=true;p.pase_pendiente=ultimosPases[p.lead_id]==='PENDIENTE';var live=mapa[p.lead_id];
-    if(live){p.estado_cliente=live.estado_cliente;p.kommo_estado=live.kommo_estado;p.estado_kommo_id=live.estado_kommo_id;
-      p.drd_etapa=live.drd_etapa==='PAM' && p.drd_etapa==='PROCESANDO'?'PROCESANDO':live.drd_etapa;
+    if(live){['cliente','telefono','contacto_nombre','contacto_id'].forEach(function(k){if(live[k]!==undefined)p[k]=live[k];});p.estado_cliente=live.estado_cliente;p.kommo_estado=live.kommo_estado;p.estado_kommo_id=live.estado_kommo_id;
+      p.drd_etapa=live.drd_etapa==='PAM' && ['PROCESANDO','YA_DISPONIBLE'].indexOf(p.drd_etapa)>=0?p.drd_etapa:live.drd_etapa;
       p.fuera_circuito=p.pipeline_id!==live.pipeline_id;
     }else{p.fuera_circuito=true;p.estado_cliente='Fuera del circuito PAM; actualizar en Kommo';}
     return p;
@@ -161,7 +161,7 @@ function moverLeadDisponibleKommoPAM(datos,token) {
   var config=pamKommoCuentaReal_(perfil);datos=datos || {};
   if(datos.confirmar_disponibilidad!=='on')throw new Error('KOMMO_CONFIRMACION: Confirma que todos los artículos del cliente están resueltos y disponibles para cotizar.');
   return pamConBloqueo_(function(){
-    var libro=pamLibro_(),hojas=pamPreparar_(libro),principal=pamBuscar_(hojas.solicitudes,pamTexto_(datos.id,100));
+    var revisionBase=pamRevisionPAM_(),libro=pamLibro_(),hojas=pamPreparar_(libro),principal=pamBuscar_(hojas.solicitudes,pamTexto_(datos.id,100));
     if(!principal || principal.objeto.ORIGEN!=='KOMMO')throw new Error('KOMMO_SOLICITUD: Selecciona una solicitud real de Kommo.');
     var pendientesIniciales=pamFilas_(hojas.operaciones,8);var objetivos=pamFilas_(hojas.solicitudes,PAM_COLUMNAS_.length).filter(function(f){return String(f[1])===String(principal.objeto.ID_LEAD_KOMMO);}).map(function(f){return f[0];});pamRecuperarRegistradas_(hojas,perfil,pendientesIniciales,objetivos);principal=pamBuscar_(hojas.solicitudes,pamTexto_(datos.id,100));
     var o=principal.objeto,registros=pamFilas_(hojas.solicitudes,PAM_COLUMNAS_.length).map(function(f,i){return {fila:i+2,objeto:pamObjeto_(f)};})
@@ -183,7 +183,7 @@ function moverLeadDisponibleKommoPAM(datos,token) {
     if(indice>=0 && pases[indice][5]==='CONFIRMADO' && ctx.etapa!=='disponible')throw new Error('KOMMO_PASE_PREVIO: Ese conjunto de artículos ya tuvo un pase confirmado. El lead cambió después; revisa su nueva gestión.');
     var fila=indice>=0?indice+2:hoja.getLastRow()+1;
     if(indice<0)hoja.getRange(fila,1,1,8).setValues([[clave,String(lead.id),ctx.embudo.pipeline_id,String(lead.status_id),ctx.embudo.etapas.disponible,'PENDIENTE',new Date().toISOString(),pamCelda_(perfil.email || Session.getActiveUser().getEmail())]]);
-    SpreadsheetApp.flush();
+    pamMarcarCambio_();SpreadsheetApp.flush();
     if(ctx.etapa!=='disponible'){
       var errorPatch=null;
       try{pamKommoAPIReal_(config,'mover',lead.id,null,ctx.embudo.etapas.disponible);}catch(error){errorPatch=error;}
@@ -197,7 +197,8 @@ function moverLeadDisponibleKommoPAM(datos,token) {
     }
     registros.forEach(function(r){if(r.objeto.KOMMO_ESTADO==='KOMMO_DISPONIBLE')return;r.objeto.KOMMO_ESTADO='KOMMO_DISPONIBLE';r.objeto.ESTADO_KOMMO_ID=ctx.embudo.etapas.disponible;r.objeto.VERSION++;r.objeto.FECHA_ACTUALIZACION=new Date().toISOString();hojas.solicitudes.getRange(r.fila,1,1,PAM_COLUMNAS_.length).setValues([pamFilaObjeto_(r.objeto)]);});
     hoja.getRange(fila,6,1,2).setValues([['CONFIRMADO',new Date().toISOString()]]);SpreadsheetApp.flush();
-    return {exito:true,id:o.ID_PAM,lead_id:String(lead.id),simulado:false,productos:registros.length,versiones:registros.map(function(r){return {id:r.objeto.ID_PAM,version:r.objeto.VERSION};})};
+    var aviso='';try{pamClienteDisponibleLocal_(lead.id,ctx.embudo.etapas.disponible);}catch(error){aviso='Pase confirmado en Kommo. La copia de clientes se actualizará al sincronizar.';}pamMarcarCambio_();
+    return {exito:true,revision_base:revisionBase,revision:pamRevisionPAM_(),advertencia:aviso,id:o.ID_PAM,lead_id:String(lead.id),simulado:false,productos:registros.length,versiones:registros.map(function(r){return {id:r.objeto.ID_PAM,version:r.objeto.VERSION};})};
   });
 }
 

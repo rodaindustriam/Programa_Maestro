@@ -63,10 +63,10 @@ const {realEnvironment,basic,procure}=require('./kommo-real.test.js');
  await page.evaluate(({id,operacion})=>pamGuardarPendiente({nombre:'publicarPAMPrueba',datos:{id,operacion}}),{id:solicitud.id,operacion:op[0]});
  await page.getByRole('button',{name:'Mover a Ya disponible',exact:true}).click();await page.locator('#form-estado [name=confirmar_disponibilidad]').check();
  await page.getByRole('button',{name:'Confirmar pase en Kommo',exact:true}).click();
- await page.waitForFunction(()=>!pamGuardando&&!document.getElementById('modal-estado').open);
+ await page.waitForFunction(()=>!pamProcesandoAcciones&&!pamColaAcciones.length&&!document.getElementById('modal-estado').open);
  assert.equal(await page.evaluate(()=>pamPendienteLocal),null);assert.equal(e.sheetsAPI.batches,1);
  assert(await page.evaluate(()=>solicitudesPAM.some(p=>p.lead_id==='3001' && p.estado_cliente==='Ya disponible')));
- await page.evaluate(id=>confirmarAlojamiento(id),solicitud.id);assert(await page.evaluate(id=>solicitudesPAM.some(p=>p.id===id&&p.confirmado&&p.drd_etapa==='YA_DISPONIBLE'),solicitud.id),'Después del pase se conserva la versión actual y se puede continuar sin esperar otra recarga');
+ await page.evaluate(id=>confirmarAlojamiento(id),solicitud.id);await page.waitForFunction(()=>!pamProcesandoAcciones&&!pamColaAcciones.length);assert(await page.evaluate(id=>solicitudesPAM.some(p=>p.id===id&&p.confirmado&&p.drd_etapa==='YA_DISPONIBLE'),solicitud.id),'Después del pase se conserva la versión actual y se puede continuar sin esperar otra recarga');
  assert.deepEqual(errors,[]);console.log('Navegador: sugerencia entre referencias, rueda por teclado, confirmación obligatoria, inserción simulada, precarga, formulario sin búsqueda, registro no bloqueante, recarga sin duplicados y pase confirmado: OK.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

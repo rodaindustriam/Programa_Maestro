@@ -125,6 +125,6 @@ function payload(e,fila=3,codigo='6205 SKF'){
 {
  const e=setup(),original=e.ctx.pamKommoAPIReal_;let llamadas=0;e.ctx.pamKommoAPIReal_=(...a)=>{llamadas++;return original(...a);};
  e.ctx.obtenerClienteKommoPAM('3001');const antes=llamadas;e.ctx.obtenerClienteKommoPAM('3001');assert.equal(llamadas,antes,'La consulta de contacto reutiliza caché autorizada');
- e.ctx.guardarSolicitudPAM({...basic(),lead_id:'3001',item:'Otra pieza'});assert(llamadas>antes,'Guardar vuelve a validar los datos actuales de Kommo');
+ e.ctx.guardarSolicitudPAM({...basic(),lead_id:'3001',item:'Otra pieza'});assert.equal(llamadas,antes,'Guardar valida el cliente local autorizado sin HTTP a Kommo');
 }
 console.log('Productos: inserción, fórmulas, protección de duplicados, recuperación de CATALOGO_MARCADOR, ubicación incompleta, confirmación auxiliar y un único hash: OK.');

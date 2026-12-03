@@ -1,0 +1,9 @@
+const assert=require('node:assert/strict');
+const {realEnvironment,basic,procure}=require('./kommo-real.test.js');
+const e=realEnvironment(),t=e.ctx;t.activarPilotoRealPAM();const creado=t.guardarSolicitudPAM({...basic(),lead_id:'3001'}),ops=e.book.getSheetByName('PAM_Operaciones'),eventos=e.book.getSheetByName('PAM_Eventos');
+for(let i=0;i<2000;i++){ops.rows.push(['OP-AJENA-'+i,'SOLICITUD','FICHA-AJENA-'+i,'','CONFIRMADO','{}','{}','otra cuenta']);eventos.rows.push(['EVENTO-AJENO-'+i,'','FICHA-AJENA-'+i,'','','','']);}
+let grandes=0,busquedas=0;
+for(const h of e.book.sheets.values()){const range=h.getRange.bind(h);h.getRange=(r,c,n=1,w=1)=>{const v=range(r,c,n,w),get=v.getValues;v.getValues=()=>{if(n>20&&w>=7)grandes++;return get();};v.createTextFinder=texto=>{let exacto=false;return {matchEntireCell(x){exacto=x;return this;},matchCase(){return this;},useRegularExpression(x){assert.equal(x,false);return this;},findAll(){assert(exacto);busquedas++;const out=[];for(let fila=r;fila<r+n;fila++)if(String(h.value(fila,c))===texto)out.push({getRow:()=>fila});return out;}};};return v;};}
+const d=procure(creado.solicitud),res=t.guardarProcuraPAM(d);assert.equal(res.solicitud.etapa,'EN_DATA');assert.equal(grandes,0,'Una cotización no descarga miles de operaciones o eventos ajenos');assert(busquedas>=3);assert.equal(t.consultarOperacionPAM(d.operacion).estado,'CONFIRMADO');
+const fila=ops.rows.findIndex(r=>r[0]===d.operacion);ops.rows[fila][4]='PENDIENTE';assert.equal(t.guardarProcuraPAM(d).exito,true);assert.equal(ops.rows[fila][4],'CONFIRMADO','El reintento conserva la posición real de la operación localizada');assert.equal(ops.rows[2][0],'OP-AJENA-0');assert.equal(grandes,0);
+console.log('PAM escalable: búsqueda exacta por ID, sin descargar 2000 operaciones/eventos ajenos, fila real e idempotencia preservadas: OK.');

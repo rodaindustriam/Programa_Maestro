@@ -153,14 +153,18 @@ function pamPublico_(o) {
 }
 
 function obtenerDatosTableroPAM(rol, embudoDemo, pendienteLocal) {
-  var perfil = pamPerfilDemo_(rol);
-  var reales = pamModoReal_() ? pamKommoListadoLeads_(perfil) : null;
-  return pamConBloqueo_(function() {
-    var hojas = pamPreparar_(pamLibro_());
-    var operacionesTablero=pamFilas_(hojas.operaciones,8),recuperadas=pamRecuperarRegistradas_(hojas,perfil,operacionesTablero);
-    var lista = pamFilas_(hojas.solicitudes, PAM_COLUMNAS_.length).filter(function(f) { return f[0]; })
+  var perfil = pamPerfilDemo_(rol),lecturaRevision=pamRevisionPAM_();
+  var snapshot=pamModoReal_()?pamSnapshotClientes_():null;
+  var reales=snapshot?pamClientesPermitidos_(perfil,snapshot.lista):null;
+  var recuperadas={registrados:{},errores:{},confirmados:[]},pedidas=Array.isArray(pendienteLocal)?pendienteLocal:pendienteLocal?[pendienteLocal]:[];
+  // Reparar sólo los envíos que esta ventana pide confirmar; nunca barrer publicaciones al sondear.
+  if(perfil.data&&pedidas.length){recuperadas=pamConBloqueo_(function(){var h=pamPreparar_(pamLibro_());return pamRecuperarRegistradas_(h,perfil,pamFilas_(h.operaciones,8),pedidas);});lecturaRevision=pamRevisionPAM_();}
+  return (function() {
+    var base=pamLecturaTableroLocal_(lecturaRevision);
+    var operacionesTablero=base.operaciones;
+    var lista = base.solicitudes.filter(function(f) { return f[0]; })
       .map(function(f) { return pamPublico_(pamObjeto_(f)); }).reverse();
-    var publicados = pamFilas_(hojas.catalogo, 19);
+    var publicados = base.catalogo;
     lista.forEach(function(p) {
       var fila = publicados.find(function(f) { return String(f[16]) === p.id; });
       if (fila && !pamModoReal_()) {
@@ -173,7 +177,7 @@ function obtenerDatosTableroPAM(rol, embudoDemo, pendienteLocal) {
     if (!reales) lista = lista.filter(function(p){return p.origen !== 'KOMMO';});
     pendientes = pendientes.filter(function(p){return (p.origen === 'KOMMO') === !!reales;});
     if (reales) {
-      lista = pamKommoCombinarTablero_(lista, reales);
+      lista = pamKommoCombinarTablero_(lista, reales,base.pases);
     }
     var publicaciones=new Set();
     if(reales)operacionesTablero.forEach(function(op){if(op[1]==='PUBLICAR_PRUEBA' && op[4]==='CONFIRMADO'){var respuesta=JSON.parse(op[6]||'{}');if(respuesta.publicado_productos)publicaciones.add(String(op[2]));}});
@@ -185,12 +189,12 @@ function obtenerDatosTableroPAM(rol, embudoDemo, pendienteLocal) {
       pendientes = pendientes.filter(function(p) { return ids.has(p.id) && (p.tipo === 'SOLICITUD' || p.tipo === 'CONFIRMAR_DRD'); });
     }
     return {
-      exito: true, modo: reales ? 'KOMMO_REAL' : 'PRUEBA', kommo_conectado: !!reales, perfil: perfil,
+      exito: true, modo: reales ? 'KOMMO_REAL' : 'PRUEBA', kommo_conectado: !!(snapshot&&snapshot.meta), sincronizacion:snapshot?pamEstadoSincronizacion_():null,revision:lecturaRevision, perfil: perfil,
       embudos: reales ? pamKommoMapa_().embudos.filter(function(e){return perfil.interno || e.pipeline_id===perfil.embudo_id;}).map(function(e){return {id:e.pipeline_id,nombre:e.nombre};}) : PAM_EMBUDOS_DEMO_, lista: lista, pendientes: pendientes,
       confirmadas:operacionesTablero.filter(function(op){return op[4]==='CONFIRMADO' && ((Array.isArray(pendienteLocal)?pendienteLocal.includes(op[0]):op[0]===pendienteLocal) || recuperadas.confirmados.some(function(c){return c.operacion===op[0];})) && (op[7]===perfil.email || perfil.rol==='administrador');}).map(function(op){return op[0];}),asesoras: Array.from(new Set(lista.map(function(p) { return p.asesora; }).filter(Boolean))).sort(),
-      proveedores: perfil.interno ? pamLeerProveedores_(pamLibro_()) : []
+      proveedores: perfil.interno ? base.proveedores : []
     };
-  });
+  })();
 }
 
 function pamNumero_(valor, etiqueta, permitirCero, opcional) {
@@ -215,13 +219,13 @@ function pamIdKommo_(valor) {
   return id;
 }
 
-function pamBuscar_(hoja, id) {
-  var filas = pamFilas_(hoja, PAM_COLUMNAS_.length);
-  for (var i = 0; i < filas.length; i++) {
-    if (String(filas[i][0]) === id) return { fila: i + 2, objeto: pamObjeto_(filas[i]) };
-  }
-  return null;
+function pamCoincidencias_(hoja,columna,valor,ancho){
+ var total=hoja.getLastRow()-1;if(total<=0)return [];var rango=hoja.getRange(2,columna,total,1);
+ if(typeof rango.createTextFinder==='function'){var halladas=rango.createTextFinder(String(valor)).matchEntireCell(true).matchCase(true).useRegularExpression(false).findAll();return halladas.map(function(r){return {fila:r.getRow(),valores:hoja.getRange(r.getRow(),1,1,ancho).getValues()[0]};});}
+ return pamFilas_(hoja,ancho).map(function(f,i){return {fila:i+2,valores:f};}).filter(function(r){return String(r.valores[columna-1])===String(valor);});
 }
+function pamBuscar_(hoja,id){var r=pamCoincidencias_(hoja,1,id,PAM_COLUMNAS_.length)[0];return r?{fila:r.fila,objeto:pamObjeto_(r.valores)}:null;}
+function pamOperacionesPara_(hoja,id,operacion){var mapa={};if(id)pamCoincidencias_(hoja,3,id,8).forEach(function(r){mapa[r.fila]=r;});if(operacion)pamCoincidencias_(hoja,1,operacion,8).forEach(function(r){mapa[r.fila]=r;});return Object.keys(mapa).map(Number).sort(function(a,b){return a-b;}).map(function(f){var r=mapa[f].valores;r.filaOperacion=f;return r;});}
 
 function pamAplicarOperacion_(hojas,filaOperacion,operacion,contexto,productoConfirmado){
  var plan=JSON.parse(operacion[5]);
@@ -235,11 +239,11 @@ function pamAplicarOperacion_(hojas,filaOperacion,operacion,contexto,productoCon
   // La ficha auxiliar no puede convertir una inserción correcta en un fallo.
   try{pamFichaProductoAuxiliar_(hojas,plan,operacion,publicado);}catch(error){avisos.push('El producto está registrado; la ficha auxiliar quedó pendiente: '+String(error.message||'').slice(0,250));}
   if(!actual || actual.objeto.ULTIMA_OPERACION!==operacion[0])hojas.solicitudes.getRange(actual?actual.fila:hojas.solicitudes.getLastRow()+1,1,1,PAM_COLUMNAS_.length).setValues([pamFilaObjeto_(objeto)]);
-  var eventos=pamFilas_(hojas.eventos,7);
+  var eventos=pamCoincidencias_(hojas.eventos,1,operacion[0],7).map(function(r){return r.valores;});
   try{if(!eventos.some(function(e){return e[0]===operacion[0];}))hojas.eventos.getRange(hojas.eventos.getLastRow()+1,1,1,7).setValues([[operacion[0],objeto.FECHA_ACTUALIZACION,objeto.ID_PAM,operacion[1],plan.etapaAnterior,objeto.ETAPA_PAM,pamCelda_(operacion[7])]]);}catch(error){avisos.push('El producto está registrado; la anotación de actividad quedó pendiente.');}
   var solicitud=pamPublico_(objeto);solicitud.publicado_productos=true;solicitud.producto_registrado=true;
   var res={exito:true,id:objeto.ID_PAM,modo:'KOMMO_REAL',publicado_productos:true,fila_productos:publicado.fila,solicitud:solicitud,advertencia:avisos.join(' '),operacion:operacion[0]};
-  hojas.operaciones.getRange(filaOperacion,5,1,3).setValues([['CONFIRMADO',operacion[5],JSON.stringify(res)]]);SpreadsheetApp.flush();return res;
+  hojas.operaciones.getRange(filaOperacion,5,1,3).setValues([['CONFIRMADO',operacion[5],JSON.stringify(res)]]);SpreadsheetApp.flush();pamMarcarCambio_();return res;
  }catch(error){
   try{hojas.operaciones.getRange(filaOperacion,7).setValue(JSON.stringify({exito:false,etapa:plan.productos?'CONFIRMACION_PRODUCTO':'OPERACION_PAM',mensaje:String(error.message||'Error al confirmar el envío.').slice(0,600)}));SpreadsheetApp.flush();}catch(ignorado){}
   throw error;
@@ -301,7 +305,7 @@ function pamAplicarOperacionAnterior_(hojas, filaOperacion, operacion) {
     hojas.solicitudes.getRange(fila, 1, 1, PAM_COLUMNAS_.length).setValues([pamFilaObjeto_(objeto)]);
     if(plan.catalogo)SpreadsheetApp.flush();
   }
-  var eventos = pamFilas_(hojas.eventos, 7);
+  var eventos = pamCoincidencias_(hojas.eventos,1,operacion[0],7).map(function(r){return r.valores;});
   if (!eventos.some(function(f) { return f[0] === operacion[0]; })) {
     hojas.eventos.getRange(hojas.eventos.getLastRow() + 1, 1, 1, 7).setValues([[
       operacion[0], objeto.FECHA_ACTUALIZACION, objeto.ID_PAM, operacion[1],
@@ -313,6 +317,7 @@ function pamAplicarOperacionAnterior_(hojas, filaOperacion, operacion) {
   var respuesta = { exito: true, solicitud:solicitud, operacion:operacion[0], id: objeto.ID_PAM, modo: objeto.ORIGEN === 'KOMMO' ? 'KOMMO_REAL' : 'PRUEBA',publicado_productos:!!publicadoProducto,fila_productos:publicadoProducto?publicadoProducto.fila:null };
   hojas.operaciones.getRange(filaOperacion, 5, 1, 3).setValues([['CONFIRMADO', operacion[5], JSON.stringify(respuesta)]]);
   SpreadsheetApp.flush();
+  pamMarcarCambio_();
   return respuesta;
 }
 
@@ -323,14 +328,14 @@ function pamIVA_(valor){if(['','SI','NO'].indexOf(valor)<0)throw new Error('IVA:
 function pamGuardar_(tipo, datos, rol) {
   var perfil = pamExigirDemo_(rol, (tipo === 'PROCURA' || tipo === 'TOMAR_PAM') ? 'procura' : tipo === 'PUBLICAR_PRUEBA' ? 'data' : null);
   if(perfil.real && perfil.rol==='supervision')throw new Error('ACCESO_DENEGADO: Supervisión tiene acceso de consulta.');
-  return pamConBloqueo_(function() { var libro=pamLibro_();return pamRespuestaPerfil_(pamGuardarDentro_(tipo,datos,perfil,{libro:libro,hojas:pamPreparar_(libro)}),perfil); });
+  return pamConBloqueo_(function() { var base=pamRevisionPAM_(),libro=pamLibro_(),r=pamRespuestaPerfil_(pamGuardarDentro_(tipo,datos,perfil,{libro:libro,hojas:pamPreparar_(libro)}),perfil);r.revision_base=base;r.revision=pamRevisionPAM_();return r; });
 }
 function pamGuardarDentro_(tipo,datos,perfil,contexto){
     datos = datos || {};
     var opId = pamRequerido_(datos.operacion, 'identificador de operación', 100);
     if (!/^[a-zA-Z0-9_-]{20,100}$/.test(opId)) throw new Error('Identificador de operación inválido.');
     var hojas = contexto.hojas;
-    var operaciones = contexto.operaciones || pamFilas_(hojas.operaciones, 8);
+    var operaciones = contexto.operaciones || pamOperacionesPara_(hojas.operaciones,datos.id,opId);
     var indice = operaciones.findIndex(function(f) { return f[0] === opId; });
     if (indice >= 0) {
       var anterior = operaciones[indice], planAnterior = JSON.parse(anterior[5]);
@@ -342,7 +347,7 @@ function pamGuardarDentro_(tipo,datos,perfil,contexto){
       }
       if (anterior[4] === 'CONFIRMADO') return JSON.parse(anterior[6] || JSON.stringify({ exito: true, id: anterior[2] }));
       if(contexto.validar)return {exito:true};
-      return pamAplicarOperacion_(hojas, indice + 2, anterior);
+      return pamAplicarOperacion_(hojas, anterior.filaOperacion || indice + 2, anterior);
     }
     var existente = datos.id ? pamBuscar_(hojas.solicitudes, pamTexto_(datos.id, 100)) : null;
     if (datos.id && !existente) throw new Error('Solicitud PAM no encontrada.');
@@ -447,6 +452,7 @@ function pamGuardarDentro_(tipo,datos,perfil,contexto){
     var operacion = [opId,tipo,o.ID_PAM,new Date().toISOString(),'PENDIENTE',json,'',autor];
     hojas.operaciones.getRange(filaOperacion, 1, 1, 8).setValues([operacion]);
     if(contexto.operaciones)contexto.operaciones.push(operacion);
+    pamMarcarCambio_();
     SpreadsheetApp.flush();
     return pamAplicarOperacion_(hojas, filaOperacion, operacion,productos && productos.contexto);
 }
@@ -473,11 +479,11 @@ function pamGuardarLote_(tipo,datos,rol){
   var perfil=pamExigirDemo_(rol,tipo==='TOMAR_PAM'?'procura':null);
   if(perfil.real&&perfil.rol==='supervision')throw new Error('ACCESO_DENEGADO: Supervisión tiene acceso de consulta.');
   var entradas=pamRenglonesLote_(datos,tipo);
-  return pamConBloqueo_(function(){var libro=pamLibro_(),hojas=pamPreparar_(libro),contexto={libro:libro,hojas:hojas,validar:true,operaciones:pamFilas_(hojas.operaciones,8)};
+  return pamConBloqueo_(function(){var revisionBase=pamRevisionPAM_(),libro=pamLibro_(),hojas=pamPreparar_(libro),contexto={libro:libro,hojas:hojas,validar:true,operaciones:pamFilas_(hojas.operaciones,8)};
     // Validar el envío completo antes de iniciar escrituras nuevas.
     entradas.forEach(function(d){pamGuardarDentro_(tipo,d,perfil,contexto);});contexto.validar=false;
     var respuestas=entradas.map(function(d){return pamGuardarDentro_(tipo,d,perfil,contexto);});
-    return {exito:true,operacion:datos.operacion,solicitudes:respuestas.map(function(r){return pamRespuestaPerfil_(r,perfil).solicitud;}).filter(Boolean),ids:respuestas.map(function(r){return r.id;}),total:respuestas.length};
+    return {exito:true,revision_base:revisionBase,revision:pamRevisionPAM_(),operacion:datos.operacion,solicitudes:respuestas.map(function(r){return pamRespuestaPerfil_(r,perfil).solicitud;}).filter(Boolean),ids:respuestas.map(function(r){return r.id;}),total:respuestas.length};
   });
 }
 function guardarSolicitudesPAM(datos,rol){return pamGuardarLote_('SOLICITUD',datos,rol);}
@@ -527,7 +533,7 @@ function consultarOperacionPAM(id, rol) {
   var perfil = pamPerfilDemo_(rol);
   return pamConBloqueo_(function() {
     var hojas = pamPreparar_(pamLibro_());
-    var op = pamFilas_(hojas.operaciones, 8).find(function(f) { return f[0] === id; });
+    var encontrada=pamCoincidencias_(hojas.operaciones,1,id,8)[0],op=encontrada?encontrada.valores:null;
     if(op && perfil.real && op[7]!==perfil.email)throw new Error('ACCESO_DENEGADO: Operación de otra cuenta.');
     if (op && !perfil.interno && op[1] !== 'SOLICITUD' && op[1] !== 'CONFIRMAR_DRD') {
       throw new Error('ACCESO_DENEGADO: Operación interna.');
