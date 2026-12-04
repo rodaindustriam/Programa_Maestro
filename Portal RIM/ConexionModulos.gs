@@ -10,6 +10,7 @@ function portalIgual_(a,b){
 function abrirAplicacionPortal(app,token,integrado){
  var u=portalUsuario_(token);portalApp_(app);
  if(u.apps.indexOf(app)<0)throw new Error('APP_NO_AUTORIZADA: Tu perfil no tiene acceso a esa aplicación.');
+ if(app==='pam'&&portalPAMPausado_())throw new Error('APP_EN_MANTENIMIENTO: PAM está pausado temporalmente. Las demás aplicaciones siguen disponibles.');
  var url=portalUrl_(app),props=PropertiesService.getScriptProperties();
  if(app==='logistica' || !url || !props.getProperty('PORTAL_SECRETO_'+app.toUpperCase()))throw new Error('APP_SIN_CONEXION: Falta configurar esta aplicación.');
  var lock=LockService.getScriptLock();lock.waitLock(10000);
@@ -25,6 +26,7 @@ function portalSesionEnlace_(sid,app){
  if(!/^[A-Za-z0-9_-]{32,128}$/.test(String(sid||'')))throw new Error('SESION_REQUERIDA');
  var raw=PropertiesService.getScriptProperties().getProperty(PORTAL_SESION_PREFIJO_+sid),s=raw && JSON.parse(raw),perfil=s && portalPerfil_(s.email);
  if(!s || !perfil || s.vence<=Date.now() || !isFinite(s.vence) || perfil.apps.indexOf(app)<0 || (s.versionSesion||0)!==(perfil.versionSesion||0))throw new Error('SESION_REQUERIDA');
+ if(app==='pam'&&portalPAMPausado_())throw new Error('APP_EN_MANTENIMIENTO: PAM está pausado temporalmente.');
  var preferencias=typeof portalParametros_==='function'?portalParametros_():null,modulo=typeof portalPerfilModulo_==='function'?portalPerfilModulo_(perfil,app,preferencias):null;if(modulo)modulo.alcance=portalHash_(modulo.alcance+':'+sid);
  var equipo=app==='ventas'&&modulo&&['propietario','supervisora'].indexOf(modulo.rol)>=0&&typeof portalDirectorio_==='function'?portalDirectorio_().filter(function(r){return r.activo&&r.modulos.ventas;}).map(function(r){return {email:r.email,nombre:portalNombreModulo_(r,'ventas'),rol:r.modulos.ventas.rol};}):null;
  return {email:perfil.email,sid:sid,vence:s.vence,perfil:modulo,equipo:equipo,preferencias:preferencias};
