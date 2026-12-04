@@ -31,8 +31,10 @@ Copia `DiagnosticoPortal.gs` como un archivo **Script** nuevo en **Compras o PAM
 - `ACCESO_GOOGLE_BLOQUEADO` o `RESPUESTA_NO_JSON`: Google impide que el servidor reciba el JSON esperado; revisar acceso, autorización y URL vigente.
 - `ENDPOINT_ACCESIBLE_Y_PROTEGIDO` y `FIRMA_VALIDADA`: la ruta y el secreto funcionan. Hace falta el error de la lectura concreta en **Ejecuciones** para continuar investigando inventario o datos.
 - `FIRMA_NO_VALIDADA`: el endpoint responde, pero la firma/configuración o versión no coinciden. Comparar las propiedades correspondientes sin regenerar secretos a ciegas.
-- HTTP 429 o `ERROR_FETCH`: revisar cuotas/autorizaciones y el error real de Ejecuciones.
+- HTTP 429, `CUOTA_GOOGLE`, `LIMITE_FRECUENCIA`, `CONCURRENCIA_GOOGLE`, `TIEMPO_AGOTADO` o `FALLO_PETICION_EXTERNA`: revisar cuotas/autorizaciones y el error real de Ejecuciones.
 
 El diagnóstico usa una sesión de prueba inexistente. No carga información de clientes ni modifica datos; la petición firmada solo registra el nonce antirrepetición habitual del Portal.
 
 No se ejecutó este diagnóstico contra tu implementación real desde este entorno. La causa en producción debe confirmarse con el resultado o los registros de Apps Script.
+
+El diagnóstico actualizado conserva `detalle_google` con la excepción original de la petición externa, ocultando URLs, correos e identificadores largos. Los registros aportados apuntan al `catch` de UrlFetch de `rimPortalPeticion_`, anterior a la lectura de datos: el adaptador reemplazó esa excepción por `PORTAL_NO_DISPONIBLE`. Esto localiza el tramo del fallo, pero no demuestra por sí solo una cuota diaria agotada.

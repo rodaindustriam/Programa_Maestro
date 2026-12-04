@@ -11,3 +11,9 @@ p=probar(200,JSON.stringify({exito:false,error:'ENLACE_INVALIDO'}),'PORTAL_ENLAC
 p=probar(429,'');assert.equal(p.ejecutar().conexion,'LIMITE_TEMPORAL_GOOGLE');p=probar(200,'{}','SESION_REQUERIDA','ajeno@example.invalid');assert.throws(p.ejecutar,/ACCESO_DENEGADO/);assert.equal(p.llamadas.length,0);
 const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../Portal RIM/appsscript.json'),'utf8'));assert.equal(manifest.webapp.executeAs,'USER_DEPLOYING');assert.equal(manifest.webapp.access,'ANYONE_ANONYMOUS');
 console.log('Conexión: acceso HTTP/HTML, rechazo sin firma, diagnóstico firmado, permisos del propietario y manifiesto entre servidores: OK.');
+
+const vmError=vm.createContext({});vm.runInContext(codigo,vmError);
+let fallo=vmError.diagnosticoPortalErrorGoogle_(Error('Service invoked too many times for one day: urlfetch.'));assert.equal(fallo.codigo,'CUOTA_GOOGLE');assert.match(fallo.detalle_google,/one day: urlfetch/);
+fallo=vmError.diagnosticoPortalErrorGoogle_(Error('Timeout https://script.google.com/macros/s/ID_PRIVADO/exec correo@example.com token_'+'a'.repeat(64)));assert.equal(fallo.codigo,'TIEMPO_AGOTADO');assert(!fallo.detalle_google.includes('ID_PRIVADO'));assert(!fallo.detalle_google.includes('@'));assert(!fallo.detalle_google.includes('a'.repeat(64)));
+assert.equal(vmError.diagnosticoPortalErrorGoogle_(Error('Script invoked too many times in a short time')).codigo,'LIMITE_FRECUENCIA');assert.equal(vmError.diagnosticoPortalErrorGoogle_(Error('There are too many scripts running simultaneously')).codigo,'CONCURRENCIA_GOOGLE');
+console.log('Causa original de Google conservada con ocultación de URLs, correos e identificadores: OK.');

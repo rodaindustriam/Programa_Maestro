@@ -1,5 +1,10 @@
 // Copiar como Script DiagnosticoPortal en Compras o PAM; ejecutar desde el editor.
 // Solo verifica conexión: no cambia usuarios, secretos, URLs, hojas ni pedidos.
+function diagnosticoPortalErrorGoogle_(error){
+ var original=String(error&&error.message||error||'Error sin detalle'),codigo=/too many scripts running|simultaneous executions/i.test(original)?'CONCURRENCIA_GOOGLE':/too many times.*short time|rate limit/i.test(original)?'LIMITE_FRECUENCIA':/too many times|quota|limit exceeded|too much computer time/i.test(original)?'CUOTA_GOOGLE':/timed? ?out|timeout/i.test(original)?'TIEMPO_AGOTADO':/permission|authorization|not authorized/i.test(original)?'AUTORIZACION_GOOGLE':'FALLO_PETICION_EXTERNA';
+ var detalle=original.replace(/https?:\/\/[^\s\x22'<>]+/gi,'[URL omitida]').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,'[correo omitido]').replace(/[A-Za-z0-9_-]{32,}/g,'[identificador omitido]').slice(0,700);
+ return {codigo:codigo,detalle_google:detalle};
+}
 function diagnosticarConexionPortalRIM(){
  var activo=String(Session.getActiveUser().getEmail()||'').toLowerCase(),efectivo=String(Session.getEffectiveUser().getEmail()||'').toLowerCase();
  if(activo!=='alzurokelvin17@gmail.com'||activo!==efectivo)throw new Error('ACCESO_DENEGADO: Ejecuta desde el editor con la cuenta propietaria.');
@@ -8,7 +13,7 @@ function diagnosticarConexionPortalRIM(){
  if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url)){resultado.conexion='URL_NO_VALIDA';return terminar();}
  var respuesta;
  try{respuesta=UrlFetchApp.fetch(url,{method:'post',contentType:'application/json',payload:'{}',followRedirects:true,validateHttpsCertificates:true,muteHttpExceptions:true});}
- catch(e){resultado.conexion='ERROR_FETCH: Revisa autorización de UrlFetch, cuotas o disponibilidad de Google.';return terminar();}
+ catch(e){var fallo=diagnosticoPortalErrorGoogle_(e);resultado.conexion=fallo.codigo;resultado.detalle_google=fallo.detalle_google;return terminar();}
  resultado.http=respuesta.getResponseCode();
  if(resultado.http!==200){resultado.conexion=resultado.http===401||resultado.http===403?'ACCESO_GOOGLE_BLOQUEADO: Revisa Cualquier usuario y Ejecutar como propietario.':resultado.http===429?'LIMITE_TEMPORAL_GOOGLE':'RESPUESTA_HTTP_NO_VALIDA';return terminar();}
  var datos;try{datos=JSON.parse(respuesta.getContentText());}catch(e){resultado.conexion='RESPUESTA_NO_JSON: Revisa acceso público, autorización del propietario y URL /exec vigente.';return terminar();}
