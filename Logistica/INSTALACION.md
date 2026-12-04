@@ -1,3 +1,5 @@
+> **Actualización posterior:** [directorio único de Compras y Excel actualizado](ACTUALIZACION_DIRECTORIO_Y_EXCEL.md). Sustituye las indicaciones de esta guía sobre el directorio independiente y añade conciliación e historial.
+
 # Logística e Inventario · Portal RIM
 
 Aplicación nativa del Portal existente: conserva su cabecera, sesión y estética, sin otra implementación ni URL. El código no incluye datos comerciales del Excel: el repositorio es público. El archivo privado `logistica-datos-iniciales.json` se entrega por separado para cargarlo en el libro central.

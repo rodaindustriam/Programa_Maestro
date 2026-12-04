@@ -19,6 +19,8 @@ Entrada de Apps Script para Ventas, Compras y Proceso PAM con una sesión centra
 
 Instalación y propiedades: [INSTALACION.md](INSTALACION.md).
 
+**Actualización del directorio único y datos del 03-12-2026:** [guía de actualización](../Logistica/ACTUALIZACION_DIRECTORIO_Y_EXCEL.md).
+
 **Logística e Inventario:** [instalación e importación inicial](../Logistica/INSTALACION.md). App nativa con tránsito internacional, lectura del tránsito nacional de Compras, proveedores y cuentas por pagar. Usa tablas propias `Log_` en el libro central; no modifica los pedidos de Compras. Los permisos determinan los iconos y el acceso financiero.
 
 Prueba de servidor sin dependencias: `node 'Portal RIM/tests/sso.test.js'`.

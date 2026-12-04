@@ -6,6 +6,7 @@ No ejecuta macros, fórmulas ni instrucciones del libro.
 import datetime as dt
 import hashlib
 import json
+import re
 from pathlib import Path
 import sys
 import openpyxl
@@ -20,13 +21,22 @@ def extraer(path):
     def texto(v):
         return '' if v is None else str(v)
     def fecha(v):
-        return v.date().isoformat() if isinstance(v, dt.datetime) else v.isoformat() if isinstance(v, dt.date) else texto(v)
+        if isinstance(v, dt.datetime): return v.date().isoformat()
+        if isinstance(v, dt.date): return v.isoformat()
+        s = texto(v)
+        m = re.fullmatch(r'(\d{1,2})/(0?\d{1,2})/(\d{4})', s.strip())
+        return dt.date(int(m[3]), int(m[2]), int(m[1])).isoformat() if m else s
     data = {'formato': 'RIM_LOGISTICA_V1', 'origen': {'nombre': path.name, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()}, 'pedidos': [], 'proveedores': [], 'facturas': [], 'catalogos': [], 'archivo': []}
     for row in book['Pedidos en Transito'].iter_rows(min_row=6):
         f = [c.value for c in row]
         if not f[1]:
             continue
-        data['pedidos'].append(dict(fila=row[0].row, estatus=texto(f[0]), oc=texto(f[1]), proveedor=texto(f[2]), marca=texto(f[3]), emision=fecha(f[4]), eta=fecha(f[5]), observaciones=texto(f[8])))
+        pedido = dict(fila=row[0].row, estatus=texto(f[0]), oc=texto(f[1]), proveedor=texto(f[2]), marca=texto(f[3]), emision=fecha(f[4]), eta=fecha(f[5]), observaciones=texto(f[8]))
+        for campo in ['emision', 'eta']:
+            if pedido[campo] and not re.fullmatch(r'\d{4}-\d{2}-\d{2}', pedido[campo]):
+                pedido[campo + '_original'] = pedido[campo]
+                pedido[campo] = ''
+        data['pedidos'].append(pedido)
     for row in book['Proveedores'].iter_rows(min_row=6):
         f = [c.value for c in row]
         if f[0]:
