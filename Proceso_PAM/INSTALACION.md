@@ -170,4 +170,4 @@ Para solicitudes de varios productos, IVA y lista consolidada de Procura, consul
 
 ## Optimización de sincronización y envíos
 
-La actualización vigente de velocidad se instala con [OPTIMIZACION_SINCRONIZACION.md](OPTIMIZACION_SINCRONIZACION.md): copia horaria de clientes, estados locales cada cinco segundos, cola no bloqueante y un script nuevo de sincronización. Incluye un permiso adicional para crear los activadores desde la cuenta propietaria.
+La actualización vigente de velocidad se instala con [OPTIMIZACION_SINCRONIZACION.md](OPTIMIZACION_SINCRONIZACION.md): copia de clientes cada dos horas, estados locales cada cinco segundos, cola no bloqueante y un script nuevo de sincronización. Incluye un permiso adicional para crear los activadores desde la cuenta propietaria.

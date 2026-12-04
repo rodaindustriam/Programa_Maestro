@@ -73,4 +73,4 @@ Después de publicar, verifica con un cliente real de prueba: registra dos pieza
 
 ## Actualización posterior de rendimiento
 
-Para separar Kommo del trabajo diario y enviar sin bloquear formularios, aplica además [OPTIMIZACION_SINCRONIZACION.md](OPTIMIZACION_SINCRONIZACION.md). Sustituye el refresco frecuente del CRM y la espera de 25 segundos descritos anteriormente por sincronización horaria y una cola de envíos.
+Para separar Kommo del trabajo diario y enviar sin bloquear formularios, aplica además [OPTIMIZACION_SINCRONIZACION.md](OPTIMIZACION_SINCRONIZACION.md). Sustituye el refresco frecuente del CRM y la espera de 25 segundos descritos anteriormente por sincronización cada dos horas y una cola de envíos.
