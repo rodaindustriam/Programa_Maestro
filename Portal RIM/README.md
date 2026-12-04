@@ -31,3 +31,5 @@ Prueba opcional de navegador con Playwright y Chromium: `node 'Portal RIM/tests/
 **Contingencia temporal sin PAM:** [PAUSA_TEMPORAL_PAM.md](PAUSA_TEMPORAL_PAM.md). Entrada directa al Portal, pausa reversible sin quitar permisos.
 
 **PAM: sondeo por uso e interacción:** [instalación](../Proceso_PAM/SONDEO_POR_ACTIVIDAD.md). `Portal.html` avisa cuándo PAM queda oculto, también con los marcos intermedios de Apps Script.
+
+**Ítems en tránsito y costos de importación por orden:** [guía](../Logistica/ITEMS_EN_TRANSITO.md). Catálogo compartido con Ventas, cantidades consolidadas, detalle de piezas/envío y permisos de costos.

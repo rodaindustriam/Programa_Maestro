@@ -1,3 +1,5 @@
+> **Ítems y costos por orden:** la versión actual requiere también el Script nuevo `LogisticaItems`. Consulta [ITEMS_EN_TRANSITO.md](ITEMS_EN_TRANSITO.md) para instalar los cinco archivos del Portal.
+
 > **Actualización posterior:** [directorio único de Compras y Excel actualizado](ACTUALIZACION_DIRECTORIO_Y_EXCEL.md). Sustituye las indicaciones de esta guía sobre el directorio independiente y añade conciliación e historial.
 
 # Logística e Inventario · Portal RIM
