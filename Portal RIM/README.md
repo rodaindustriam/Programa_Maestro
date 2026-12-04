@@ -33,3 +33,5 @@ Prueba opcional de navegador con Playwright y Chromium: `node 'Portal RIM/tests/
 **PAM: sondeo por uso e interacción:** [instalación](../Proceso_PAM/SONDEO_POR_ACTIVIDAD.md). `Portal.html` avisa cuándo PAM queda oculto, también con los marcos intermedios de Apps Script.
 
 **Ítems en tránsito y costos de importación por orden:** [guía](../Logistica/ITEMS_EN_TRANSITO.md). Catálogo compartido con Ventas, cantidades consolidadas, detalle de piezas/envío y permisos de costos.
+
+**Búsquedas sin llamadas por producto:** [instalación del catálogo local compartido](../Logistica/CATALOGO_LOCAL_COMPARTIDO.md). Reutiliza el catálogo ya cargado por Ventas; incluye los archivos que actualizar en ambos proyectos.

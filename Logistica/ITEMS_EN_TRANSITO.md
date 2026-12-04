@@ -34,7 +34,7 @@ La tabla de órdenes muestra únicamente el **monto final del pedido** como resu
 
 ## Catálogo único y campo Costo
 
-La selección lee directamente **Productos**, las mismas columnas de código, marca, referencias, descripción y existencias que utiliza Ventas. No se crea otro catálogo ni se inventan productos desde Logística. **Actualizar catálogo** permite refrescar el índice de búsqueda cuando acabas de registrar un producto en Ventas/PAM.
+La selección utiliza el catálogo de **Productos** ya cargado por Ventas, con las mismas columnas de código, marca, referencias, descripción y existencias. Si no está disponible, se descarga una copia compacta una sola vez. Las búsquedas son locales: no se crea otro catálogo ni se inventan productos desde Logística. **Actualizar catálogo** permite refrescar esa copia cuando acabas de registrar un producto en Ventas/PAM. Instalación: [catálogo local compartido](CATALOGO_LOCAL_COMPARTIDO.md).
 
 La vinculación utiliza el código/nombre exacto de Ventas y su marca, no la posición de la fila. Insertar o mover filas no desplaza la relación. Dos marcas distintas no se mezclan; si el mismo código y marca aparecen duplicados en Productos, hay que corregir esa ambigüedad antes de seleccionarlos. Si se cambia el código o la marca, se considera otra referencia: el histórico original no se reescribe ni se enlaza por aproximación.
 
@@ -71,7 +71,7 @@ El permiso de costos es independiente de **Acceso financiero** a cuentas por pag
 
 Se añaden automáticamente `Log_Detalles_Pedidos` y `Log_Costos_Productos`, conservando los datos que ya existen. El detalle tiene control de versión, autor y operación en `Log_Operaciones`. Si falla una confirmación tras escribir, se puede completar la misma operación sin duplicar cantidades o costos. Los costos se actualizan en un lote, evitando una escritura por producto.
 
-El índice del catálogo se comparte en caché durante cinco minutos; se puede refrescar manualmente y el guardado revalida contra el catálogo actual. Estas operaciones no llaman por HTTP a Ventas ni utilizan UrlFetch para leer el catálogo. Sí siguen consumiendo servicios internos de Apps Script/Sheets; no son operaciones gratuitas ni eliminan los límites del alojamiento.
+El catálogo se comparte en memoria del navegador durante la sesión; buscar no hace llamadas al servidor. La carga alternativa y las validaciones de guardado usan un índice de servidor con caché de cinco minutos; el guardado revalida contra Productos actual. Estas operaciones no llaman por HTTP a Ventas ni utilizan UrlFetch para leer el catálogo. Las cargas y los guardados siguen consumiendo servicios internos de Apps Script/Sheets; no eliminan los límites del alojamiento.
 
 ## Verificación
 

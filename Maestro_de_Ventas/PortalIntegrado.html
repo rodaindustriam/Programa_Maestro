@@ -12,7 +12,15 @@
   enviando=true;var estado=pendiente;
   google.script.run.withSuccessHandler(function(){enviando=false;confirmado=estado;if(estado==='LISTO')completado=true;else if(pendiente!==confirmado)enviar();}).withFailureHandler(function(){enviando=false;clearTimeout(reintento);reintento=setTimeout(enviar,3000);}).registrarCargaPortal(estado,boot.token);
  }
+ var catalogoConfirmado=false,portalCatalogoDestino=null,canalCatalogo=window.crypto&&crypto.randomUUID?crypto.randomUUID():String(Math.random())+Date.now();
+ function catalogoAncestro(origen){var a=window.parent;for(var i=0;i<4&&a&&a!==window;i++){try{if(a===origen)return true;if(a===a.parent)break;a=a.parent;}catch(e){break;}}return false;}
+ function registrarCatalogo(){if(boot.app!=='ventas')return;var a=window.parent;for(var i=0;i<4&&a&&a!==window;i++){try{a.postMessage({tipo:'RIM_CATALOGO_REGISTRAR_V1',app:'ventas',canal:canalCatalogo},'*');if(a===a.parent)break;a=a.parent;}catch(e){break;}}}
+ function compartirCatalogo(){if(boot.app!=='ventas'||!catalogoConfirmado||!portalCatalogoDestino)return;try{if(typeof catalogo==='undefined'||!Array.isArray(catalogo))return;var datos=catalogo.map(function(p){return {item:String(p.item||'').trim(),marca:String(p.marca||''),referencias:String(p.otras_ref||''),descripcion:String(p.descripcion||''),stock:{maracay:Number(p.stock_maracay)||0,el_tigre:Number(p.stock_el_tigre)||0,barquisimeto:Number(p.stock_barquisimeto)||0}};});portalCatalogoDestino.postMessage({tipo:'RIM_CATALOGO_DATOS_V1',app:'ventas',canal:canalCatalogo,productos:datos},'*');}catch(e){}}
+ window.addEventListener('message',function(e){var d=e.data;if(boot.app!=='ventas'||!d||d.tipo!=='RIM_CATALOGO_PEDIR_V1'||d.app!=='ventas'||d.canal!==canalCatalogo||!catalogoAncestro(e.source))return;portalCatalogoDestino=e.source;compartirCatalogo();});
+ registrarCatalogo();
+
  window.rimPortalDatos=function(clave,correcto){
+  if(boot.app==='ventas'&&clave==='inventario'&&correcto===true){catalogoConfirmado=true;if(portalCatalogoDestino)compartirCatalogo();else registrarCatalogo();}
   if(completado || necesarias.indexOf(clave)<0)return;
   datos[clave]=correcto===true;
   if(necesarias.some(function(k){return datos[k]===false;}))pendiente='ERROR';
