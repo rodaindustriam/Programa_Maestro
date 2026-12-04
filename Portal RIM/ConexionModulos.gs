@@ -58,7 +58,7 @@ function doPost(e){
  try{
  if(!e || !e.postData || String(e.postData.contents).length>5000)throw new Error('ENLACE_INVALIDO');
  respuesta={exito:true,sesion:portalResolverEnlace_(JSON.parse(e.postData.contents))};
- }catch(error){var mensaje=String(error.message||'');respuesta={exito:false,error:/^(SESION_REQUERIDA|PASE_VENCIDO|ENLACE_UTILIZADO)/.test(mensaje)?mensaje:'ENLACE_INVALIDO'};}
+ }catch(error){var mensaje=String(error.message||'');var servicio=portalFalloServicio_(error);if(servicio)console.error(servicio);respuesta={exito:false,error:servicio||(/^(SESION_REQUERIDA|PASE_VENCIDO|ENLACE_UTILIZADO)/.test(mensaje)?mensaje:'ENLACE_INVALIDO')};}
  return ContentService.createTextOutput(JSON.stringify(respuesta)).setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -69,4 +69,27 @@ function consultarPrecargaPortal(ids,token){
  return ids.map(function(id){var raw=props.getProperty(PORTAL_CARGA_PREFIJO_+id),c=raw && JSON.parse(raw);
  if(!c || c.sid!==sid || u.apps.indexOf(c.app)<0)throw new Error('CARGA_NO_AUTORIZADA');
  return {id:id,app:c.app,estado:c.vence<=Date.now() && c.estado!=='LISTO'?'ERROR':c.estado};});
+}
+
+// Clasificación cerrada: nunca devuelve claves, tokens ni texto de respuestas externas.
+function portalFalloServicio_(error){
+ var m=String(error&&error.message||'');
+ if(/lock.*(timeout|timed out)|could not acquire.*lock/i.test(m))return 'PORTAL_BLOQUEO: Otra operación retuvo el bloqueo del Portal.';
+ if(/too many scripts running|simultaneous executions/i.test(m))return 'PORTAL_CONCURRENCIA: Se alcanzó el límite de ejecuciones simultáneas.';
+ if(/too many times|quota|limit exceeded|too much computer time/i.test(m))return 'PORTAL_CUOTA: Google informó un límite de servicio. Revisa el detalle en Ejecuciones.';
+ return '';
+}
+function diagnosticarServicioPortal(token){
+ var u=portalUsuario_(token);if(!u.administrar)throw new Error('ACCESO_DENEGADO: Diagnóstico reservado a Administración.');
+ var lock=LockService.getScriptLock(),tomado=false;
+ try{tomado=lock.tryLock(100);if(!tomado)return {exito:false,resumen:'PORTAL_BLOQUEO: El Portal está ocupado por otra operación. Repite la comprobación para distinguir un bloqueo persistente.'};}
+ finally{if(tomado)lock.releaseLock();}
+ var url=ScriptApp.getService().getUrl(),respuesta;
+ if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url||''))return {exito:false,resumen:'PORTAL_URL: Ejecuta la comprobación desde la implementación publicada /exec.'};
+ try{respuesta=UrlFetchApp.fetch(url,{method:'post',contentType:'application/json',payload:'{}',followRedirects:true,validateHttpsCertificates:true,muteHttpExceptions:true});}
+ catch(e){var codigo=portalFalloServicio_(e);console.error(codigo||'PORTAL_FETCH: Falló la petición de diagnóstico.');return {exito:false,resumen:codigo||'PORTAL_FETCH: Falló la petición externa. Revisa la ejecución de diagnosticarServicioPortal en Apps Script.'};}
+ var http=respuesta.getResponseCode();if(http!==200)return {exito:false,resumen:'PORTAL_HTTP_'+http+': Google no entregó la respuesta esperada. Revisa acceso de la implementación, autorización del propietario o disponibilidad.'};
+ var datos;try{datos=JSON.parse(respuesta.getContentText());}catch(e){return {exito:false,resumen:'PORTAL_RESPUESTA_HTML: El servidor recibió una página en lugar del JSON. Revisa acceso Cualquier usuario, autorización y versión publicada.'};}
+ if(datos&&datos.exito===false&&datos.error==='ENLACE_INVALIDO')return {exito:true,resumen:'PORTAL_ACCESIBLE: Google permitió la petición externa y el endpoint rechazó correctamente una petición sin firma. Esta prueba no mide la cuota restante ni verifica los secretos de los módulos.'};
+ return {exito:false,resumen:'PORTAL_RESPUESTA_INESPERADA: Revisa el error de doPost en Ejecuciones.'};
 }

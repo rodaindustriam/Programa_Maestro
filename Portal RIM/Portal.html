@@ -409,6 +409,9 @@
           <span></span>
         </div>
         <ul id="rim-preload-apps" aria-live="polite"></ul>
+        <button id="rim-preload-continue" type="button" class="rim-small-btn">Entrar al Portal</button>
+        <button id="rim-preload-diagnose" type="button" class="rim-small-btn">Verificar conexión</button>
+        <p id="rim-preload-diagnostic" role="status" hidden></p>
         <button id="rim-preload-retry" type="button" class="rim-small-btn" hidden>Reintentar carga pendiente</button>
         <button data-logout type="button" class="rim-preload-exit">Cerrar sesión</button>
       </div>
@@ -525,12 +528,13 @@
   renderHome();iniciarPrecarga(false,null,!!suave);
  }
  function estadoAplicacion(app){
-  const l=loads.get(app.id);return app.id==='compras'&&l&&l.estado!=='LISTO'&&ready?'Confirmación pendiente':app.estado;
+  const l=loads.get(app.id);return l&&l.estado!=='LISTO'&&ready?(app.id==='compras'?'Confirmación pendiente':'Carga pendiente'):app.estado;
  }
  function renderHome(){
   if(!profile || (loading&&!cargaSuave))return;
   active=null;frames.forEach(f=>f.hidden=true);$('rim-portal-workspace').hidden=true;$('rim-portal-main').hidden=false;popoverClose();headerState();
   $('rim-portal-main').innerHTML='<div class="rim-home-title"><div><div class="rim-overline">Portal de aplicaciones</div><h1>Todo RIM, <span>en un solo lugar.</span></h1><p>Elige una aplicación para comenzar.</p></div></div><div class="rim-app-grid">'+apps.map(a=>'<button class="rim-app" type="button" data-app="'+esc(a.id)+'"'+(a.disponible?'':' disabled')+'><span class="rim-app-icon '+esc(a.color)+'">'+icon(a.icono)+'</span><strong>'+esc(a.nombre)+'</strong><p>'+esc(a.descripcion)+'</p><span class="rim-app-state">'+esc(estadoAplicacion(a))+'</span></button>').join('')+'</div><div class="rim-home-foot"><span>Impulsando el desarrollo industrial</span><span>'+esc(profile.rol)+'</span></div>';
+  if(profile.administrar){const diagnostico=document.createElement('section');diagnostico.style.cssText='max-width:720px;margin:0 auto 24px;padding:12px;text-align:center';diagnostico.innerHTML='<button type="button" data-connection-diagnostic class="rim-small-btn">Verificar conexión</button><p role="status" data-connection-result hidden></p>';$('rim-portal-main').append(diagnostico);}
  }
  function workspace(id){
   active=id;const app=apps.find(a=>a.id===id);$('rim-portal-main').hidden=true;$('rim-portal-workspace').hidden=false;headerState();
@@ -552,23 +556,23 @@
   }
   if(!newTab && !precarga)workspace(id);
   if(!reload && !newTab && (frames.has(id)||opening.has(id)))return;
-  const revision=epoch,entry=precarga?loads.get(id):null;
+  const revision=epoch,entry=precarga?loads.get(id):null,solicitud={};
   const external=newTab?window.open('about:blank','_blank'):null;
   if(newTab && !external){toast('Permite las ventanas emergentes para abrir la aplicación.');return;}
   if(external)external.document.body.textContent='Abriendo '+app.nombre+'…';
-  if(!newTab)opening.set(id,true);
+  if(!newTab)opening.set(id,solicitud);
   try{
-   const res=await limitedRpc('abrirAplicacionPortal',[id,token,!newTab]);if(revision!==epoch || (precarga && loads.get(id)!==entry)){if(external)external.close();return;}
+   const res=await limitedRpc('abrirAplicacionPortal',[id,token,!newTab]);if(revision!==epoch || (!newTab&&opening.get(id)!==solicitud) || (precarga && loads.get(id)!==entry)){if(external)external.close();return;}
    if(!/^https:\/\/script\.google\.com\/macros\/s\/[^/?#]+\/exec\?rim_ticket=[A-Za-z0-9_-]{64,128}$/.test(res.url) || res.app!==id)throw new Error('La dirección de la aplicación no es válida.');
    if(newTab){external.opener=null;external.location.href=res.url;return;}
    if(!/^[A-Za-z0-9_-]{32,128}$/.test(res.carga_id||''))throw new Error('Actualiza la conexión del Portal y publica las nuevas versiones.');
-   if(precarga){const l=loads.get(id);l.id=res.carga_id;}
+   if(precarga){const l=loads.get(id);l.id=res.carga_id;}else {loads.set(id,{estado:'ABRIENDO',avance:0,id:res.carga_id,desde:Date.now()});confirmarCargaPendiente(epoch,loadRound,id,res.carga_id);}
    if(frames.has(id)){frames.get(id).src='about:blank';frames.get(id).remove();}
    const frame=document.createElement('iframe');frame.className='rim-work-frame';frame.title=app.nombre;frame.referrerPolicy='no-referrer';frame.allow='clipboard-write';frame.hidden=active!==id;
    frame.addEventListener('load',()=>{if(revision===epoch && active===id)$('rim-portal-message').hidden=true;});
    frame.src=res.url;frames.set(id,frame);$('rim-portal-frames').append(frame);
   }catch(error){if(external)external.close();if(revision!==epoch)return;if(/SESION_REQUERIDA/.test(error.message)){loginShow('Tu sesión venció. Ingresa nuevamente.');return;}if(precarga){const l=loads.get(id);if(l){l.estado='ERROR';l.expirada=true;l.errorDesde=Date.now();l.detalle=error.message;}mostrarProgreso();}else toast(error.message);if(!precarga && active===id){$('rim-portal-message').textContent='No se pudo abrir la aplicación. Pulsa Reabrir para intentar de nuevo.';$('rim-portal-message').hidden=false;}}
-  finally{if(revision===epoch && !newTab)opening.delete(id);}
+  finally{if(revision===epoch && !newTab&&opening.get(id)===solicitud)opening.delete(id);}
  }
  function headerState(){
   const app=apps.find(a=>a.id===active);
@@ -587,6 +591,7 @@
   const labels={ABRIENDO:'Abriendo…',DATOS:'Cargando datos…',LISTO:'Lista',ERROR:'Carga pendiente'};
   $('rim-preload-apps').innerHTML=list.map(a=>{const l=loads.get(a.id)||{estado:'ABRIENDO'};return '<li data-app-load="'+esc(a.id)+'" data-state="'+l.estado+'"><span>'+esc(a.nombre)+'</span><small>'+(l.estado==='ABRIENDO'&&l.reintentos?'Reintentando '+l.reintentos+'/2…':labels[l.estado])+'</small></li>';}).join('');
   if(cargaSuave)root.querySelectorAll('.rim-app[data-app]').forEach(b=>{const l=loads.get(b.dataset.app),a=apps.find(x=>x.id===b.dataset.app),t=b.querySelector('.rim-app-state');if(l&&t)t.textContent=l.estado==='LISTO'?a.estado:labels[l.estado];});
+  $('rim-preload-diagnose').hidden=!profile?.administrar;
   const errors=[...loads.values()].some(l=>l.estado==='ERROR');$('rim-preload-retry').hidden=!errors;$('rim-preload-retry').disabled=opening.size>0;
   $('rim-preload-title').textContent=errors?'Hay una carga pendiente':'Preparando tus aplicaciones';
   $('rim-preload-description').textContent=[...loads.values()].some(l=>l.agotada)?'No se pudo completar la aplicación pendiente. Reinténtala; las aplicaciones listas se conservan.':errors?'Recuperando la conexión de la aplicación pendiente. Las que ya están listas se conservan.':'Cargando las interfaces y sus datos iniciales.';
@@ -609,18 +614,18 @@
   mostrarProgreso();await openApp(app,true,false,true);
  }
  // Confirmar en segundo plano nunca reabre ni sustituye una interfaz en uso.
- function confirmarComprasPendiente(revision,round,id,intento=0){
+ function confirmarCargaPendiente(revision,round,app,id,intento=0){
   if(!id||intento>=12)return;
   loadTimer=setTimeout(async()=>{
    if(revision!==epoch||round!==loadRound||!ready||loading)return;
-   const l=loads.get('compras');if(!l||l.id!==id||l.estado==='LISTO')return;
+   const l=loads.get(app);if(!l||l.id!==id||l.estado==='LISTO')return;
    try{
     const respuesta=await limitedRpc('consultarPrecargaPortal',[[id],token]);
-    if(revision!==epoch||round!==loadRound||loads.get('compras')!==l)return;
-    const r=respuesta.find(x=>x.app==='compras'&&x.id===id);
-    if(r&&r.estado==='LISTO'){l.estado='LISTO';l.avance=1;mostrarProgreso();const etiqueta=root.querySelector('.rim-app[data-app="compras"] .rim-app-state'),app=apps.find(a=>a.id==='compras');if(etiqueta&&app)etiqueta.textContent=app.estado;return;}
+    if(revision!==epoch||round!==loadRound||loads.get(app)!==l)return;
+    const r=respuesta.find(x=>x.app===app&&x.id===id);
+    if(r&&r.estado==='LISTO'){l.estado='LISTO';l.avance=1;mostrarProgreso();const etiqueta=root.querySelector('.rim-app[data-app="'+app+'"] .rim-app-state'),config=apps.find(a=>a.id===app);if(etiqueta&&config)etiqueta.textContent=config.estado;return;}
    }catch(error){if(revision!==epoch||round!==loadRound)return;if(/SESION_REQUERIDA/.test(error.message)){loginShow('Tu sesión venció. Ingresa nuevamente.');return;}}
-   confirmarComprasPendiente(revision,round,id,intento+1);
+   confirmarCargaPendiente(revision,round,app,id,intento+1);
   },5000);
  }
  // PAM es la referencia de salida cuando sólo falta la confirmación de Compras.
@@ -633,8 +638,21 @@
   mostrarProgreso();
   visita({email:profile.email,revision:profile.revision||0,cache:parametros.versionCache||1,fecha:Date.now()});loading=false;ready=true;cargaSuave=false;clearTimeout(loadTimer);$('rim-portal-preload').hidden=true;animarPrecarga(false);headerState();
   const destino=active||target;if(destino&&frames.has(destino))workspace(destino);else renderHome();
-  if(!completas){toast('PAM está listo. Puedes continuar; la confirmación de Compras sigue pendiente.');confirmarComprasPendiente(epoch,loadRound,loads.get('compras')?.id);}
+  if(!completas){toast('PAM está listo. Puedes continuar; la confirmación de Compras sigue pendiente.');confirmarCargaPendiente(epoch,loadRound,'compras',loads.get('compras')?.id);}
   return true;
+ }
+ // La sesión ya fue validada antes de mostrar la precarga. Entrar no autoriza datos.
+ function entrarSinPrecarga(){
+  if(!profile)return;loadRound++;clearTimeout(loadTimer);loadBusy=false;loading=false;ready=true;cargaSuave=false;
+  loads.forEach((l,id)=>{loads.set(id,Object.assign({},l));});opening.clear();
+  $('rim-portal-preload').hidden=true;animarPrecarga(false);headerState();renderHome();
+  toast('Precarga pausada. Las aplicaciones pendientes siguen sin confirmar sus datos.');
+ }
+ async function verificarConexion(b=$('rim-preload-diagnose'),out=$('rim-preload-diagnostic')){
+  const revision=epoch;b.disabled=true;out.hidden=false;out.textContent='Comprobando el servicio del Portal…';
+  try{const r=await limitedRpc('diagnosticarServicioPortal',[token]);if(revision!==epoch)return;out.textContent=r.resumen;}
+  catch(e){if(revision!==epoch)return;out.textContent='Diagnóstico: '+e.message;}
+  finally{if(revision===epoch)b.disabled=false;}
  }
  async function consultarProgreso(revision,target,round){
   if(revision!==epoch || round!==loadRound || !loading || loadBusy)return;
@@ -715,6 +733,7 @@
   }catch(error){if(/SESION_REQUERIDA/.test(error.message))loginShow(error.message);else{$('rim-restore-status').textContent='No se pudo recuperar la conexión. Tu sesión guardada se conserva.';$('rim-restore-retry').hidden=false;}}
  }
  root.addEventListener('click',event=>{
+  const diagnostico=event.target.closest('[data-connection-diagnostic]');if(diagnostico){verificarConexion(diagnostico,diagnostico.parentElement.querySelector('[data-connection-result]'));return;}
   const app=event.target.closest('[data-app]');if(app){openApp(app.dataset.app);return;}
   if(event.target.closest('[data-home]')){if(profile&&(!loading||cargaSuave))renderHome();return;}
   if(event.target.closest('[data-logout]')){logout();return;}
@@ -724,7 +743,8 @@
   if(!event.target.closest('.rim-popover'))popoverClose();
  });
  root.addEventListener('keydown',e=>{if(e.key==='Escape')popoverClose();});
- $('rim-portal-reload').onclick=()=>{if(active&&(!loading||cargaSuave)){const app=apps.find(a=>a.id===active);if(app&&app.nativa)openApp(active,true);else iniciarPrecarga(true,active);}};$('rim-portal-newtab').onclick=()=>{if(active&&(!loading||cargaSuave))openApp(active,false,true);};
+ $('rim-portal-reload').onclick=()=>{if(active&&(!loading||cargaSuave))openApp(active,true);};$('rim-portal-newtab').onclick=()=>{if(active&&(!loading||cargaSuave))openApp(active,false,true);};
+ $('rim-preload-continue').onclick=entrarSinPrecarga;$('rim-preload-diagnose').onclick=()=>verificarConexion();
  $('rim-preload-retry').onclick=()=>iniciarPrecarga(true);
  $('rim-login-form').onsubmit=startLogin;$('rim-login-cancel').onclick=cancelLogin;$('rim-login-native').onclick=()=>restore(false);
  setInterval(async()=>{if(!token || document.hidden)return;const revision=epoch;try{await rpc('obtenerSesionPortal',[token]);}catch(error){if(revision!==epoch)return;if(/SESION_REQUERIDA/.test(error.message))loginShow('Tu sesión venció o fue cerrada. Ingresa nuevamente.');else toast('No se pudo comprobar la conexión del Portal.');}},60000);

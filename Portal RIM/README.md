@@ -25,3 +25,5 @@ Instalación y propiedades: [INSTALACION.md](INSTALACION.md).
 
 Prueba de servidor sin dependencias: `node 'Portal RIM/tests/sso.test.js'`.
 Prueba opcional de navegador con Playwright y Chromium: `node 'Portal RIM/tests/browser.test.js'`. Usa servicios simulados y guarda capturas en el directorio temporal. Puede configurarse `CHROMIUM_PATH` y `RIM_ARTIFACT_DIR`.
+
+**Salida de precarga bloqueada y diagnóstico desde el Portal:** [CORRECCION_BLOQUEO_PRECARGA.md](CORRECCION_BLOQUEO_PRECARGA.md). Actualiza `Portal.html` y `ConexionModulos.gs`.
