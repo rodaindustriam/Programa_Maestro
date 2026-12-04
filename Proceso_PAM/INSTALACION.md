@@ -170,4 +170,6 @@ Para solicitudes de varios productos, IVA y lista consolidada de Procura, consul
 
 ## Optimización de sincronización y envíos
 
-La actualización vigente de velocidad se instala con [OPTIMIZACION_SINCRONIZACION.md](OPTIMIZACION_SINCRONIZACION.md): copia de clientes cada dos horas, estados locales cada cinco segundos, cola no bloqueante y un script nuevo de sincronización. Incluye un permiso adicional para crear los activadores desde la cuenta propietaria.
+La actualización vigente de velocidad se instala con [OPTIMIZACION_SINCRONIZACION.md](OPTIMIZACION_SINCRONIZACION.md): copia de clientes cada dos horas, sondeo de estados locales por actividad, cola no bloqueante y un script nuevo de sincronización. Incluye un permiso adicional para crear los activadores desde la cuenta propietaria.
+
+Para pausar el sondeo cuando PAM no está en uso e iniciarlo con interacción, aplica [SONDEO_POR_ACTIVIDAD.md](SONDEO_POR_ACTIVIDAD.md).

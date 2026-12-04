@@ -465,7 +465,7 @@ function pamRpcDirecto(nombre, args) {
     const timer=setTimeout(()=>reject(new Error('PAM_CONEXION: No se recibió confirmación a tiempo. El envío se conserva para revisarlo sin duplicarlo.')),(['sincronizarClientesKommoPAM','publicarPAMPrueba','moverLeadDisponibleDemoPAM'].includes(nombre)?120000:45000));const ok=r=>{clearTimeout(timer);resolve(r);},fallo=e=>{clearTimeout(timer);reject(e);};
     const revision=pamRevisionPerfil, rol=pamToken || pamRolDemo;
     const runner = google.script.run.withSuccessHandler(res=>{
-      if(revision!==pamRevisionPerfil){fallo(new Error('PERFIL_CAMBIO'));return;}ok(res);
+      if(revision!==pamRevisionPerfil){fallo(new Error('PERFIL_CAMBIO'));return;}ok(res);if(res?.exito&&PAM_SONDEO_MUTACIONES.has(nombre))pamSondeoTrasAccion();
     }).withFailureHandler(error => {const mensaje=error.message || String(error);if(revision===pamRevisionPerfil && /SESION_REQUERIDA/.test(mensaje))pamPedirAcceso();fallo(new Error(mensaje));});
     const parametros=(args || []).concat([rol]);
     if(nombre==='obtenerDatosTableroPAM')parametros.push(document.getElementById('mi-embudo-demo').value,[...pamTodosPendientes().map(p=>p.datos.operacion),...pamTrabajosProductos.map(j=>j.datos.operacion)].filter(Boolean));
@@ -921,8 +921,42 @@ async function pamRevisarAccion(op){const j=pamColaAcciones.find(j=>j.datos.oper
 }
 function pamEstadoSync(info){if(!info)return;const e=document.getElementById('pam-sync-estado');e.textContent=info.fecha?'Clientes de Kommo: '+new Date(info.fecha).toLocaleString('es-VE',{timeZone:'America/Caracas'})+(info.contactosPendientes?' · '+info.contactosPendientes+' contactos pendientes de completar':''): 'Sin clientes sincronizados. Pulsa Sincronizar con Kommo.';if(info.atrasada)e.textContent+=' · Copia de más de dos horas';if(info.error)e.textContent+=' · Última sincronización pendiente; se conserva la copia anterior.';if(info.horaria)e.textContent+=' · Automática cada '+(info.intervaloHoras||2)+' horas';else e.textContent+=' · Sincronización automática pendiente de configuración.';}
 async function pamSincronizarKommo(){if(!pamReal){cargarDatosPAM();return;}if(pamSincronizando)return;pamSincronizando=true;const boton=document.getElementById('btn-actualizar');boton.disabled=true;boton.textContent='Sincronizando…';try{const r=await pamRpc('sincronizarClientesKommoPAM');pamEstadoSync(r.sincronizacion);await cargarDatosPAM();mostrarToast(r.ocupada?'Ya hay una sincronización en curso. Puedes seguir trabajando.':'Clientes sincronizados. PAM continúa trabajando con su copia local.');}catch(e){mostrarToast('No se pudo sincronizar Kommo: '+e.message);}finally{pamSincronizando=false;boton.disabled=false;boton.textContent='Sincronizar con Kommo';}}
-async function pamConsultarCambios(){if(!pamAccesoListo||pamConsultandoCambios||document.hidden)return;return pamConsultarCambiosCarga();}
-async function pamConsultarCambiosCarga(){pamConsultandoCambios=true;const rev=pamRevisionPerfil;try{const r=await pamRpc('consultarCambiosPAM',[pamRevisionRemota]);if(rev!==pamRevisionPerfil)return;pamEstadoSync(r.sincronizacion);if(r.cambio&&!pamCargando&&!document.querySelector('dialog[open]'))await cargarDatosPAM();}catch(e){}finally{pamConsultandoCambios=false;}}
+// Solo se sondea cuando existe interacción reciente y esta vista está visible.
+const PAM_SONDEO_INTERVALO=15000,PAM_SONDEO_INACTIVIDAD=60000,PAM_SONDEO_MINIMO=5000;
+const PAM_SONDEO_MUTACIONES=new Set(['guardarSolicitudPAM','guardarSolicitudesPAM','guardarProcuraPAM','tomarSolicitudPAM','tomarSolicitudesPAM','publicarPAMPrueba','confirmarAlojamientoPAM','moverLeadDisponibleDemoPAM','moverLeadDisponibleKommoPAM']);
+let pamUltimaActividad=0,pamUltimoSondeo=0,pamSondeoTimer=null,pamSondeoProgramado=0,pamSondeoGeneracion=0,pamSondeoFallos=0,pamSondeoPausaHasta=0;
+const pamSondeoIntegrado=!!window.RIM_PORTAL_BOOTSTRAP?.integrado,pamSondeoCanal=window.crypto?.randomUUID?crypto.randomUUID():String(Math.random())+Date.now();
+let pamVistaPortalActiva=!pamSondeoIntegrado;
+function pamSondeoEnUso(){return pamAccesoListo&&!document.hidden&&pamVistaPortalActiva&&pamUltimaActividad>0&&Date.now()-pamUltimaActividad<PAM_SONDEO_INACTIVIDAD;}
+function pamPausarSondeo(){clearTimeout(pamSondeoTimer);pamSondeoTimer=null;pamSondeoProgramado=0;pamUltimaActividad=0;pamSondeoGeneracion++;}
+function pamProgramarSondeo(espera=PAM_SONDEO_INTERVALO){
+ if(!pamSondeoEnUso())return;const ahora=Date.now(),cuando=Math.max(ahora+espera,pamUltimoSondeo+PAM_SONDEO_MINIMO,pamSondeoPausaHasta);
+ if(cuando>=pamUltimaActividad+PAM_SONDEO_INACTIVIDAD)return;if(pamSondeoTimer&&pamSondeoProgramado<=cuando)return;
+ clearTimeout(pamSondeoTimer);pamSondeoProgramado=cuando;pamSondeoTimer=setTimeout(()=>{pamSondeoTimer=null;pamSondeoProgramado=0;pamConsultarCambios();},Math.max(0,cuando-ahora));
+}
+function pamRegistrarActividad(evento){if(!evento?.isTrusted||!pamAccesoListo||document.hidden||!pamVistaPortalActiva)return;pamUltimaActividad=Date.now();pamProgramarSondeo(300);}
+function pamSondeoTrasAccion(){if(pamSondeoEnUso())pamProgramarSondeo(300);}
+async function pamConsultarCambios(){
+ if(!pamSondeoEnUso()||pamConsultandoCambios)return;if(Date.now()<Math.max(pamUltimoSondeo+PAM_SONDEO_MINIMO,pamSondeoPausaHasta)){pamProgramarSondeo(0);return;}
+ clearTimeout(pamSondeoTimer);pamSondeoTimer=null;pamSondeoProgramado=0;pamUltimoSondeo=Date.now();return pamConsultarCambiosCarga();
+}
+async function pamConsultarCambiosCarga(){
+ if(!pamSondeoEnUso()||pamConsultandoCambios)return;pamConsultandoCambios=true;const rev=pamRevisionPerfil,generacion=pamSondeoGeneracion;
+ try{const r=await pamRpc('consultarCambiosPAM',[pamRevisionRemota]);if(rev!==pamRevisionPerfil||generacion!==pamSondeoGeneracion||!pamSondeoEnUso())return;pamSondeoFallos=0;pamSondeoPausaHasta=0;pamEstadoSync(r.sincronizacion);if(r.cambio&&!pamCargando&&!document.querySelector('dialog[open]'))await cargarDatosPAM();}
+ catch(e){if(rev===pamRevisionPerfil&&generacion===pamSondeoGeneracion){pamSondeoFallos++;pamSondeoPausaHasta=Date.now()+(/CUOTA|quota|demasiadas veces|too many times/i.test(e.message)?300000:Math.min(60000,15000*Math.pow(2,pamSondeoFallos)));}}
+ finally{pamConsultandoCambios=false;pamProgramarSondeo();}
+}
+function pamRegistrarVistaPortal(){
+ if(!pamSondeoIntegrado)return;let ancestro=window.parent;for(let i=0;i<4&&ancestro&&ancestro!==window;i++){try{ancestro.postMessage({tipo:'RIM_PAM_REGISTRAR_VISTA_V1',app:'pam',canal:pamSondeoCanal},'*');if(ancestro===ancestro.parent)break;ancestro=ancestro.parent;}catch(e){break;}}
+}
+window.addEventListener('message',evento=>{
+ const d=evento.data;if(!pamSondeoIntegrado||!d||d.tipo!=='RIM_PORTAL_VISTA_V1'||d.app!=='pam'||d.canal!==pamSondeoCanal||typeof d.visible!=='boolean')return;
+ let ancestro=window.parent,valido=false;for(let i=0;i<4&&ancestro&&ancestro!==window;i++){try{if(evento.source===ancestro){valido=true;break;}if(ancestro===ancestro.parent)break;ancestro=ancestro.parent;}catch(e){break;}}
+ if(!valido)return;pamVistaPortalActiva=d.visible;if(!d.visible)pamPausarSondeo();
+});
+['pointerdown','click','keydown','input','change','wheel','touchstart'].forEach(tipo=>document.addEventListener(tipo,pamRegistrarActividad,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pamPausarSondeo();});window.addEventListener('pagehide',pamPausarSondeo);
+
 
 function guardarSolicitud() { if(pamReal && !document.getElementById('new-lead').value){mostrarToast('Selecciona un cliente de Kommo y espera a que cargue sus datos.');return;} if(pamClientePendiente){mostrarToast('Espera a que se cargue el cliente de Kommo.');return;} const datos=pamDatosForm('solicitud');if(!datos)return;const rows=[...document.querySelectorAll('#pam-renglones-solicitud .pam-renglon')].map(r=>({item:r.querySelector('textarea').value,cant:r.querySelector('input[type=number]').value}));delete datos.item_extra;delete datos.cant_extra;if(rows.length>1){datos.items=rows;delete datos.item;delete datos.cant;pamEnviar('guardarSolicitudesPAM',datos,'solicitud');}else pamEnviar('guardarSolicitudPAM',datos,'solicitud'); }
 function guardarProcura() { const datos=pamDatosForm('procura');if(datos)pamEnviar('guardarProcuraPAM',datos,'procura'); }
@@ -1102,7 +1136,7 @@ function pamActualizarUsuario() {
 function pamPedirAcceso() {
  if(window.rimPortalCacheCerrar)rimPortalCacheCerrar();
  pamLimpiarSelectorProducto();pamCancelarAcceso();document.getElementById('pam-login-msg').textContent='';
- pamAccesoListo=false;pamRevisionPerfil++;pamLimpiarPrecargas();pamRevisionCliente++;pamActividadRevision++;
+ pamAccesoListo=false;pamPausarSondeo();pamRevisionPerfil++;pamLimpiarPrecargas();pamRevisionCliente++;pamActividadRevision++;
  pamToken='';pamUsuario=null;try{localStorage.removeItem('PAM_TOKEN_V1');}catch(e){}
  solicitudesPAM=[];proveedoresPAM=[];pamPendientesServidor=[];pamPendienteLocal=null;pamSeleccionProcura.clear();pamPendientesCotizar=[];
  pamPermisos={interno:false,procura:false,data:false};pamRolDemo='ventas';
@@ -1169,7 +1203,7 @@ window.rimPortalCacheSeguro=()=>!pamTodosPendientes().length&&!pamTrabajosProduc
 window.rimPortalCacheActualizar=()=>cargarDatosPAM();
 pamInicializarAcceso();
 window.addEventListener('offline',()=>pamEstadoKommo(false));
-setInterval(pamConsultarCambios,5000);
+pamRegistrarVistaPortal();
 
 </script>
 </body>

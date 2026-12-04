@@ -3,7 +3,8 @@ var PAM_SYNC_HOJA_='PAM_Kommo_Clientes';
 var PAM_SYNC_META_='PAM_KOMMO_SNAPSHOT_V1';
 var PAM_SYNC_INTERVALO_MS_=2*60*60*1000;
 function pamRevisionPAM_(){return PropertiesService.getScriptProperties().getProperty('PAM_REVISION_DATOS')||'inicial';}
-function pamMarcarCambio_(){PropertiesService.getScriptProperties().setProperty('PAM_REVISION_DATOS',Utilities.getUuid());}
+function pamInvalidarSondeo_(){try{CacheService.getScriptCache().remove('pam:resumen-sondeo:v1');}catch(e){}}
+function pamMarcarCambio_(){PropertiesService.getScriptProperties().setProperty('PAM_REVISION_DATOS',Utilities.getUuid());pamInvalidarSondeo_();}
 function pamOrigenSnapshot_(){var c=pamKommoConfiguracion_(),m=pamKommoMapa_();if(c.base!==m.url)throw new Error('KOMMO_CUENTA: Dominio distinto del mapa.');return (PropertiesService.getScriptProperties().getProperty('PAM_SPREADSHEET_ID')||PAM_LIBRO_ID_)+':'+m.cuenta_id+':'+c.base+':'+Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(m.embudos)));}
 function pamMetaClientes_(){var raw=PropertiesService.getScriptProperties().getProperty(PAM_SYNC_META_),m=raw?JSON.parse(raw):null;return m&&m.origen===pamOrigenSnapshot_()?m:null;}
 function pamCacheLista_(clave,datos){try{var cache=CacheService.getScriptCache();if(datos===undefined){var n=Number(cache.get(clave+':n'));if(!n)return null;var s='';for(var i=0;i<n;i++){var parte=cache.get(clave+':'+i);if(parte===null||parte===undefined)return null;s+=parte;}return JSON.parse(s);}var json=JSON.stringify(datos),partes={};for(var j=0;j<json.length;j+=18000)partes[clave+':'+j/18000]=json.slice(j,j+18000);if(cache.putAll)cache.putAll(partes,3600);else Object.keys(partes).forEach(function(k){cache.put(k,partes[k],3600);});cache.put(clave+':n',String(Math.ceil(json.length/18000)),3600);}catch(e){}return null;}
@@ -18,7 +19,7 @@ function pamClientesPermitidos_(perfil,lista){return lista.filter(function(c){re
 function pamClienteLocal_(id,perfil){var c=pamSnapshotClientes_().lista.find(function(x){return x.lead_id===String(id);});if(!c)throw new Error('PAM_CLIENTE_LOCAL: El cliente no está sincronizado. Pulsa Sincronizar con Kommo.');if(!perfil.interno&&(!perfil.embudo_id||c.pipeline_id!==perfil.embudo_id||c.drd_etapa==='PROCESANDO'))throw new Error('ACCESO_DENEGADO: Cliente de otro embudo o en procesamiento.');return pamClientePublicoLocal_(c);}
 function pamEstadoSincronizacion_(){var m=pamMetaClientes_(),p=PropertiesService.getScriptProperties();return {fecha:m?m.fecha:null,requiere:!m,atrasada:!!(m&&Date.now()-new Date(m.fecha).getTime()>PAM_SYNC_INTERVALO_MS_+600000),contactosPendientes:m?m.pendientes:0,error:p.getProperty('PAM_SYNC_ERROR')||'',horaria:p.getProperty('PAM_SYNC_HORARIA')==='SI',intervaloHoras:2};}
 function pamLeaseSync_(tipo){return pamConBloqueo_(function(){var p=PropertiesService.getScriptProperties(),raw=p.getProperty('PAM_SYNC_LEASE'),v=raw&&JSON.parse(raw);if(v&&v.vence>Date.now())return null;var l={id:Utilities.getUuid(),tipo:tipo,vence:Date.now()+300000};p.setProperty('PAM_SYNC_LEASE',JSON.stringify(l));return l;});}
-function pamFinLeaseSync_(lease,error){pamConBloqueo_(function(){var p=PropertiesService.getScriptProperties(),v=JSON.parse(p.getProperty('PAM_SYNC_LEASE')||'null');if(v&&v.id===lease.id){p.deleteProperty('PAM_SYNC_LEASE');if(error)p.setProperty('PAM_SYNC_ERROR',String(error.message||error).slice(0,400));else p.deleteProperty('PAM_SYNC_ERROR');}});}
+function pamFinLeaseSync_(lease,error){pamConBloqueo_(function(){var p=PropertiesService.getScriptProperties(),v=JSON.parse(p.getProperty('PAM_SYNC_LEASE')||'null');if(v&&v.id===lease.id){p.deleteProperty('PAM_SYNC_LEASE');if(error)p.setProperty('PAM_SYNC_ERROR',String(error.message||error).slice(0,400));else p.deleteProperty('PAM_SYNC_ERROR');pamInvalidarSondeo_();}});}
 function pamGuardarSnapshot_(lista,fecha,inicio,lease){
  return pamConBloqueo_(function(){var p=PropertiesService.getScriptProperties(),v=JSON.parse(p.getProperty('PAM_SYNC_LEASE')||'null');if(lease&&(!v||v.id!==lease.id))throw new Error('PAM_SYNC_OCUPADA: Otra sincronización tomó el relevo.');
   // No perder un pase a Ya disponible confirmado mientras se descargaba Kommo.
@@ -64,7 +65,12 @@ function configurarSincronizacionCadaDosHorasPAM(){
 }
 // Llamar dentro del bloqueo de escritura del pase; no realiza solicitudes HTTP.
 function pamClienteDisponibleLocal_(id,estado){var s=pamSnapshotClientes_(),i=s.lista.findIndex(function(c){return c.lead_id===String(id);});if(i<0||!s.meta)return;var c=s.lista[i];c.estado_kommo_id=String(estado);c.estado_cliente='Ya disponible';c.drd_etapa='YA_DISPONIBLE';c.kommo_estado='KOMMO_DISPONIBLE';c._cambioLocal=Date.now();var h=pamLibro_().getSheetByName(PAM_SYNC_HOJA_);h.getRange(i+2,1,1,3).setValues([[c.lead_id,JSON.stringify(c),s.meta.generacion]]);s.meta.revision=Utilities.getUuid();PropertiesService.getScriptProperties().setProperty(PAM_SYNC_META_,JSON.stringify(s.meta));pamCacheLista_('pam:clientes:'+s.meta.revision,s.lista);}
-function consultarCambiosPAM(revision,token){pamAutorizarSondeo_(token);var actual=pamRevisionPAM_();return {exito:true,revision:actual,cambio:actual!==revision,sincronizacion:pamModoReal_()?pamEstadoSincronizacion_():null};}
+function consultarCambiosPAM(revision,token){
+ pamAutorizarSondeo_(token);var resumen,cache;
+ try{cache=CacheService.getScriptCache();var raw=cache.get('pam:resumen-sondeo:v1');resumen=raw&&JSON.parse(raw);if(!resumen||!resumen.revision||resumen.vence<=Date.now())resumen=null;}catch(e){resumen=null;}
+ if(!resumen){resumen={revision:pamRevisionPAM_(),sincronizacion:pamModoReal_()?pamEstadoSincronizacion_():null,vence:Date.now()+15000};try{cache.put('pam:resumen-sondeo:v1',JSON.stringify(resumen),15);}catch(e){}}
+ return {exito:true,revision:resumen.revision,cambio:resumen.revision!==revision,sincronizacion:resumen.sincronizacion};
+}
 // La lectura compartida no devuelve sus datos sin el filtro posterior de cada perfil.
 function pamLecturaTableroLocal_(revision){
  var clave='pam:tablero-local:'+(PropertiesService.getScriptProperties().getProperty('PAM_SPREADSHEET_ID')||PAM_LIBRO_ID_)+':'+String(pamModoReal_())+':'+revision,previo=pamCacheLista_(clave);if(previo)return previo;
@@ -79,10 +85,12 @@ function pamLecturaTableroLocal_(revision){
 // Sólo el sondeo de revisión (sin fichas ni clientes) evita repetir la llamada SSO.
 // Las lecturas de datos y todas las escrituras continúan verificando el Portal.
 function pamAutorizarSondeo_(token){
+ var valido=typeof token==='string'&&/^[A-Za-z0-9_-]{32,128}$/.test(token),hash=valido?pamAuthHash_(token):'',cache=CacheService.getScriptCache(),key='pam:sondeo:'+hash;
+ if(valido){var vigente=false;try{vigente=Number(cache.get(key))>Date.now();}catch(e){}if(vigente){var local=PropertiesService.getScriptProperties().getProperty(PAM_AUTH_SESION_PREFIJO_+hash),sesion=local&&JSON.parse(local);if(!sesion||!sesion.portal_sid||!isFinite(sesion.vence)||sesion.vence<=Date.now())throw new Error('SESION_REQUERIDA');return;}}
  var p=PropertiesService.getScriptProperties();if(!p.getProperty('RIM_PORTAL_URL')){pamPerfilDemo_(token);return;}
- if(typeof token!=='string'||!/^[A-Za-z0-9_-]{32,128}$/.test(token))throw new Error('SESION_REQUERIDA');
- var hash=pamAuthHash_(token),raw=p.getProperty(PAM_AUTH_SESION_PREFIJO_+hash),u=raw&&JSON.parse(raw);if(!u||!u.portal_sid||!isFinite(u.vence)||u.vence<=Date.now())throw new Error('SESION_REQUERIDA');
- var cache=CacheService.getScriptCache(),key='pam:sondeo:'+hash,verificado=Number(cache.get(key));if(verificado>Date.now())return;pamPerfilDemo_(token);cache.put(key,String(Math.min(u.vence,Date.now()+60000)),60);
+ if(!valido)throw new Error('SESION_REQUERIDA');
+ var raw=p.getProperty(PAM_AUTH_SESION_PREFIJO_+hash),u=raw&&JSON.parse(raw);if(!u||!u.portal_sid||!isFinite(u.vence)||u.vence<=Date.now())throw new Error('SESION_REQUERIDA');
+ pamPerfilDemo_(token);try{cache.put(key,String(Math.min(u.vence,Date.now()+60000)),60);}catch(e){}
 }
 
 function pamPrecargarFichasSync_(config,clientes,fichas){

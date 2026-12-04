@@ -512,7 +512,12 @@
   preloadMotionFrame=requestAnimationFrame(dibujar);
  }
 
- function frameClear(){if(window.rimLogisticaCerrar)rimLogisticaCerrar();if(window.rimConfiguracionCerrar)rimConfiguracionCerrar();cargaSuave=false;if(window.rimTrelloCerrar)rimTrelloCerrar();animarPrecarga(false);loadRound++;clearTimeout(loadTimer);loading=false;ready=false;loadBusy=false;loads.clear();$('rim-portal-preload').hidden=true;frames.forEach(f=>{f.src='about:blank';f.remove();});frames.clear();opening.clear();active=null;}
+ let pamReceptorVista=null,pamMarcoVista=null,pamCanalVista='';
+ function portalMarcoContiene(marco,origen){try{let actual=origen;for(let i=0;i<4&&actual;i++){if(actual===marco.contentWindow)return true;if(actual===actual.parent)break;actual=actual.parent;}}catch(e){}return false;}
+ function portalAvisarVistaPAM(){const marco=frames.get('pam');if(!marco||marco!==pamMarcoVista||!pamReceptorVista||!portalMarcoContiene(marco,pamReceptorVista))return;try{pamReceptorVista.postMessage({tipo:'RIM_PORTAL_VISTA_V1',app:'pam',canal:pamCanalVista,visible:active==='pam'&&!marco.hidden&&!document.hidden},'*');}catch(e){}}
+ window.addEventListener('message',evento=>{const d=evento.data,marco=frames.get('pam');if(!profile||!marco||!d||d.tipo!=='RIM_PAM_REGISTRAR_VISTA_V1'||d.app!=='pam'||typeof d.canal!=='string'||d.canal.length>100||!portalMarcoContiene(marco,evento.source))return;pamReceptorVista=evento.source;pamMarcoVista=marco;pamCanalVista=d.canal;portalAvisarVistaPAM();});
+ document.addEventListener('visibilitychange',portalAvisarVistaPAM);
+ function frameClear(){pamReceptorVista=null;pamMarcoVista=null;pamCanalVista='';if(window.rimLogisticaCerrar)rimLogisticaCerrar();if(window.rimConfiguracionCerrar)rimConfiguracionCerrar();cargaSuave=false;if(window.rimTrelloCerrar)rimTrelloCerrar();animarPrecarga(false);loadRound++;clearTimeout(loadTimer);loading=false;ready=false;loadBusy=false;loads.clear();$('rim-portal-preload').hidden=true;frames.forEach(f=>{f.src='about:blank';f.remove();});frames.clear();opening.clear();active=null;}
  function loginShow(message=''){
  $('rim-portal-restoring').hidden=true;
   epoch++;token='';profile=null;apps=[];storage(null);cancelLogin();frameClear();popoverClose();
@@ -532,13 +537,13 @@
  }
  function renderHome(){
   if(!profile || (loading&&!cargaSuave))return;
-  active=null;frames.forEach(f=>f.hidden=true);$('rim-portal-workspace').hidden=true;$('rim-portal-main').hidden=false;popoverClose();headerState();
+  active=null;frames.forEach(f=>f.hidden=true);portalAvisarVistaPAM();$('rim-portal-workspace').hidden=true;$('rim-portal-main').hidden=false;popoverClose();headerState();
   $('rim-portal-main').innerHTML='<div class="rim-home-title"><div><div class="rim-overline">Portal de aplicaciones</div><h1>Todo RIM, <span>en un solo lugar.</span></h1><p>Elige una aplicación para comenzar.</p></div></div><div class="rim-app-grid">'+apps.map(a=>'<button class="rim-app" type="button" data-app="'+esc(a.id)+'"'+(a.disponible?'':' disabled')+'><span class="rim-app-icon '+esc(a.color)+'">'+icon(a.icono)+'</span><strong>'+esc(a.nombre)+'</strong><p>'+esc(a.descripcion)+'</p><span class="rim-app-state">'+esc(estadoAplicacion(a))+'</span></button>').join('')+'</div><div class="rim-home-foot"><span>Impulsando el desarrollo industrial</span><span>'+esc(profile.rol)+'</span></div>';
   if(profile.administrar){const diagnostico=document.createElement('section');diagnostico.style.cssText='max-width:720px;margin:0 auto 24px;padding:12px;text-align:center';diagnostico.innerHTML='<button type="button" data-connection-diagnostic class="rim-small-btn">Verificar conexión</button><p role="status" data-connection-result hidden></p>';$('rim-portal-main').append(diagnostico);}
  }
  function workspace(id){
   active=id;const app=apps.find(a=>a.id===id);$('rim-portal-main').hidden=true;$('rim-portal-workspace').hidden=false;headerState();
-  frames.forEach((f,key)=>f.hidden=key!==id);popoverClose();$('rim-portal-message').hidden=frames.has(id);$('rim-portal-message').textContent='Abriendo '+app.nombre+'…';
+  frames.forEach((f,key)=>f.hidden=key!==id);portalAvisarVistaPAM();popoverClose();$('rim-portal-message').hidden=frames.has(id);$('rim-portal-message').textContent='Abriendo '+app.nombre+'…';
  }
  async function openApp(id,reload=false,newTab=false,precarga=false){
   const app=apps.find(a=>a.id===id);if(!profile || !app || !app.disponible || (loading&&!precarga&&!cargaSuave))return;
@@ -569,7 +574,7 @@
    if(precarga){const l=loads.get(id);l.id=res.carga_id;}else {loads.set(id,{estado:'ABRIENDO',avance:0,id:res.carga_id,desde:Date.now()});confirmarCargaPendiente(epoch,loadRound,id,res.carga_id);}
    if(frames.has(id)){frames.get(id).src='about:blank';frames.get(id).remove();}
    const frame=document.createElement('iframe');frame.className='rim-work-frame';frame.title=app.nombre;frame.referrerPolicy='no-referrer';frame.allow='clipboard-write';frame.hidden=active!==id;
-   frame.addEventListener('load',()=>{if(revision===epoch && active===id)$('rim-portal-message').hidden=true;});
+   frame.addEventListener('load',()=>{if(id==='pam')portalAvisarVistaPAM();if(revision===epoch && active===id)$('rim-portal-message').hidden=true;});
    frame.src=res.url;frames.set(id,frame);$('rim-portal-frames').append(frame);
   }catch(error){if(external)external.close();if(revision!==epoch)return;if(/SESION_REQUERIDA/.test(error.message)){loginShow('Tu sesión venció. Ingresa nuevamente.');return;}if(precarga){const l=loads.get(id);if(l){l.estado='ERROR';l.expirada=true;l.errorDesde=Date.now();l.detalle=error.message;}mostrarProgreso();}else toast(error.message);if(!precarga && active===id){$('rim-portal-message').textContent='No se pudo abrir la aplicación. Pulsa Reabrir para intentar de nuevo.';$('rim-portal-message').hidden=false;}}
   finally{if(revision===epoch && !newTab&&opening.get(id)===solicitud)opening.delete(id);}

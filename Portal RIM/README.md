@@ -29,3 +29,5 @@ Prueba opcional de navegador con Playwright y Chromium: `node 'Portal RIM/tests/
 **Salida de precarga bloqueada y diagnóstico desde el Portal:** [CORRECCION_BLOQUEO_PRECARGA.md](CORRECCION_BLOQUEO_PRECARGA.md). Actualiza `Portal.html` y `ConexionModulos.gs`.
 
 **Contingencia temporal sin PAM:** [PAUSA_TEMPORAL_PAM.md](PAUSA_TEMPORAL_PAM.md). Entrada directa al Portal, pausa reversible sin quitar permisos.
+
+**PAM: sondeo por uso e interacción:** [instalación](../Proceso_PAM/SONDEO_POR_ACTIVIDAD.md). `Portal.html` avisa cuándo PAM queda oculto, también con los marcos intermedios de Apps Script.
