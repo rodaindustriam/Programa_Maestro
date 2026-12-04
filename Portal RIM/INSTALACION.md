@@ -42,7 +42,7 @@ El equivalente del manifiesto es:
 }
 ```
 
-El manifiesto del respaldo empieza en `MYSELF`; cambia el acceso al implementar una vez copiados todos los archivos. Conserva la nueva URL del Portal terminada en `/exec`. No utilices la URL `/dev`.
+El manifiesto del respaldo utiliza `ANYONE_ANONYMOUS`, necesario para las consultas firmadas entre servidores. No lo cambies a `MYSELF`: el navegador del propietario podría entrar mientras los módulos dejarían de validar sus sesiones. Conserva la nueva URL del Portal terminada en `/exec`. No utilices la URL `/dev`.
 
 Para tus primeras pruebas, el Portal puede reconocer tu cuenta propietaria si Apps Script confirma que la cuenta activa es `alzurokelvin17@gmail.com` y coincide con quien ejecuta el despliegue. Si Google no entrega esa identidad, utiliza el acceso OAuth del paso siguiente. El navegador no decide quién es propietario.
 
