@@ -41,3 +41,5 @@ Prueba opcional de navegador con Playwright y Chromium: `node 'Portal RIM/tests/
 **Mapa de tránsito como vista inicial:** [instalación y funcionamiento](../Logistica/MAPA_INTERACTIVO.md). Directorio compartido, rutas nacionales desde la bitácora de Compras, aviones internacionales y relojes locales sin llamadas por segundo.
 
 **Organización del mapa:** [corrección visual](../Logistica/MAPA_ORGANIZADO.md). Importaciones por avión/barco en subpaneles, proveedores ocultos hasta seleccionar estado o mostrar todos, sucursales del diseño original y marcadores compactos al acercar.
+
+**Colombia y China en el mapa:** [instalación](../Logistica/MAPA_COLOMBIA_CHINA.md). Regiones sin subdivisiones, proveedores por país, rutas dirigidas y camiones orientados, con animación de entrada sin llamadas adicionales.

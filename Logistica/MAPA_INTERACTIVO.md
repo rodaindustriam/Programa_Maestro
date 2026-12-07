@@ -27,7 +27,7 @@ El mapa utiliza el mismo directorio `Leyenda_Proveedores` de Compras (o su nombr
 
 Cuando el origen contiene una ciudad reconocida, el pin se sitúa en el **centro aproximado de esa ciudad**. No representa una dirección GPS exacta. Puedes corregir la ubicación mediante **Ubicación · proveedor**: elige una ciudad o introduce las coordenadas reales en Venezuela. La relación se guarda en `Log_Ubicaciones_Proveedores`, una tabla auxiliar creada automáticamente, vinculada al código del proveedor. No cambia su contacto ni duplica el directorio. Si varios proveedores comparten coordenadas, el pin los agrupa y muestra su cantidad; sus fichas individuales permanecen disponibles.
 
-Los proveedores sin ciudad reconocida, o situados fuera de Venezuela, permanecen visibles en el directorio lateral como pendientes/fuera del mapa. No se les asigna una capital por suposición. Los usuarios con permiso operador/administrador pueden registrar ubicaciones; Consulta puede observarlas. Los contactos se siguen administrando en Compras.
+Los proveedores sin ciudad reconocida permanecen pendientes. Colombia y China ahora tienen regiones propias; si solo se conoce el país, se indica ciudad por precisar. Consulta la [ampliación Colombia/China](MAPA_COLOMBIA_CHINA.md). Los demás países continúan fuera del mapa. No se les asigna una capital por suposición. Los usuarios con permiso operador/administrador pueden registrar ubicaciones; Consulta puede observarlas. Los contactos se siguen administrando en Compras.
 
 Las sucursales conservan las posiciones de Maracay, El Tigre y Barquisimeto suministradas en el diseño.
 
