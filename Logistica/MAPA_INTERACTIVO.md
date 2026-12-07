@@ -43,7 +43,7 @@ Las rutas requieren ciudad del proveedor y destino reconocidos. Los pedidos sin 
 
 ## Tránsito internacional
 
-Las órdenes internacionales con estatus **EN TRÁNSITO** aparecen con avión. En **Pedidos → Seguimiento** se pueden registrar:
+Las órdenes internacionales con estatus **EN TRÁNSITO** se agrupan en los subpaneles superiores **UPS / AVIÓN**, **MARÍTIMO** o **Por clasificar**, según Transporte/agencia y observaciones. Sus iconos y tarjetas ya no cubren el país. Consulta la [corrección de organización visual](MAPA_ORGANIZADO.md). En **Pedidos → Seguimiento** se pueden registrar:
 
 - Sucursal de destino.
 - Salida internacional, en hora de Venezuela.
@@ -51,11 +51,11 @@ Las órdenes internacionales con estatus **EN TRÁNSITO** aparecen con avión. E
 
 El reloj incluye días, horas, minutos y segundos. Si no se indican días pero existe una salida y una ETA posterior, se utiliza esa ETA. Para una orden existente que cambia de otro estado a EN TRÁNSITO sin indicar una salida, se registra el momento del cambio; no se reinicia al abrir o refrescar. Las importaciones antiguas conservan la salida desconocida hasta que se complete. La fecha de emisión de la orden no se usa como fecha de embarque.
 
-La entrada desde el exterior se dibuja de forma esquemática sobre el Caribe; no es una posición real del avión ni identifica un aeropuerto. Sin sucursal de destino se muestra el avión y la orden, pero no se inventa una ruta de llegada. Las órdenes por enviar o recibidas no aparecen como mercancía en tránsito.
+Los internacionales se consultan en sus subpaneles, sin dibujar posiciones ficticias de aviones o barcos sobre el Caribe. Si falta la sucursal de destino, la orden lo indica. Las órdenes por enviar o recibidas no aparecen como mercancía en tránsito.
 
 ## Interacción y consumo
 
-Se conserva el estilo oscuro del diseño, la proporción geográfica, los estados seleccionables, zoom y desplazamiento, sucursales, pines, rutas curvas, vehículos, filtro de envíos y capa de ciudades. El buscador admite proveedor, ciudad y orden. Los detalles abren las fichas existentes del sistema.
+Se conserva el estilo oscuro, la proporción geográfica, la silueta original de las sucursales, los estados seleccionables, zoom y desplazamiento, rutas nacionales, agrupación de marcadores, filtros y capa de ciudades. Los proveedores permanecen ocultos hasta seleccionar un estado o marcar Ver todos los proveedores. El buscador admite proveedor, ciudad y orden. Los detalles abren las fichas existentes del sistema.
 
 La geometría está incluida en el HTML: no se descarga cartografía, D3, TopoJSON ni Tailwind al utilizarlo. Los relojes se actualizan localmente cada segundo mientras el mapa está visible, sin RPC, UrlFetch ni lecturas de Sheets por segundo. Se usa la actualización de datos existente de Logística, aproximadamente cada diez segundos cuando la aplicación está visible, y la bitácora se comparte en caché entre usuarios; una nueva fila invalida la copia. No se añaden activadores de Google ni otro sondeo. Las cargas y guardados normales siguen consumiendo los servicios existentes de Apps Script.
 
