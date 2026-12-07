@@ -40,3 +40,5 @@ Pruebas con datos simulados: un solo contorno seleccionable por país, Colombia 
 Se usa la misma cartografía pública de Natural Earth del mapa anterior, uniendo sus geometrías para quitar límites internos de Colombia y China. El script opcional `scripts/generar_geografia_mapa.py` reproduce la geometría a partir del GeoJSON de Natural Earth y requiere Shapely solo durante la preparación; no se instala en Apps Script ni forma parte del funcionamiento del Portal.
 
 Esta entrega prepara archivos para instalar. Las pruebas no publican implementaciones ni modifican tu hoja real.
+
+**Visibilidad de las siluetas:** Colombia y China tienen relleno gris permanente y borde claro, independientes de los datos y los filtros. Ver en mapa encuadra el país completo. Ver [corrección de visibilidad](PAISES_SIEMPRE_VISIBLES.md).
