@@ -35,3 +35,5 @@ Prueba opcional de navegador con Playwright y Chromium: `node 'Portal RIM/tests/
 **Ítems en tránsito y costos de importación por orden:** [guía](../Logistica/ITEMS_EN_TRANSITO.md). Catálogo compartido con Ventas, cantidades consolidadas, detalle de piezas/envío y permisos de costos.
 
 **Búsquedas sin llamadas por producto:** [instalación del catálogo local compartido](../Logistica/CATALOGO_LOCAL_COMPARTIDO.md). Reutiliza el catálogo ya cargado por Ventas; incluye los archivos que actualizar en ambos proyectos.
+
+**Estatus único y recepción con historial:** [instalación y uso](../Logistica/ESTATUS_E_HISTORIAL.md). Confirmación manual de recibidos anteriores, exclusión del tránsito y conservación de detalle por orden.

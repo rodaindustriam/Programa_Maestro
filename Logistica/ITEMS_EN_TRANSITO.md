@@ -48,7 +48,7 @@ Abre por defecto en **Todos**, con selección Internacional / Nacional y búsque
 
 - **Internacional:** incluye las cantidades registradas manualmente en las órdenes abiertas. También incluye pedidos confirmados en preparación, fabricación o pendientes de envío: son compras ya realizadas que conviene tener presentes antes de volver a pedir.
 - **Nacional:** reutiliza los productos y cantidades de los pedidos EN_TRANSITO de Compras. Se relacionan al catálogo por coincidencia exacta de código y marca; si falta marca, solo se acepta un producto inequívoco con ese código. Lo que no coincide se muestra como **Sin coincidencia exacta en catálogo**, sin asignarlo a un producto distinto por parecido.
-- **Recibidos, cancelados o anulados:** dejan de sumar al consolidado, pero sus detalles y costos se conservan en el historial. Marcar recibido no aumenta automáticamente las existencias del catálogo: esa recepción de inventario no forma parte de esta actualización.
+- **Recibidos, cancelados o anulados:** dejan de sumar al consolidado. Los recibidos anteriores permanecen en Pedidos hasta confirmar su check verde; los confirmados, cancelados y anulados se consultan en Historial con sus detalles y costos. Consulta la [guía de estatus e historial](ESTATUS_E_HISTORIAL.md). Marcar recibido no aumenta automáticamente las existencias del catálogo: esa recepción de inventario no forma parte de esta actualización.
 - **Órdenes sin detalle:** se indican expresamente para que el consolidado no parezca completo antes de registrar los productos.
 
 El sugeridor avisa cuántas unidades ya están en camino y en qué órdenes. No bloquea otra compra: puede ser necesaria. El aviso sirve para decidir con información y evitar duplicar pedidos por desconocimiento.
