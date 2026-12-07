@@ -43,3 +43,5 @@ Prueba opcional de navegador con Playwright y Chromium: `node 'Portal RIM/tests/
 **Organización del mapa:** [corrección visual](../Logistica/MAPA_ORGANIZADO.md). Importaciones por avión/barco en subpaneles, proveedores ocultos hasta seleccionar estado o mostrar todos, sucursales del diseño original y marcadores compactos al acercar.
 
 **Colombia y China en el mapa:** [instalación](../Logistica/MAPA_COLOMBIA_CHINA.md). Regiones sin subdivisiones, proveedores por país, rutas dirigidas y camiones orientados, con animación de entrada sin llamadas adicionales.
+
+**Mapa compacto y arrastre continuo:** [instalación y límites del navegador](../Logistica/MAPA_COMPACTO_Y_PUNTERO.md). Cabecera y pie dentro de la laptop; bloqueo de puntero con captura alternativa.
