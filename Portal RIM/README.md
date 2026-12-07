@@ -37,3 +37,5 @@ Prueba opcional de navegador con Playwright y Chromium: `node 'Portal RIM/tests/
 **Búsquedas sin llamadas por producto:** [instalación del catálogo local compartido](../Logistica/CATALOGO_LOCAL_COMPARTIDO.md). Reutiliza el catálogo ya cargado por Ventas; incluye los archivos que actualizar en ambos proyectos.
 
 **Estatus único y recepción con historial:** [instalación y uso](../Logistica/ESTATUS_E_HISTORIAL.md). Confirmación manual de recibidos anteriores, exclusión del tránsito y conservación de detalle por orden.
+
+**Mapa de tránsito como vista inicial:** [instalación y funcionamiento](../Logistica/MAPA_INTERACTIVO.md). Directorio compartido, rutas nacionales desde la bitácora de Compras, aviones internacionales y relojes locales sin llamadas por segundo.

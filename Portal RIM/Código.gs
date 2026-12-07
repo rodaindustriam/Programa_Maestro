@@ -4,6 +4,7 @@ function doGet(e){
  var html=HtmlService.createHtmlOutputFromFile('Portal').getContent(),trello='';
  try{trello=HtmlService.createHtmlOutputFromFile('Trello').getContent();}catch(e){}
  try{trello+=HtmlService.createHtmlOutputFromFile('Configuracion').getContent();}catch(e){}
+ try{trello+=HtmlService.createHtmlOutputFromFile('MapaLogisticaVista').getContent();}catch(e){}
  try{trello+=HtmlService.createHtmlOutputFromFile('Logistica').getContent();}catch(e){}
  return HtmlService.createHtmlOutput(html.replace('</body>',function(){return trello+'</body>';})).setTitle('Portal RIM · Rodaindustria Maracay').addMetaTag('viewport','width=device-width, initial-scale=1');
 }
