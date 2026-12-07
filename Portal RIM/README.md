@@ -45,3 +45,5 @@ Prueba opcional de navegador con Playwright y Chromium: `node 'Portal RIM/tests/
 **Colombia y China en el mapa:** [instalación](../Logistica/MAPA_COLOMBIA_CHINA.md). Regiones sin subdivisiones, proveedores por país, rutas dirigidas y camiones orientados, con animación de entrada sin llamadas adicionales.
 
 **Mapa compacto y arrastre continuo:** [instalación y límites del navegador](../Logistica/MAPA_COMPACTO_Y_PUNTERO.md). Cabecera y pie dentro de la laptop; bloqueo de puntero con captura alternativa.
+
+**Ciudades y divisiones municipales:** [instalación y fuentes](../Logistica/MAPA_CIUDADES_Y_MUNICIPIOS.md). Capas progresivas de ciudades y límites municipales de referencia, sin carreteras ni consultas al navegar.

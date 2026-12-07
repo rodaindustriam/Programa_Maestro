@@ -1,0 +1,24 @@
+{
+  "municipios": {
+    "repositorio": "https://github.com/yencolon/venezuela-geojson",
+    "archivo": "municipalities.geojson",
+    "commit": "f2686e90f898bba787792eee27d6e0607d2d3936",
+    "sha256_entrada": "20acbf1f9de7fa1ac07103e35b82f4f12fcddd93161281270021b512e3fcc904",
+    "licencia_declarada": "MIT según README del repositorio",
+    "crs_entrada": "EPSG:4189",
+    "crs_trabajo": "EPSG:4326",
+    "referencia_nombre_fuente": "ba_4189_dpt_municipal_de_venezuela_250000_20150707",
+    "tratamiento": "Normalizar nombres; excluir zonas de superposición/sin jurisdicción sin asignarlas como municipios; reunir partes con mismo estado y nombre; simplificar a 0.0035 grados; recortar visualmente al estado del mapa."
+  },
+  "ciudades": {
+    "fuente": "Natural Earth ne_10m_populated_places_simple; referencias locales existentes",
+    "url": "https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_10m_populated_places_simple.geojson",
+    "licencia": "Natural Earth, dominio público",
+    "sha256_entrada_ne": "fd3fa867a320cbd5c5b6bb5bc550afeec2939fb2cef688e508007282a55ac42f"
+  },
+  "salida": {
+    "unidades_referenciales": 335,
+    "ciudades": 90,
+    "sha256_json": "b9680192e15cc0572cdc6367df6b6cea6e027c000d07738279890539b2a0ba1d"
+  }
+}
