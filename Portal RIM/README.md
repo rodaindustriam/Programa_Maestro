@@ -47,3 +47,5 @@ Prueba opcional de navegador con Playwright y Chromium: `node 'Portal RIM/tests/
 **Mapa compacto y arrastre continuo:** [instalación y límites del navegador](../Logistica/MAPA_COMPACTO_Y_PUNTERO.md). Cabecera y pie dentro de la laptop; bloqueo de puntero con captura alternativa.
 
 **Ciudades y divisiones municipales:** [instalación y fuentes](../Logistica/MAPA_CIUDADES_Y_MUNICIPIOS.md). Capas progresivas de ciudades y límites municipales de referencia, sin carreteras ni consultas al navegar.
+
+**Presentación actual del mapa:** [paneles completos y pantalla completa](../Logistica/MAPA_PANELES_Y_PANTALLA_COMPLETA.md). Importaciones sin desplazamientos internos, lateral más ancho, Municipios apagado inicialmente y etiquetas controladas por filtros. Esta presentación sustituye el ajuste compacto y la ocultación progresiva de etiquetas de las guías anteriores.

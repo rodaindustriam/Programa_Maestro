@@ -1,5 +1,7 @@
 # Mapa ajustado a la laptop y arrastre con bloqueo del puntero
 
+> Actualización posterior: [Paneles y pantalla completa](MAPA_PANELES_Y_PANTALLA_COMPLETA.md) sustituye el ajuste de altura y los desplazamientos internos descritos aquí. Se conserva el comportamiento del puntero.
+
 ## Instalación
 
 En **Portal RIM**, reemplaza completos estos dos archivos, ambos de tipo **HTML**:

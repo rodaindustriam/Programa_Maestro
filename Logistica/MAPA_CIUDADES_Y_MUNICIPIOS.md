@@ -1,5 +1,7 @@
 # Ciudades principales y divisiones municipales, sin carreteras
 
+> Actualización posterior: [Paneles y pantalla completa](MAPA_PANELES_Y_PANTALLA_COMPLETA.md) cambia la presentación descrita aquí: Municipios inicia apagado y las etiquetas ya no se ocultan según el zoom. Conserva las fuentes cartográficas de esta guía.
+
 ## Instalación
 
 En **Portal RIM**, reemplaza completo únicamente **MapaLogisticaVista.html**, de tipo **HTML**. Guarda y publica una nueva versión de la implementación existente, manteniendo su URL y acceso. Cierra las pestañas anteriores y vuelve a entrar.
