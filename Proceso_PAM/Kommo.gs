@@ -48,7 +48,7 @@ function pamKommoErrorTransporte_(error) {
   if (/timed?\s*out|timeout|tiempo.*(agotado|espera)|tiempo de espera/.test(texto)) {
     return new Error('KOMMO_TIEMPO_ESPERA: La conexión no respondió a tiempo. Reintenta el diagnóstico más tarde.');
   }
-  if (/quota|cuota|too many times|limit exceeded|limite.*excedido/.test(texto)) {
+  if (/quota|cuota|too many times|demasiadas veces|limit exceeded|limite.*excedido/.test(texto)) {
     return new Error('KOMMO_CUOTA_GOOGLE: Google limitó temporalmente las solicitudes de Apps Script. Revisa sus cuotas y vuelve a intentar cuando se restablezcan.');
   }
   if (/invalid argument|argumento.*(invalido|no valido)|invalid.*header|header.*invalid/.test(texto)) {

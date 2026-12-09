@@ -135,8 +135,8 @@ body.rim-pam {
 }
 @media(pointer:coarse){.rim-pam button{min-height:44px}.rim-pam .close{min-width:44px}.rim-pam .form-check{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.rim-pam *,.rim-pam *:before,.rim-pam *:after{animation:none!important;transition:none!important}}
-.rim-pam .btn.pam-register{background:#edf3f8;border-color:#cedde9;color:#365b7c;box-shadow:none}
-.rim-pam .btn.pam-register:hover{background:#dfebf4;border-color:#afc6d9}
+.rim-pam .btn.pam-register{background:#155ba2;border-color:#155ba2;color:#fff;font-weight:650;box-shadow:0 3px 8px #155ba225}
+.rim-pam .btn.pam-register:hover{background:#10477f;border-color:#10477f}
 #btn-integracion:before{content:'';width:7px;height:7px;border-radius:50%;background:#9aa5af;flex:none}
 #btn-integracion[data-conectado="true"]:before{background:#43d694;box-shadow:0 0 8px #43d69460}
 #btn-integracion[data-conectado="true"]{border-color:#43d69465;color:#bdf3d7}
@@ -152,6 +152,15 @@ body.rim-pam {
 .pam-producto-nuevo{border:1px solid #9dc1e3;border-radius:12px;background:#eef6fe;box-shadow:0 6px 18px #2f619912;padding:15px 18px;text-align:center;color:#1b507f}.pam-producto-nuevo small{display:block;letter-spacing:.08em;text-transform:uppercase;font-size:10px;margin-bottom:7px}.pam-producto-nuevo strong{font-size:17px;display:block;overflow-wrap:anywhere}.pam-producto-nuevo p{font-size:12px;margin:6px 0 0}
 .pam-producto-control{display:flex;align-items:center;justify-content:space-between;gap:10px}.pam-producto-control input{max-width:100px;text-align:center}.pam-producto-error{color:#9d4e25;font-size:12px;line-height:1.6}
 .pam-renglon{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:12px;border:1px solid #dae5ed;padding:12px;border-radius:12px;margin:10px 0}.pam-renglon-extra button{grid-column:1/-1;justify-self:end}.pam-cotizar{margin:25px 0;background:#fff;border:1px solid #d8e4ec;border-radius:16px;padding:18px}.pam-cotizar-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:15px 0}.pam-tabla-scroll{overflow:auto;max-height:570px}.pam-tabla-pendientes{width:100%;border-collapse:collapse;min-width:840px;font-size:12px}.pam-tabla-pendientes input[type=checkbox]{width:16px;height:16px;min-height:16px;margin:0;accent-color:#19816f}.pam-tabla-pendientes .btn{padding:7px 10px;min-height:30px}.pam-tabla-pendientes th{background:#edf5f4;color:#36565b;position:sticky;top:0;z-index:1;text-align:left}.pam-tabla-pendientes td,.pam-tabla-pendientes th{padding:11px;border-bottom:1px solid #e4ecf0}.pam-tabla-pendientes tbody tr:nth-child(even){background:#f8fafc}.pam-tabla-pendientes td:nth-child(3){min-width:220px;white-space:pre-wrap}@media(max-width:600px){.pam-renglon{grid-template-columns:minmax(0,1fr) 80px}.pam-cotizar{padding:12px}}
+/* Todas las tarjetas se recorren desde el desplazamiento principal. */
+.rim-pam .stage-list,.rim-pam .drd-board .stage-list{max-height:none;overflow:visible;align-content:start}
+.rim-pam #proc-clientes-lista,.rim-pam .pam-tabla-scroll{max-height:none;overflow-x:auto}
+.rim-pam .pam-contacto-fechas{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:#64798b;margin:8px 0 10px;font-variant-numeric:tabular-nums}
+.rim-pam .pam-contacto-datos{display:grid;gap:7px;background:#f3f7fb;border:1px solid #e1eaf2;border-radius:9px;padding:10px 12px;margin:10px 0;font-size:12px;color:#294962}
+.rim-pam .pam-contacto-datos>div{display:grid;grid-template-columns:66px minmax(0,1fr);gap:8px}
+.rim-pam .pam-contacto-datos dt{color:#61788a}.rim-pam .pam-contacto-datos dd{margin:0;font-weight:550;overflow-wrap:anywhere}
+.rim-pam .pam-contacto-datos a{color:#145b9a;text-decoration:none}.rim-pam .pam-contacto-datos a:hover{text-decoration:underline}
+.rim-pam .pam-contacto-secundario{margin:3px 0 8px;color:#627788;font-size:12px}
 </style>
 </head>
 <body class="rim-pam">
@@ -465,7 +474,7 @@ function pamRpcDirecto(nombre, args) {
     const timer=setTimeout(()=>reject(new Error('PAM_CONEXION: No se recibió confirmación a tiempo. El envío se conserva para revisarlo sin duplicarlo.')),(['sincronizarClientesKommoPAM','publicarPAMPrueba','moverLeadDisponibleDemoPAM'].includes(nombre)?120000:45000));const ok=r=>{clearTimeout(timer);resolve(r);},fallo=e=>{clearTimeout(timer);reject(e);};
     const revision=pamRevisionPerfil, rol=pamToken || pamRolDemo;
     const runner = google.script.run.withSuccessHandler(res=>{
-      if(revision!==pamRevisionPerfil){fallo(new Error('PERFIL_CAMBIO'));return;}ok(res);
+      if(revision!==pamRevisionPerfil){fallo(new Error('PERFIL_CAMBIO'));return;}ok(res);if(res?.exito&&PAM_SONDEO_MUTACIONES.has(nombre))pamSondeoTrasAccion();
     }).withFailureHandler(error => {const mensaje=error.message || String(error);if(revision===pamRevisionPerfil && /SESION_REQUERIDA/.test(mensaje))pamPedirAcceso();fallo(new Error(mensaje));});
     const parametros=(args || []).concat([rol]);
     if(nombre==='obtenerDatosTableroPAM')parametros.push(document.getElementById('mi-embudo-demo').value,[...pamTodosPendientes().map(p=>p.datos.operacion),...pamTrabajosProductos.map(j=>j.datos.operacion)].filter(Boolean));
@@ -548,7 +557,7 @@ function toggleFiltroVIP() {
 function renderizarTablero() {
   const q=document.getElementById('buscador-pam').value.trim().toLowerCase(), asesora=document.getElementById('filtro-asesora').value;
   const filtrados=solicitudesPAM.filter(p=>(!soloVIP || p.prioridad==='VIP') && (!asesora || p.asesora===asesora) &&
-    (!q || [p.id,p.lead_id,p.item,p.cliente,p.asesora,p.ultimos_4,p.codigo_maestro].join(' ').toLowerCase().includes(q)));
+    (!q || [p.id,p.lead_id,p.item,p.cliente,p.contacto_nombre,p.asesora,p.telefono,p.estado_geografico,p.ultimos_4,p.codigo_maestro].join(' ').toLowerCase().includes(q)));
   renderizarDRD(filtrados);
   Object.keys(PAM_ESTADO).forEach(etapa=>{
     const lista=(pamPermisos.interno?filtrados:[]).filter(p=>!p.sin_articulos && p.etapa===etapa).sort((a,b)=>Number(b.prioridad==='VIP')-Number(a.prioridad==='VIP'));
@@ -639,7 +648,7 @@ function pamAplicarCambios(res){
  pamActualizarRevisionRespuesta(res);const cambios=res?.solicitudes||(res?.solicitud?[res.solicitud]:[]);if(!cambios.length)return false;
  const clientesPrevios=new Map(solicitudesPAM.filter(p=>p.lead_id).map(p=>[p.lead_id,p]));
  cambios.forEach(n=>{const i=solicitudesPAM.findIndex(p=>p.id===n.id),anterior=i>=0?solicitudesPAM[i]:clientesPrevios.get(n.lead_id),nuevo={...anterior,...n,sin_articulos:false};if(i>=0&&Number(n.version)<Number(anterior.version))return;if(i<0){nuevo.publicado_productos=false;nuevo.producto_registrado=false;}
- if(pamReal&&anterior){['estado_cliente','kommo_estado','estado_kommo_id','fuera_circuito'].forEach(k=>{if(anterior[k]!==undefined)nuevo[k]=anterior[k];});nuevo.drd_etapa=n.etapa==='POR_UBICAR'&&n.drd_etapa==='PAM'?anterior.drd_etapa:n.drd_etapa;}
+ if(pamReal&&anterior){['fecha_creacion_lead','fecha_actualizacion_lead','estado_geografico'].forEach(k=>{if(!nuevo[k]&&anterior[k])nuevo[k]=anterior[k];});['estado_cliente','kommo_estado','estado_kommo_id','fuera_circuito'].forEach(k=>{if(anterior[k]!==undefined)nuevo[k]=anterior[k];});nuevo.drd_etapa=n.etapa==='POR_UBICAR'&&n.drd_etapa==='PAM'?anterior.drd_etapa:n.drd_etapa;}
  if(i>=0)solicitudesPAM[i]=nuevo;else solicitudesPAM.unshift(nuevo);solicitudesPAM=solicitudesPAM.filter(p=>!p.sin_articulos||p.lead_id!==n.lead_id);
  });pamRevisionDatos++;pamUltimaCarga=Date.now();renderizarTablero();pamMostrarPendientes();pamResumenActualizado();return true;
 }
@@ -665,10 +674,18 @@ function renderizarDRD(lista) {
       (grupos.length?grupos.map(items=>pamTarjetaClienteDRD(items,segmento)).join(''):'<div class="empty">Sin clientes en esta etapa.</div>')+'</div></section>';
   }).join('');
 }
+function pamFechaContacto(valor){
+ if(!valor)return '';const d=new Date(valor);return Number.isNaN(d.getTime())?'':d.toLocaleDateString('es-VE',{timeZone:'America/Caracas',day:'2-digit',month:'2-digit',year:'numeric'});
+}
+function pamDatosContacto(p){
+ const creado=pamFechaContacto(p.fecha_creacion_lead),actualizado=pamFechaContacto(p.fecha_actualizacion_lead),telefono=String(p.telefono||'').trim(),numero=telefono.replace(/[^+0-9]/g,'');
+ const fechas=(creado?'<span>Creado: '+pamEsc(creado)+'</span>':p.fecha?'<span>Solicitud: '+pamEsc(p.fecha)+'</span>':'<span>Fecha por completar</span>')+(actualizado?'<span>Actualizado: '+pamEsc(actualizado)+'</span>':'');
+ return (p.contacto_nombre&&p.contacto_nombre!==p.cliente?'<p class="pam-contacto-secundario">Contacto: '+pamEsc(p.contacto_nombre)+'</p>':'')+'<div class="pam-contacto-fechas">'+fechas+'</div><dl class="pam-contacto-datos"><div><dt>Teléfono</dt><dd>'+(telefono?(numero?'<a href="tel:'+pamEsc(numero)+'">'+pamEsc(telefono)+'</a>':pamEsc(telefono)):'Sin teléfono registrado')+'</dd></div><div><dt>Estado</dt><dd>'+pamEsc(p.estado_geografico||'Sin estado registrado')+'</dd></div></dl>';
+}
 function pamTarjetaClienteDRD(items, segmento) {
   const principal=items[0], todosConfirmados=items.every(p=>p.confirmado);
-  if(principal.sin_articulos) return '<article class="card"><div class="card-top"><span class="card-id">Lead '+pamEsc(principal.lead_id)+'</span><span class="tag">'+pamEsc(principal.asesora)+'</span></div><h3>'+pamEsc(principal.cliente)+'</h3><p class="help">'+pamEsc(principal.estado_cliente)+'</p>'+(principal.drd_etapa!=='YA_DISPONIBLE'?'<p class="help">Pendiente de registrar la pieza y cantidad.</p><div class="card-bottom"><button class="btn pam-register" data-accion="alojar" data-id="'+pamEsc(principal.lead_id)+'">Registrar pieza</button></div>':'')+'</article>';
-  const agregar=pamReal && segmento!=='YA_DISPONIBLE'?'<div class="card-bottom"><button class="btn" data-accion="alojar" data-id="'+pamEsc(principal.lead_id)+'">Agregar pieza</button></div>':'';
+  if(principal.sin_articulos) return '<article class="card"><div class="card-top"><span class="card-id">Lead '+pamEsc(principal.lead_id)+'</span><span class="tag">'+pamEsc(principal.asesora)+'</span></div><h3>'+pamEsc(principal.cliente)+'</h3>'+pamDatosContacto(principal)+'<p class="help">'+pamEsc(principal.estado_cliente)+'</p>'+(principal.drd_etapa!=='YA_DISPONIBLE'?'<p class="help">Pendiente de registrar la pieza y cantidad.</p><div class="card-bottom"><button class="btn pam-register" data-accion="alojar" data-id="'+pamEsc(principal.lead_id)+'">Registrar pieza</button></div>':'')+'</article>';
+  const agregar=pamReal && segmento!=='YA_DISPONIBLE'?'<div class="card-bottom"><button class="btn pam-register" data-accion="alojar" data-id="'+pamEsc(principal.lead_id)+'">Agregar pieza</button></div>':'';
   const productos=items.map(p=>{
     const propio=pamRolDemo!=='supervision' && (pamRolDemo!=='ventas' || pamEsMiSolicitud(p));
     const confirmar=!p.confirmado && propio?'<button class="btn" data-accion="confirmar" data-id="'+pamEsc(p.id)+'">Confirmar alojamiento</button>':'';
@@ -680,7 +697,7 @@ function pamTarjetaClienteDRD(items, segmento) {
   return '<article class="card"><div class="card-top"><span class="card-id">'+(principal.lead_id?'Lead '+pamEsc(principal.lead_id):pamEsc(principal.id))+'</span>'+
     (items.some(p=>p.prioridad==='VIP')?'<span class="tag vip">VIP</span>':'')+'</div><div class="drd-cabecera"><h3 class="drd-cliente">'+pamEsc(principal.cliente)+'</h3>'+
     (pamRolDemo==='ventas'?'':'<span class="tag">'+pamEsc(principal.asesora)+'</span>')+
-    '<p class="help">'+items.length+(items.length===1?' producto solicitado':' productos solicitados')+'</p></div>'+productos+agregar+
+    pamDatosContacto(principal)+'<p class="help">'+items.length+(items.length===1?' producto solicitado':' productos solicitados')+'</p></div>'+productos+agregar+
     '<div class="drd-state">'+(todosConfirmados?'<span class="confirmed">Alojamientos confirmados</span>':'')+
     (segmento==='YA_DISPONIBLE'?'<span class="confirmed">Pase confirmado</span>':'')+'</div></article>';
 }
@@ -919,10 +936,44 @@ async function pamRevisarAccion(op){const j=pamColaAcciones.find(j=>j.datos.oper
   else mostrarToast('Los datos se actualizaron. Selecciona de nuevo las piezas para continuar.');pamMostrarPendientes();renderizarTablero();
  }catch(e){mostrarToast(e.message);}
 }
-function pamEstadoSync(info){if(!info)return;const e=document.getElementById('pam-sync-estado');e.textContent=info.fecha?'Clientes de Kommo: '+new Date(info.fecha).toLocaleString('es-VE',{timeZone:'America/Caracas'})+(info.contactosPendientes?' · '+info.contactosPendientes+' contactos actualizándose':''): 'Sin clientes sincronizados. Pulsa Sincronizar con Kommo.';if(info.atrasada)e.textContent+=' · Copia de más de una hora';if(info.error)e.textContent+=' · Última sincronización pendiente; se conserva la copia anterior.';if(!info.horaria)e.textContent+=' · Sincronización automática pendiente de configuración.';}
+function pamEstadoSync(info){if(!info)return;const e=document.getElementById('pam-sync-estado');e.textContent=info.fecha?'Clientes de Kommo: '+new Date(info.fecha).toLocaleString('es-VE',{timeZone:'America/Caracas'})+(info.contactosPendientes?' · '+info.contactosPendientes+' contactos pendientes de completar':''): 'Sin clientes sincronizados. Pulsa Sincronizar con Kommo.';if(info.atrasada)e.textContent+=' · Copia de más de dos horas';if(info.error)e.textContent+=' · Última sincronización pendiente; se conserva la copia anterior.';if(info.horaria)e.textContent+=' · Automática cada '+(info.intervaloHoras||2)+' horas';else e.textContent+=' · Sincronización automática pendiente de configuración.';}
 async function pamSincronizarKommo(){if(!pamReal){cargarDatosPAM();return;}if(pamSincronizando)return;pamSincronizando=true;const boton=document.getElementById('btn-actualizar');boton.disabled=true;boton.textContent='Sincronizando…';try{const r=await pamRpc('sincronizarClientesKommoPAM');pamEstadoSync(r.sincronizacion);await cargarDatosPAM();mostrarToast(r.ocupada?'Ya hay una sincronización en curso. Puedes seguir trabajando.':'Clientes sincronizados. PAM continúa trabajando con su copia local.');}catch(e){mostrarToast('No se pudo sincronizar Kommo: '+e.message);}finally{pamSincronizando=false;boton.disabled=false;boton.textContent='Sincronizar con Kommo';}}
-async function pamConsultarCambios(){if(!pamAccesoListo||pamConsultandoCambios||document.hidden)return;return pamConsultarCambiosCarga();}
-async function pamConsultarCambiosCarga(){pamConsultandoCambios=true;const rev=pamRevisionPerfil;try{const r=await pamRpc('consultarCambiosPAM',[pamRevisionRemota]);if(rev!==pamRevisionPerfil)return;pamEstadoSync(r.sincronizacion);if(r.cambio&&!pamCargando&&!document.querySelector('dialog[open]'))await cargarDatosPAM();}catch(e){}finally{pamConsultandoCambios=false;}}
+// Solo se sondea cuando existe interacción reciente y esta vista está visible.
+const PAM_SONDEO_INTERVALO=15000,PAM_SONDEO_INACTIVIDAD=60000,PAM_SONDEO_MINIMO=5000;
+const PAM_SONDEO_MUTACIONES=new Set(['guardarSolicitudPAM','guardarSolicitudesPAM','guardarProcuraPAM','tomarSolicitudPAM','tomarSolicitudesPAM','publicarPAMPrueba','confirmarAlojamientoPAM','moverLeadDisponibleDemoPAM','moverLeadDisponibleKommoPAM']);
+let pamUltimaActividad=0,pamUltimoSondeo=0,pamSondeoTimer=null,pamSondeoProgramado=0,pamSondeoGeneracion=0,pamSondeoFallos=0,pamSondeoPausaHasta=0;
+const pamSondeoIntegrado=!!window.RIM_PORTAL_BOOTSTRAP?.integrado,pamSondeoCanal=window.crypto?.randomUUID?crypto.randomUUID():String(Math.random())+Date.now();
+let pamVistaPortalActiva=!pamSondeoIntegrado;
+function pamSondeoEnUso(){return pamAccesoListo&&!document.hidden&&pamVistaPortalActiva&&pamUltimaActividad>0&&Date.now()-pamUltimaActividad<PAM_SONDEO_INACTIVIDAD;}
+function pamPausarSondeo(){clearTimeout(pamSondeoTimer);pamSondeoTimer=null;pamSondeoProgramado=0;pamUltimaActividad=0;pamSondeoGeneracion++;}
+function pamProgramarSondeo(espera=PAM_SONDEO_INTERVALO){
+ if(!pamSondeoEnUso())return;const ahora=Date.now(),cuando=Math.max(ahora+espera,pamUltimoSondeo+PAM_SONDEO_MINIMO,pamSondeoPausaHasta);
+ if(cuando>=pamUltimaActividad+PAM_SONDEO_INACTIVIDAD)return;if(pamSondeoTimer&&pamSondeoProgramado<=cuando)return;
+ clearTimeout(pamSondeoTimer);pamSondeoProgramado=cuando;pamSondeoTimer=setTimeout(()=>{pamSondeoTimer=null;pamSondeoProgramado=0;pamConsultarCambios();},Math.max(0,cuando-ahora));
+}
+function pamRegistrarActividad(evento){if(!evento?.isTrusted||!pamAccesoListo||document.hidden||!pamVistaPortalActiva)return;pamUltimaActividad=Date.now();pamProgramarSondeo(300);}
+function pamSondeoTrasAccion(){if(pamSondeoEnUso())pamProgramarSondeo(300);}
+async function pamConsultarCambios(){
+ if(!pamSondeoEnUso()||pamConsultandoCambios)return;if(Date.now()<Math.max(pamUltimoSondeo+PAM_SONDEO_MINIMO,pamSondeoPausaHasta)){pamProgramarSondeo(0);return;}
+ clearTimeout(pamSondeoTimer);pamSondeoTimer=null;pamSondeoProgramado=0;pamUltimoSondeo=Date.now();return pamConsultarCambiosCarga();
+}
+async function pamConsultarCambiosCarga(){
+ if(!pamSondeoEnUso()||pamConsultandoCambios)return;pamConsultandoCambios=true;const rev=pamRevisionPerfil,generacion=pamSondeoGeneracion;
+ try{const r=await pamRpc('consultarCambiosPAM',[pamRevisionRemota]);if(rev!==pamRevisionPerfil||generacion!==pamSondeoGeneracion||!pamSondeoEnUso())return;pamSondeoFallos=0;pamSondeoPausaHasta=0;pamEstadoSync(r.sincronizacion);if(r.cambio&&!pamCargando&&!document.querySelector('dialog[open]'))await cargarDatosPAM();}
+ catch(e){if(rev===pamRevisionPerfil&&generacion===pamSondeoGeneracion){pamSondeoFallos++;pamSondeoPausaHasta=Date.now()+(/CUOTA|quota|demasiadas veces|too many times/i.test(e.message)?300000:Math.min(60000,15000*Math.pow(2,pamSondeoFallos)));}}
+ finally{pamConsultandoCambios=false;pamProgramarSondeo();}
+}
+function pamRegistrarVistaPortal(){
+ if(!pamSondeoIntegrado)return;let ancestro=window.parent;for(let i=0;i<4&&ancestro&&ancestro!==window;i++){try{ancestro.postMessage({tipo:'RIM_PAM_REGISTRAR_VISTA_V1',app:'pam',canal:pamSondeoCanal},'*');if(ancestro===ancestro.parent)break;ancestro=ancestro.parent;}catch(e){break;}}
+}
+window.addEventListener('message',evento=>{
+ const d=evento.data;if(!pamSondeoIntegrado||!d||d.tipo!=='RIM_PORTAL_VISTA_V1'||d.app!=='pam'||d.canal!==pamSondeoCanal||typeof d.visible!=='boolean')return;
+ let ancestro=window.parent,valido=false;for(let i=0;i<4&&ancestro&&ancestro!==window;i++){try{if(evento.source===ancestro){valido=true;break;}if(ancestro===ancestro.parent)break;ancestro=ancestro.parent;}catch(e){break;}}
+ if(!valido)return;pamVistaPortalActiva=d.visible;if(!d.visible)pamPausarSondeo();
+});
+['pointerdown','click','keydown','input','change','wheel','touchstart'].forEach(tipo=>document.addEventListener(tipo,pamRegistrarActividad,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pamPausarSondeo();});window.addEventListener('pagehide',pamPausarSondeo);
+
 
 function guardarSolicitud() { if(pamReal && !document.getElementById('new-lead').value){mostrarToast('Selecciona un cliente de Kommo y espera a que cargue sus datos.');return;} if(pamClientePendiente){mostrarToast('Espera a que se cargue el cliente de Kommo.');return;} const datos=pamDatosForm('solicitud');if(!datos)return;const rows=[...document.querySelectorAll('#pam-renglones-solicitud .pam-renglon')].map(r=>({item:r.querySelector('textarea').value,cant:r.querySelector('input[type=number]').value}));delete datos.item_extra;delete datos.cant_extra;if(rows.length>1){datos.items=rows;delete datos.item;delete datos.cant;pamEnviar('guardarSolicitudesPAM',datos,'solicitud');}else pamEnviar('guardarSolicitudPAM',datos,'solicitud'); }
 function guardarProcura() { const datos=pamDatosForm('procura');if(datos)pamEnviar('guardarProcuraPAM',datos,'procura'); }
@@ -1102,7 +1153,7 @@ function pamActualizarUsuario() {
 function pamPedirAcceso() {
  if(window.rimPortalCacheCerrar)rimPortalCacheCerrar();
  pamLimpiarSelectorProducto();pamCancelarAcceso();document.getElementById('pam-login-msg').textContent='';
- pamAccesoListo=false;pamRevisionPerfil++;pamLimpiarPrecargas();pamRevisionCliente++;pamActividadRevision++;
+ pamAccesoListo=false;pamPausarSondeo();pamRevisionPerfil++;pamLimpiarPrecargas();pamRevisionCliente++;pamActividadRevision++;
  pamToken='';pamUsuario=null;try{localStorage.removeItem('PAM_TOKEN_V1');}catch(e){}
  solicitudesPAM=[];proveedoresPAM=[];pamPendientesServidor=[];pamPendienteLocal=null;pamSeleccionProcura.clear();pamPendientesCotizar=[];
  pamPermisos={interno:false,procura:false,data:false};pamRolDemo='ventas';
@@ -1169,7 +1220,7 @@ window.rimPortalCacheSeguro=()=>!pamTodosPendientes().length&&!pamTrabajosProduc
 window.rimPortalCacheActualizar=()=>cargarDatosPAM();
 pamInicializarAcceso();
 window.addEventListener('offline',()=>pamEstadoKommo(false));
-setInterval(pamConsultarCambios,5000);
+pamRegistrarVistaPortal();
 
 </script>
 </body>

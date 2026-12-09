@@ -10,6 +10,8 @@ Sin activar el piloto real, no envía solicitudes HTTP a Kommo ni modifica Produ
 
 Para conectar la interfaz a leads reales y habilitar el pase controlado de etapa, consulta [PILOTO_REAL_KOMMO.md](PILOTO_REAL_KOMMO.md). La publicación en Productos sigue fuera de este piloto.
 
+**Tarjetas actuales del D.R.D.:** consulta [TARJETAS_CONTACTO.md](TARJETAS_CONTACTO.md) para fechas del lead, teléfono, estado geográfico y columnas sin desplazamiento interno.
+
 ## Instalación
 
 1. Crear un proyecto independiente de Google Apps Script llamado **RIM - Proceso PAM**.
@@ -170,4 +172,6 @@ Para solicitudes de varios productos, IVA y lista consolidada de Procura, consul
 
 ## Optimización de sincronización y envíos
 
-La actualización vigente de velocidad se instala con [OPTIMIZACION_SINCRONIZACION.md](OPTIMIZACION_SINCRONIZACION.md): copia horaria de clientes, estados locales cada cinco segundos, cola no bloqueante y un script nuevo de sincronización. Incluye un permiso adicional para crear los activadores desde la cuenta propietaria.
+La actualización vigente de velocidad se instala con [OPTIMIZACION_SINCRONIZACION.md](OPTIMIZACION_SINCRONIZACION.md): copia de clientes cada dos horas, sondeo de estados locales por actividad, cola no bloqueante y un script nuevo de sincronización. Incluye un permiso adicional para crear los activadores desde la cuenta propietaria.
+
+Para pausar el sondeo cuando PAM no está en uso e iniciarlo con interacción, aplica [SONDEO_POR_ACTIVIDAD.md](SONDEO_POR_ACTIVIDAD.md).

@@ -98,7 +98,7 @@ function realEnvironment(){
   assert.equal(options.method,'get');if(failGet)throw Error('Connection timed out');return response(200,lead);
  }};
  props.set('PAM_KOMMO_URL',mapa.url);props.set('PAM_KOMMO_TOKEN','token-falso-de-pruebas');
- const activar=ctx.activarPilotoRealPAM;ctx.activarPilotoRealPAM=function(){const r=activar();ctx.pamSincronizarClientes_(ctx.pamPerfilSistemaSync_());ctx.pamCompletarContactos_();return r;};
+ const activar=ctx.activarPilotoRealPAM;ctx.activarPilotoRealPAM=function(){const r=activar();ctx.pamSincronizarClientes_(ctx.pamPerfilSistemaSync_());ctx.pamProcesarContactosSync_();return r;};
  return {...env,leads,calls,mapa,sheetsAPI,setOwner(v){active=v;},get patches(){return patches;},loseNextPatch(){loseReply=true;},failReads(v){failGet=v;}};
 }
 function publishReal(env,p,codigo,token){const orden=env.ctx.obtenerOrdenProductosPAM(token);return {...publish(p),codigo_maestro:codigo,productos_fila:String(orden.ultima),productos_revision:orden.revision,productos_codigo:codigo,confirmar_ubicacion:'on'};}

@@ -8,7 +8,7 @@ Esta actualización separa el trabajo local de PAM de la sincronización del CRM
 
 ## Instalar en el proyecto Proceso PAM
 
-1. Actualiza **Código.gs**, **KommoReal.gs**, **PerfilesDemo.gs** y **PAM.html**.
+1. Actualiza **Código.gs**, **Kommo.gs**, **KommoReal.gs**, **PerfilesDemo.gs** y **PAM.html**.
 2. Crea una **secuencia de comandos llamada SincronizacionPAM** y pega `SincronizacionPAM.gs`. No es un HTML.
 3. En el manifiesto `appsscript.json`, agrega a `oauthScopes` este permiso si no existe:
 
@@ -17,8 +17,8 @@ Esta actualización separa el trabajo local de PAM de la sincronización del CRM
    ```
 
    Conserva los demás permisos, el servicio avanzado Sheets, el identificador `Sheets` y los ajustes de implementación que ya funcionan. **No reemplaces el manifiesto de producción por el archivo completo del respaldo**, porque su ajuste inicial de acceso puede ser distinto del que utilizas con el equipo.
-4. Guarda todos los archivos. Desde el editor, con la cuenta propietaria, ejecuta **configurarSincronizacionHorariaPAM** y autoriza los permisos de Google. El permiso nuevo permite crear los activadores; no es una nueva autorización para cada vendedora.
-5. Esa función crea o reemplaza únicamente los dos activadores de esta mejora: sincronización de clientes **cada hora** y actualización de datos de contacto **cada cinco minutos cuando hay pendientes**. Conserva otros activadores del proyecto. También realiza la primera descarga de clientes.
+4. Guarda todos los archivos. Desde el editor, con la cuenta propietaria, ejecuta **configurarSincronizacionCadaDosHorasPAM** y autoriza los permisos de Google. El permiso nuevo permite crear los activadores; no es una nueva autorización para cada vendedora.
+5. Esa función elimina los activadores antiguos de sincronización horaria y contactos cada cinco minutos, y crea uno solo: **pamSincronizacionProgramada_ cada dos horas**. Conserva otros activadores. No descarga datos al configurarla, para poder aplicarla incluso con UrlFetch agotado. Para descargar de inmediato usa el botón manual cuando la cuota esté disponible.
 6. Publica una **nueva versión de la implementación existente de PAM**, con la misma URL y sus actuales ajustes de ejecución y acceso. En el Portal pulsa **Reabrir** en PAM.
 
 No se cambian Portal, Ventas ni Compras. Conserva los archivos de seguridad, conexión del Portal, publicación de productos, propiedades, credenciales y el mapa de Kommo.
@@ -29,12 +29,12 @@ La primera sincronización puede tardar: es una operación de preparación, sepa
 
 - **Registrar piezas, tomar solicitudes y guardar cotizaciones:** validan el cliente sincronizado y los permisos del servidor, sin solicitudes HTTP a Kommo.
 - **Guardar:** cierra el formulario inmediatamente después de conservar el envío en el navegador. Se muestra en la lista de envíos mientras el servidor lo confirma. Puedes trabajar con otro cliente; no se marca como guardado antes de recibir confirmación.
-- **Cambios internos entre personas:** una comprobación ligera consulta la revisión de PAM cada **5 segundos** con la página visible. Sólo descarga el tablero si cambió. Si hay un formulario abierto, aplaza su aplicación hasta cerrarlo.
-- **Clientes nuevos o modificados en Kommo:** aparecen al ejecutarse la tarea horaria. Los activadores de Google son aproximados; no son un reloj exacto al segundo.
-- **Sincronizar con Kommo:** el botón antes llamado Actualizar se dedica a esa sincronización manual. No sustituye los guardados ni los sondeos internos. Puede usarse para incorporar un cliente nuevo sin esperar a la tarea horaria. La interfaz sigue disponible durante la descarga.
-- **Mover a Ya disponible:** sigue consultando y modificando Kommo en vivo, con sus verificaciones de catálogo, etapas y confirmación posterior. Su resultado se refleja en la copia local inmediatamente; no espera una hora.
+- **Cambios internos entre personas:** el sondeo se activa con interacción real y consulta cada **15 segundos** mientras PAM está visible y hubo actividad en el último minuto. Las acciones adelantan una comprobación agrupada, con mínimo de cinco segundos entre consultas. Se detiene por inactividad o al ocultar PAM. Sólo descarga el tablero si cambió y no hay un formulario abierto. Instalación: [SONDEO_POR_ACTIVIDAD.md](SONDEO_POR_ACTIVIDAD.md).
+- **Clientes nuevos o modificados en Kommo:** aparecen al ejecutarse la tarea de dos horas. Los activadores de Google son aproximados; no son un reloj exacto al segundo.
+- **Sincronizar con Kommo:** el botón antes llamado Actualizar se dedica a esa sincronización manual. No sustituye los guardados ni los sondeos internos. Puede usarse para incorporar un cliente nuevo sin esperar a la tarea de dos horas. La interfaz sigue disponible durante la descarga.
+- **Mover a Ya disponible:** sigue consultando y modificando Kommo en vivo, con sus verificaciones de catálogo, etapas y confirmación posterior. Su resultado se refleja en la copia local inmediatamente; no espera las dos horas.
 
-Si ya hay una sincronización en marcha, no se inicia otra en paralelo. Una solicitud manual durante la actualización de contactos se deja pedida para continuar con la descarga de leads; el trabajo local sigue disponible.
+Si ya hay una sincronización en marcha, no se inicia otra en paralelo. Si hay una actualización en curso, el botón lo informa y no deja una marca que provoque descargas repetidas. El trabajo local sigue disponible; al terminar puedes volver a pulsarlo si necesitas incorporar un lead recién creado.
 
 ## Envíos y recuperación
 
@@ -44,7 +44,7 @@ Se mantiene la idempotencia: después de una respuesta perdida se consulta el re
 
 Las esperas de transporte son de hasta 45 segundos en operaciones locales y 120 en sincronización/publicación/pase real. Estos límites ya no mantienen abierto el formulario. Un plazo vencido no cancela por sí mismo la ejecución de Apps Script; por eso se conserva el mismo envío y se reconcilia.
 
-La cola necesita almacenamiento del navegador y una pestaña abierta para seguir enviando. Cerrar la pestaña no convierte los pendientes en trabajos programados del servidor: se recuperan al volver a abrir. La sincronización horaria sí se ejecuta mediante activadores aunque nadie tenga el Portal abierto.
+La cola necesita almacenamiento del navegador y una pestaña abierta para seguir enviando. Cerrar la pestaña no convierte los pendientes en trabajos programados del servidor: se recuperan al volver a abrir. La sincronización de dos horas sí se ejecuta mediante activadores aunque nadie tenga el Portal abierto.
 
 ## Datos, permisos y velocidad
 
@@ -71,7 +71,7 @@ Los cambios realizados directamente en Sheets fuera de la aplicación no generan
 
 Esta corrección no necesita instalar una base SQL. Elimina las llamadas a Kommo de la ruta cotidiana y evita que la interfaz espere al guardado, pero no convierte Apps Script en un servidor de baja latencia garantizada ni en un sistema de WebSockets. La actualización entre personas usa sondeos de cinco segundos, sujetos a red y ejecución de Google.
 
-Apps Script, Sheets y UrlFetch tienen cuotas y límites de concurrencia; las tareas horarias, contactos y validaciones también los consumen. Para nueve personas y un catálogo creciente hay que medir con sus datos y cuentas reales. Las pruebas simuladas demuestran el comportamiento y la reducción de consultas, no un tiempo garantizado en producción.
+Apps Script, Sheets y UrlFetch tienen cuotas y límites de concurrencia; las tareas programadas, contactos y validaciones también los consumen. Para nueve personas y un catálogo creciente hay que medir con sus datos y cuentas reales. Las pruebas simuladas demuestran el comportamiento y la reducción de consultas, no un tiempo garantizado en producción.
 
 Si las duraciones o cuotas siguen siendo un límite, el siguiente paso es un backend transaccional con **PostgreSQL y una API** (por ejemplo, Supabase o Cloud Run con Cloud SQL), dejando Sheets como reporte/exportación. Para actualización por eventos puede añadirse un canal de tiempo real. SQL por sí solo no reduce la latencia de Kommo ni de autenticación: ambas integraciones deben seguir separadas del guardado local, como en este cambio.
 

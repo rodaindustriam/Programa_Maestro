@@ -57,9 +57,19 @@ function pamKommoContextoLead_(lead) {
   return {embudo:embudo,etapa:etapa};
 }
 
+// Leer únicamente los campos incluidos en la respuesta actual; nunca consultar por tarjeta.
+function pamKommoFechaISO_(valor){var n=Number(valor);return isFinite(n)&&n>0&&n<8640000000000?new Date(n*1000).toISOString():'';}
+function pamKommoEstadoGeografico_(ficha){
+  var id=PropertiesService.getScriptProperties().getProperty('PAM_KOMMO_CAMPO_ESTADO_ID')||'';
+  var campos=ficha&&ficha.custom_fields_values||[], campo=campos.find(function(f){return id&&String(f.field_id)===id;});
+  if(!campo)campo=campos.find(function(f){var nombre=String(f.field_name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();return ['estado','estado del pais','estado de residencia','estado provincia','provincia estado','estado geografico','estado del cliente','provincia','departamento'].indexOf(nombre)>=0||['STATE','REGION'].indexOf(f.field_code)>=0;});
+  return campo?(campo.values||[]).map(function(v){return typeof v.value==='string'||typeof v.value==='number'?String(v.value).trim():'';}).filter(Boolean).join(', ').slice(0,200):'';
+}
+
 function pamKommoLeadPublico_(lead) {
   var contexto=pamKommoContextoLead_(lead), e=contexto.embudo;
   return {lead_id:pamKommoId_(lead.id),nombre_lead:String(lead.name || ''),cliente:String(lead.name || 'Lead '+lead.id),
+    fecha_creacion_lead:pamKommoFechaISO_(lead.created_at),fecha_actualizacion_lead:pamKommoFechaISO_(lead.updated_at),estado_geografico:pamKommoEstadoGeografico_(lead),
     pipeline_id:e.pipeline_id,asesora:e.nombre,embudo_origen:e.nombre,responsable_kommo_id:String(lead.responsible_user_id || ''),
     estado_kommo_id:String(lead.status_id),prioridad:contexto.etapa==='pam_vip'?'VIP':'NORMAL',
     estado_cliente:{pam:'PAM',pam_vip:'PAM VIP',procesando:'Procesando',disponible:'Ya disponible'}[contexto.etapa],
@@ -105,12 +115,14 @@ function pamKommoObtenerCliente_(leadId,perfil,forzar) {
     publico.contacto_id=String(ficha.id);publico.contacto_nombre=String(ficha.name || '');publico.cliente=publico.contacto_nombre || publico.cliente;
     var campo=(ficha.custom_fields_values || []).find(function(f){return f.field_code==='PHONE';});
     publico.telefono=String(campo && campo.values && campo.values[0] && campo.values[0].value || '');
+    publico.estado_geografico=publico.estado_geografico||pamKommoEstadoGeografico_(ficha);
   }
   var empresas=lead._embedded && lead._embedded.companies || [];
   if(empresas.length===1){
     var empresa=pamKommoAPIReal_(config,'empresa',empresas[0].id);
     if((empresa.account_id && String(empresa.account_id)!==pamKommoMapa_().cuenta_id) || pamKommoId_(empresa.id)!==String(empresas[0].id))throw new Error('KOMMO_EMPRESA: Empresa no coincidente.');
     publico.cliente=String(empresa.name || publico.cliente);
+    publico.estado_geografico=publico.estado_geografico||pamKommoEstadoGeografico_(empresa);
   }
   try{if(cache)cache.put(clave,JSON.stringify(publico),90);}catch(e){}
   return publico;
@@ -138,7 +150,7 @@ function pamKommoCombinarTablero_(lista,leads,pasesLocales) {
   var presentes={};
   var registros=lista.filter(function(p){return p.origen==='KOMMO';}).map(function(p){
     presentes[p.lead_id]=true;p.pase_pendiente=ultimosPases[p.lead_id]==='PENDIENTE';var live=mapa[p.lead_id];
-    if(live){['cliente','telefono','contacto_nombre','contacto_id'].forEach(function(k){if(live[k]!==undefined)p[k]=live[k];});p.estado_cliente=live.estado_cliente;p.kommo_estado=live.kommo_estado;p.estado_kommo_id=live.estado_kommo_id;
+    if(live){['cliente','telefono','contacto_nombre','contacto_id','fecha_creacion_lead','fecha_actualizacion_lead','estado_geografico'].forEach(function(k){if(live[k]!==undefined)p[k]=live[k];});p.estado_cliente=live.estado_cliente;p.kommo_estado=live.kommo_estado;p.estado_kommo_id=live.estado_kommo_id;
       p.drd_etapa=live.drd_etapa==='PAM' && ['PROCESANDO','YA_DISPONIBLE'].indexOf(p.drd_etapa)>=0?p.drd_etapa:live.drd_etapa;
       p.fuera_circuito=p.pipeline_id!==live.pipeline_id;
     }else{p.fuera_circuito=true;p.estado_cliente='Fuera del circuito PAM; actualizar en Kommo';}
