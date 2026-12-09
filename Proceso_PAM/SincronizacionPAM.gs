@@ -29,10 +29,76 @@ function pamGuardarSnapshot_(lista,fecha,inicio,lease){
   var meta={origen:pamOrigenSnapshot_(),generacion:generacion,revision:Utilities.getUuid(),fecha:fecha,total:lista.length,pendientes:lista.filter(function(c){return !c._contactoCompleto;}).length};SpreadsheetApp.flush();p.setProperty(PAM_SYNC_META_,JSON.stringify(meta));pamCacheLista_('pam:clientes:'+meta.revision,lista);pamMarcarCambio_();return meta;
  });
 }
-function pamSincronizarClientes_(perfil){
- var lease=pamLeaseSync_('CLIENTES');if(!lease)return {exito:true,ocupada:true,sincronizacion:pamEstadoSincronizacion_()};var inicio=Date.now();
- try{var anteriores=pamSnapshotClientes_().lista,porId={};anteriores.forEach(function(c){porId[c.lead_id]=c;});var lista=pamKommoListadoLeads_(Object.assign({},perfil,{interno:true}),true).map(function(c){var previo=porId[c.lead_id];if(previo&&previo._contacto===c._contacto&&previo._empresa===c._empresa){['contacto_id','contacto_nombre','telefono','cliente','_contactoCompleto','_ultimoIntento','_contactoError','_fichaVersion','_estadoContacto','_estadoEmpresa'].forEach(function(k){if(previo[k]!==undefined)c[k]=previo[k];});}c.estado_geografico=c.estado_geografico||c._estadoContacto||c._estadoEmpresa||'';if(c._contactoCompleto&&c._fichaVersion!==2){c._contactoCompleto=!!c.estado_geografico;if(c._contactoCompleto)c._fichaVersion=2;else delete c._ultimoIntento;}c._contactoCompleto=!!c._contactoCompleto||(!c._contacto&&!c._empresa);return c;});var meta=pamGuardarSnapshot_(lista,new Date().toISOString(),inicio,lease);pamFinLeaseSync_(lease);return {exito:true,total:pamClientesPermitidos_(perfil,lista).length,sincronizacion:{fecha:meta.fecha,contactosPendientes:meta.pendientes}};}catch(e){pamFinLeaseSync_(lease,e);throw e;}
+function pamSincronizarClientes_(perfil) {
+  var lease = pamLeaseSync_('CLIENTES');
+  if (!lease) {
+    return {
+      exito: true,
+      ocupada: true,
+      sincronizacion: pamEstadoSincronizacion_()
+    };
+  }
+
+  var inicio = Date.now();
+  try {
+    var anteriores = pamSnapshotClientes_().lista;
+    var porId = {};
+    anteriores.forEach(function(cliente) {
+      porId[cliente.lead_id] = cliente;
+    });
+
+    var perfilInterno = Object.assign({}, perfil, {interno: true});
+    var camposConservados = [
+      'contacto_id',
+      'contacto_nombre',
+      'telefono',
+      'cliente',
+      '_contactoCompleto',
+      '_ultimoIntento',
+      '_contactoError',
+      '_fichaVersion',
+      '_estadoContacto',
+      '_estadoEmpresa'
+    ];
+    var lista = pamKommoListadoLeads_(perfilInterno, true).map(function(cliente) {
+      var previo = porId[cliente.lead_id];
+      if (previo && previo._contacto === cliente._contacto && previo._empresa === cliente._empresa) {
+        camposConservados.forEach(function(campo) {
+          if (previo[campo] !== undefined) {
+            cliente[campo] = previo[campo];
+          }
+        });
+      }
+
+      cliente.estado_geografico = cliente.estado_geografico || cliente._estadoContacto || cliente._estadoEmpresa || '';
+      if (cliente._contactoCompleto && cliente._fichaVersion !== 2) {
+        cliente._contactoCompleto = Boolean(cliente.estado_geografico);
+        if (cliente._contactoCompleto) {
+          cliente._fichaVersion = 2;
+        } else {
+          delete cliente._ultimoIntento;
+        }
+      }
+      cliente._contactoCompleto = Boolean(cliente._contactoCompleto) || (!cliente._contacto && !cliente._empresa);
+      return cliente;
+    });
+
+    var meta = pamGuardarSnapshot_(lista, new Date().toISOString(), inicio, lease);
+    pamFinLeaseSync_(lease);
+    return {
+      exito: true,
+      total: pamClientesPermitidos_(perfil, lista).length,
+      sincronizacion: {
+        fecha: meta.fecha,
+        contactosPendientes: meta.pendientes
+      }
+    };
+  } catch (error) {
+    pamFinLeaseSync_(lease, error);
+    throw error;
+  }
 }
+
 function sincronizarClientesKommoPAM(token){var perfil=pamPerfilDemo_(token);if(!pamModoReal_())throw new Error('KOMMO_MODO: Esta sincronización corresponde al modo real.');var inicio=Date.now(),r=pamSincronizarClientes_(perfil);if(!r.ocupada){pamProcesarContactosSync_(Math.min(inicio+240000,Date.now()+180000));r.sincronizacion=pamEstadoSincronizacion_();}return r;}
 function pamPerfilSistemaSync_(){return {real:true,interno:true,rol:'administrador',email:'sincronizacion-interna'};}
 // Compatibilidad con activadores antiguos: el horario de una hora respeta ahora dos horas.
