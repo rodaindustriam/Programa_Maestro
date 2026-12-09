@@ -54,7 +54,7 @@ function environment(){
  Session:{getActiveUser:()=>({getEmail:()=> 'owner@example.invalid'})},
  LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})}
  });
- vm.runInContext(source,ctx);vm.runInContext(fs.readFileSync('Proceso_PAM/PerfilesDemo.gs','utf8'),ctx);vm.runInContext(fs.readFileSync('Proceso_PAM/SincronizacionPAM.gs','utf8'),ctx);
+ vm.runInContext(source,ctx);vm.runInContext(fs.readFileSync('Proceso_PAM/ImagenesPAM.gs','utf8'),ctx);vm.runInContext(fs.readFileSync('Proceso_PAM/PerfilesDemo.gs','utf8'),ctx);vm.runInContext(fs.readFileSync('Proceso_PAM/SincronizacionPAM.gs','utf8'),ctx);
  return {ctx,book,props,failAtNext(n){failOn=flushes+n;},resetFailure(){failOn=0;}};
 }
 function op(){return crypto.randomUUID().replaceAll('-','');}

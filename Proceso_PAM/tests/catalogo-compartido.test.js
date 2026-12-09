@@ -1,0 +1,9 @@
+const assert=require('node:assert/strict');
+const {realEnvironment,basic,procure,publishReal}=require('./kommo-real.test.js');
+function caso(){const e=realEnvironment(),t=e.ctx,h=e.book.getSheetByName('Productos');h.rows=[Array(16).fill('CABECERA'),['6204 SKF','SKF','','','','','',0,0,0,10,9,'','','PRV-001','NO'],['6206 SKF','SKF','','','','','',0,0,0,10,9,'','','PRV-001','NO']];h.formulas.clear();for(let r=2;r<=3;r++)for(const c of [13,14])h.formulas.set(r+':'+c,'=ROUND(RC[-2]*1.22,2)');t.activarPilotoRealPAM();let p=t.guardarSolicitudPAM({...basic(),lead_id:'3001'}).solicitud;p=t.guardarProcuraPAM(procure(p)).solicitud;const datos={...publishReal(e,p,'6205 SKF'),productos_revision:'COMPARTIDO_V1',productos_fila:'3',productos_anclas:JSON.stringify({anterior:{codigo:'6204 SKF',marca:'SKF',descripcion:''},siguiente:{codigo:'6206 SKF',marca:'SKF',descripcion:''}})};return {e,t,h,datos};}
+let c=caso();c.h.rows[1][10]=13;assert(c.t.publicarPAMPrueba(c.datos).exito,'Cambiar un precio no invalida los vecinos de la guía');assert.equal(c.h.rows[2][0],'6205 SKF');
+c=caso();c.h.rows[1][0]='6203 SKF';assert.throws(()=>c.t.publicarPAMPrueba(c.datos),/CATALOGO_POSICION/);assert.equal(c.h.rows.length,3,'No se inserta si cambiaron los vecinos');
+c=caso();delete c.datos.productos_anclas;assert.throws(()=>c.t.publicarPAMPrueba(c.datos),/CATALOGO_POSICION/);
+c=caso();c.datos.productos_fila='2';assert.throws(()=>c.t.publicarPAMPrueba(c.datos),/CATALOGO_POSICION/);
+c=caso();const d={...c.datos,productos_fila:'2',productos_anclas:JSON.stringify({anterior:null,siguiente:{codigo:'6204 SKF',marca:'SKF',descripcion:''}})};assert(c.t.publicarPAMPrueba(d).exito);assert.equal(c.h.rows[1][0],'6205 SKF','Se respeta la posición confirmada al principio del catálogo');
+console.log('Catálogo PAM compartido: anclas verificadas en servidor, cambios de precio permitidos, vecinos modificados/falsos rechazados sin insertar y extremos de lista: OK.');

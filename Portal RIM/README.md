@@ -49,3 +49,5 @@ Prueba opcional de navegador con Playwright y Chromium: `node 'Portal RIM/tests/
 **Ciudades y divisiones municipales:** [instalación y fuentes](../Logistica/MAPA_CIUDADES_Y_MUNICIPIOS.md). Capas progresivas de ciudades y límites municipales de referencia, sin carreteras ni consultas al navegar.
 
 **Presentación actual del mapa:** [paneles completos y pantalla completa](../Logistica/MAPA_PANELES_Y_PANTALLA_COMPLETA.md). Importaciones sin desplazamientos internos, lateral más ancho, Municipios apagado inicialmente y etiquetas controladas por filtros. Esta presentación sustituye el ajuste compacto y la ocultación progresiva de etiquetas de las guías anteriores.
+
+**PAM con el catálogo compartido:** [instalación e imágenes de referencia](../Proceso_PAM/CATALOGO_COMPARTIDO_E_IMAGENES.md). El Portal entrega a PAM la misma copia utilizada por Logística, con filas de origen y sin compartir precios.

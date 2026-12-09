@@ -522,7 +522,7 @@
  function portalGuardarCatalogo(productos,origen){
   if(!Array.isArray(productos)||productos.length>50000)throw new Error('CATALOGO_INVALIDO: Respuesta de catálogo no válida.');
   const n=v=>Number.isFinite(Number(v))?Number(v):0;
-  const lista=productos.filter(p=>p&&String(p.item||'').trim()).map(p=>({item:String(p.item).trim(),marca:String(p.marca||''),referencias:String(p.referencias??p.otras_ref??''),descripcion:String(p.descripcion||''),stock:{maracay:n(p.stock?.maracay??p.stock_maracay),el_tigre:n(p.stock?.el_tigre??p.stock_el_tigre),barquisimeto:n(p.stock?.barquisimeto??p.stock_barquisimeto)},ambiguo:p.ambiguo===true}));
+  const lista=productos.filter(p=>p&&String(p.item||'').trim()).map(p=>({fila:Number.isInteger(p.fila)&&p.fila>=2&&p.fila<=50001?p.fila:null,item:String(p.item).trim(),marca:String(p.marca||''),referencias:String(p.referencias??p.otras_ref??''),descripcion:String(p.descripcion||''),stock:{maracay:n(p.stock?.maracay??p.stock_maracay),el_tigre:n(p.stock?.el_tigre??p.stock_el_tigre),barquisimeto:n(p.stock?.barquisimeto??p.stock_barquisimeto)},ambiguo:p.ambiguo===true}));
   catalogoLocalPortal={exito:true,productos:lista,origen,version:++catalogoLocalVersion,fecha:Date.now()};esperasCatalogo.splice(0).forEach(e=>{clearTimeout(e.timer);e.resolver(catalogoLocalPortal);});return catalogoLocalPortal;
  }
  function portalPedirCatalogoVentas(){const marco=frames.get('ventas');if(!marco||marco!==ventasMarcoCatalogo||!ventasOrigenCatalogo||!portalMarcoContiene(marco,ventasOrigenCatalogo))return;try{ventasOrigenCatalogo.postMessage({tipo:'RIM_CATALOGO_PEDIR_V1',app:'ventas',canal:ventasCanalCatalogo},'*');}catch(e){}}
@@ -531,13 +531,32 @@
   if(d.tipo==='RIM_CATALOGO_DATOS_V1'&&e.source===ventasOrigenCatalogo&&marco===ventasMarcoCatalogo&&d.canal===ventasCanalCatalogo){try{portalGuardarCatalogo(d.productos,'Ventas');}catch(error){toast(error.message);}}
  });
  async function portalCatalogoProductos(opciones={}){
-  if(!profile||!apps.some(a=>a.id==='logistica'&&a.disponible))throw new Error('SESION_REQUERIDA: Verifica tu acceso a Logística.');const forzar=opciones.forzar===true,revision=epoch;
+  if(!profile||!apps.some(a=>a.id===(opciones.app==='pam'?'pam':'logistica')&&a.disponible))throw new Error('SESION_REQUERIDA: Verifica tu acceso al módulo.');const forzar=opciones.forzar===true,revision=epoch;
+  // PAM solo consume memoria compartida aquí; su alternativa se obtiene en PAM.
+  if(opciones.sinAlternativa){
+   if(catalogoLocalPortal)return catalogoLocalPortal;
+   if(catalogoLocalPendiente){const r=await catalogoLocalPendiente;if(revision!==epoch)throw new Error('SESION_REQUERIDA');return r;}
+   if(frames.has('ventas')||opening.has('ventas')){const r=await new Promise((resolver,rechazar)=>{const espera={resolver,rechazar,timer:null};espera.timer=setTimeout(()=>{esperasCatalogo=esperasCatalogo.filter(x=>x!==espera);resolver(null);},2500);esperasCatalogo.push(espera);portalPedirCatalogoVentas();});if(revision!==epoch)throw new Error('SESION_REQUERIDA');if(r)return r;}
+   throw new Error('CATALOGO_NO_COMPARTIDO');
+  }
   if(catalogoLocalPortal&&!forzar)return catalogoLocalPortal;if(catalogoLocalPendiente)return catalogoLocalPendiente;
   const tarea=(async()=>{
    if(!forzar&&(frames.has('ventas')||opening.has('ventas'))){const recibido=await new Promise((resolver,rechazar)=>{const espera={resolver,rechazar,timer:null};espera.timer=setTimeout(()=>{esperasCatalogo=esperasCatalogo.filter(x=>x!==espera);resolver(null);},2500);esperasCatalogo.push(espera);portalPedirCatalogoVentas();});if(revision!==epoch)throw new Error('SESION_REQUERIDA');if(recibido)return recibido;}
    const r=await limitedRpc('obtenerCatalogoProductosLogistica',[{forzar},token]);if(revision!==epoch)throw new Error('SESION_REQUERIDA');if(!r?.exito)throw new Error(r?.error||'No se pudo preparar el catálogo.');if(catalogoLocalPortal&&!forzar)return catalogoLocalPortal;return portalGuardarCatalogo(r.productos,'Productos');
   })();catalogoLocalPendiente=tarea;try{return await tarea;}finally{if(catalogoLocalPendiente===tarea)catalogoLocalPendiente=null;}
  }
+
+ // El receptor se valida contra el marco de PAM de la sesión actual.
+ window.addEventListener('message',async e=>{
+  const d=e.data,marco=frames.get('pam');
+  if(!profile||!marco||!d||d.tipo!=='RIM_PAM_CATALOGO_PEDIR_V1'||d.app!=='pam'||typeof d.canal!=='string'||d.canal.length>100||!portalMarcoContiene(marco,e.source))return;
+  const revision=epoch;
+  try{
+   const r=await portalCatalogoProductos({app:'pam',sinAlternativa:true});
+   if(revision!==epoch||frames.get('pam')!==marco||!portalMarcoContiene(marco,e.source))return;
+   e.source.postMessage({tipo:'RIM_PAM_CATALOGO_DATOS_V1',app:'pam',canal:d.canal,productos:r.productos.map(p=>({fila:p.fila,item:p.item,marca:p.marca,descripcion:p.descripcion})),origen:r.origen},'*');
+  }catch(error){if(revision===epoch&&frames.get('pam')===marco)e.source.postMessage({tipo:'RIM_PAM_CATALOGO_DATOS_V1',app:'pam',canal:d.canal,error:'CATALOGO_NO_COMPARTIDO'},'*');}
+ });
 
  function frameClear(){portalLimpiarCatalogo();pamReceptorVista=null;pamMarcoVista=null;pamCanalVista='';if(window.rimLogisticaCerrar)rimLogisticaCerrar();if(window.rimConfiguracionCerrar)rimConfiguracionCerrar();cargaSuave=false;if(window.rimTrelloCerrar)rimTrelloCerrar();animarPrecarga(false);loadRound++;clearTimeout(loadTimer);loading=false;ready=false;loadBusy=false;loads.clear();$('rim-portal-preload').hidden=true;frames.forEach(f=>{f.src='about:blank';f.remove();});frames.clear();opening.clear();active=null;}
  function loginShow(message=''){

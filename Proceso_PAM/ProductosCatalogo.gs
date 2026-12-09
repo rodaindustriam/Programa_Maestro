@@ -28,12 +28,19 @@ function pamPrepararProducto_(libro,objeto,datos){
  pamSheetsCatalogo_();
  var orden=pamOrdenProductos_(libro),fila=Number(datos.productos_fila);
  if(datos.confirmar_ubicacion!=='on')throw new Error('CATALOGO_CONFIRMACION: Confirma la posición entre los dos productos mostrados.');
- if(datos.productos_codigo!==objeto.CODIGO_MAESTRO || datos.productos_revision!==orden.revision || !Number.isInteger(fila) || fila<2 || fila>orden.items.length+2)throw new Error('CATALOGO_POSICION: El catálogo o el código cambiaron. Actualiza el selector y confirma de nuevo la ubicación.');
+ var compartido=/^COMPARTIDO_V1(?::[A-Za-z0-9_-]{1,100})?$/.test(String(datos.productos_revision||''));
+ if(datos.productos_codigo!==objeto.CODIGO_MAESTRO || (!compartido&&datos.productos_revision!==orden.revision) || !Number.isInteger(fila) || fila<2 || fila>orden.items.length+2)throw new Error('CATALOGO_POSICION: El catálogo o el código cambiaron. Actualiza el selector y confirma de nuevo la ubicación.');
  var coincidencias=orden.items.filter(function(p){return pamCodigoProducto_(p.codigo)===pamCodigoProducto_(objeto.CODIGO_MAESTRO);});
  if(coincidencias.length){
   if(coincidencias.length!==1 || coincidencias[0].codigo!==objeto.CODIGO_MAESTRO)throw new Error('CATALOGO_DUPLICADO: El código coincide con otro registro. Revisa su nombre exacto; no se duplicará ni se sobrescribirá.');
   pamVerificarProducto_({hoja:orden.hoja,fila:coincidencias[0].fila},objeto,null);
   return {existente:true,fila:coincidencias[0].fila,hoja_id:orden.hoja.getSheetId(),codigo:objeto.CODIGO_MAESTRO};
+ }
+ // La copia compartida guía la selección; la posición se valida una vez al guardar.
+ if(compartido){
+  var anclas;try{anclas=JSON.parse(datos.productos_anclas||'null');}catch(e){}
+  function referencia(p){return p?{codigo:p.codigo,marca:p.marca,descripcion:p.codigo?'':p.descripcion}:null;}
+  if(!anclas||JSON.stringify(anclas.anterior)!==JSON.stringify(referencia(orden.items[fila-3]))||JSON.stringify(anclas.siguiente)!==JSON.stringify(referencia(orden.items[fila-2])))throw new Error('CATALOGO_POSICION: Cambiaron las referencias vecinas. Actualiza el catálogo y confirma de nuevo.');
  }
  // Comprobar las fórmulas antes de registrar una operación o insertar filas.
  var plantillas=pamPlantillasProducto_(orden.hoja,fila);

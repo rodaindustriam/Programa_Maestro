@@ -161,6 +161,7 @@ body.rim-pam {
 .rim-pam .pam-contacto-datos dt{color:#61788a}.rim-pam .pam-contacto-datos dd{margin:0;font-weight:550;overflow-wrap:anywhere}
 .rim-pam .pam-contacto-datos a{color:#145b9a;text-decoration:none}.rim-pam .pam-contacto-datos a:hover{text-decoration:underline}
 .rim-pam .pam-contacto-secundario{margin:3px 0 8px;color:#627788;font-size:12px}
+.pam-imagenes-carga{grid-column:1/-1;border-top:1px solid #dce6ef;padding-top:12px}.pam-imagenes-carga input{width:100%;font-size:12px;padding:8px}.pam-imagenes-lista{display:grid;gap:8px;margin-top:8px}.pam-imagen-mini{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:9px;background:#f2f7fc;border:1px solid #d6e4f1;border-radius:9px;font-size:12px}.pam-imagen-mini img{width:64px;height:52px;object-fit:contain;background:#fff;border-radius:5px}.pam-imagen-mini>span{flex:1;min-width:120px;overflow-wrap:anywhere}#modal-imagenes{width:min(950px,calc(100% - 24px))}#pam-imagen-opciones{display:flex;flex-wrap:wrap;gap:8px}#pam-imagen-visual{max-width:100%;max-height:65dvh;object-fit:contain;margin:auto}.pam-imagen-visor{display:grid;gap:12px}
 </style>
 </head>
 <body class="rim-pam">
@@ -276,6 +277,7 @@ body.rim-pam {
   </div>
 </dialog>
 <dialog id="modal-actividad" aria-labelledby="titulo-actividad"><div class="dialog-head"><div><h2 id="titulo-actividad">Actividad de la solicitud</h2><p id="actividad-id"></p></div><button class="close" aria-label="Cerrar" onclick="cerrarModal('modal-actividad')">✕</button></div><div class="dialog-body"><ul id="actividad-lista" class="activity-list"></ul></div></dialog>
+<dialog id="modal-imagenes" aria-labelledby="pam-imagen-titulo"><div class="dialog-head"><h2 id="pam-imagen-titulo">Imágenes de referencia</h2><button type="button" class="close" aria-label="Cerrar imágenes" onclick="cerrarModal('modal-imagenes')">✕</button></div><div class="dialog-body pam-imagen-visor"><div id="pam-imagen-opciones"></div><p id="pam-imagen-estado" class="help" role="status"></p><img id="pam-imagen-visual" hidden alt="Referencia del producto"></div></dialog>
 <dialog id="modal-ficha" aria-labelledby="titulo-ficha"><div class="dialog-head"><div><h2 id="titulo-ficha">Ficha de la solicitud</h2><p id="ficha-id"></p></div><button class="close" aria-label="Cerrar" onclick="cerrarModal('modal-ficha')">✕</button></div><div class="dialog-body" id="ficha-contenido"></div></dialog>
 <dialog id="modal-estado" aria-labelledby="titulo-estado"><form id="form-estado" onsubmit="event.preventDefault(); confirmarPaseDemo()"><div class="dialog-head"><div><h2 id="titulo-estado">Pasar a Ya disponible · demo</h2><p>Acción de Data</p></div><button type="button" class="close" aria-label="Cerrar" onclick="cerrarModal('modal-estado')">✕</button></div><div class="dialog-body"><input type="hidden" name="id"><div id="error-estado" class="form-error" role="alert" hidden></div><p id="estado-resumen"></p><ul id="pam-resumen-articulos" class="help" hidden></ul><label id="pam-confirmacion-real" class="form-check" hidden><input type="checkbox" name="confirmar_disponibilidad"> Confirmo que registré todos los artículos solicitados, están resueltos y sus códigos ya existen en el catálogo de Ventas.</label><p class="help">Se comprobarán todos los productos asociados a este lead y sus publicaciones de prueba. El cambio de estado se simula dentro de PAM; no se envía a Kommo.</p></div><div class="dialog-footer"><button type="button" class="btn" onclick="cerrarModal('modal-estado')">Cancelar</button><button type="submit" class="btn green">Simular Ya disponible</button></div></form></dialog>
 <div id="toast" class="toast" role="status" hidden></div>
@@ -330,10 +332,34 @@ function pamDatosCliente(id){
  const request=pamRpc('obtenerClienteKommoPAM',[id]).then(datos=>{if(rev===pamRevisionPerfil)pamClientesCache.set(id,{datos,fecha:Date.now()});return datos;}).finally(()=>{if(pamClientesEnCurso.get(id)===request)pamClientesEnCurso.delete(id);});
  pamClientesEnCurso.set(id,request);return request;
 }
+function pamCatalogoDesdePortal(){
+ if(!window.RIM_PORTAL_BOOTSTRAP?.integrado)return Promise.resolve(null);
+ return new Promise(resolve=>{
+  const canal=crypto.randomUUID(),revision=pamRevisionPerfil;let timer;
+  const ancestro=origen=>{let a=window.parent;for(let i=0;i<4&&a&&a!==window;i++){if(a===origen)return true;try{if(a===a.parent)break;a=a.parent;}catch(e){break;}}return false;};
+  function terminar(r){clearTimeout(timer);window.removeEventListener('message',recibir);resolve(revision===pamRevisionPerfil?r:null);}
+  function recibir(e){const d=e.data;if(!ancestro(e.source)||!d||d.tipo!=='RIM_PAM_CATALOGO_DATOS_V1'||d.app!=='pam'||d.canal!==canal)return;terminar(Array.isArray(d.productos)?d:null);}
+  window.addEventListener('message',recibir);timer=setTimeout(()=>terminar(null),4000);
+  let a=window.parent;for(let i=0;i<4&&a&&a!==window;i++){a.postMessage({tipo:'RIM_PAM_CATALOGO_PEDIR_V1',app:'pam',canal},'*');try{if(a===a.parent)break;a=a.parent;}catch(e){break;}}
+ });
+}
+function pamOrdenCompartido(datos){
+ if(!Array.isArray(datos?.productos)||datos.productos.length>50000)return null;
+ const validos=datos.productos.filter(p=>p&&String(p.item||'').trim());
+ const porFila=new Map();validos.forEach((p,i)=>{const fila=Number.isInteger(p.fila)&&p.fila>=2&&p.fila<=50001?p.fila:i+2;if(porFila.has(fila))throw Error('Catálogo compartido con filas repetidas. Usa Actualizar orden del catálogo.');porFila.set(fila,{fila,codigo:String(p.item).trim(),marca:String(p.marca||''),descripcion:''});});
+ const ultima=Math.max(1,...porFila.keys()),items=[];for(let fila=2;fila<=ultima;fila++)items.push(porFila.get(fila)||{fila,codigo:'',marca:'',descripcion:''});
+ return {exito:true,revision:'COMPARTIDO_V1:'+crypto.randomUUID(),items,primera:2,ultima:items.length+2,origen:datos.origen||'Ventas'};
+}
 function pamPrecargarCatalogo(forzar=false){
- if(!forzar && pamCatalogoCache && Date.now()-pamCatalogoCache.fecha<60000)return Promise.resolve(pamCatalogoCache.datos);
+ if(!forzar&&pamCatalogoCache)return Promise.resolve(pamCatalogoCache.datos);
  if(pamCatalogoPeticion)return pamCatalogoPeticion;
- const rev=pamRevisionPerfil,request=pamRpc('obtenerOrdenProductosPAM').then(datos=>{if(!datos?.exito || !Array.isArray(datos.items))throw new Error('No se pudo consultar Productos.');if(rev===pamRevisionPerfil)pamCatalogoCache={datos,fecha:Date.now()};return datos;}).finally(()=>{if(pamCatalogoPeticion===request)pamCatalogoPeticion=null;});
+ const rev=pamRevisionPerfil,request=(async()=>{
+  const recibido=!forzar?await pamCatalogoDesdePortal():null;if(rev!==pamRevisionPerfil)throw Error('SESION_REQUERIDA');
+  const compartido=recibido?pamOrdenCompartido(recibido):null;
+  const datos=compartido||await pamRpc('obtenerOrdenProductosPAM');
+  if(!datos?.exito||!Array.isArray(datos.items))throw Error('No se pudo consultar Productos.');
+  if(rev===pamRevisionPerfil)pamCatalogoCache={datos,fecha:Date.now()};return datos;
+ })().finally(()=>{if(pamCatalogoPeticion===request)pamCatalogoPeticion=null;});
  pamCatalogoPeticion=request;return request;
 }
 function pamAnticiparLecturas(){
@@ -384,6 +410,7 @@ function pamActualizarUbicacionTrabajo(trabajo,orden){
   fila=huecos[0];
  }
  datos.productos_revision=orden.revision;datos.productos_fila=String(fila);
+ if(String(orden.revision).startsWith('COMPARTIDO_V1')){const ref=p=>p?{codigo:p.codigo,marca:p.marca,descripcion:p.codigo?'':p.descripcion}:null;datos.productos_anclas=JSON.stringify({anterior:ref(orden.items[fila-3]),siguiente:ref(orden.items[fila-2])});}
 }
 async function pamProcesarProductos(){
  if(pamProcesandoProductos || !pamAccesoListo || !pamReal || !pamPermisos.data)return;
@@ -397,11 +424,11 @@ async function pamProcesarProductos(){
     if(!pamPersistirTrabajos())throw new Error('No se pudo conservar el envío antes de registrarlo. Reintenta cuando el navegador permita guardar.');
     let res=await pamRpc('publicarPAMPrueba',[trabajo.datos]);if(!res?.exito)throw new Error(res?.error||'No se confirmó el registro.');if(!res.publicado_productos || !res.solicitud)throw new Error('PAM_VERSION: Actualiza Código.gs y los archivos de publicación para confirmar este envío.');
     if(revision!==pamRevisionPerfil || scope!==pamScopeProductos)return;
-    pamQuitarTrabajoProducto(trabajo.datos.operacion);pamCatalogoCache=null;pamAplicarProductoConfirmado(res);
+    pamQuitarTrabajoProducto(trabajo.datos.operacion);pamAplicarProductoConfirmado(res);
     mostrarToast(res.advertencia||'Producto confirmado en Ventas.');
    }catch(error){
     if(revision!==pamRevisionPerfil || scope!==pamScopeProductos)return;
-    try{const recuperado=await pamRpc('recuperarRegistroProductoPAM',[trabajo.datos.operacion]);if(revision!==pamRevisionPerfil || scope!==pamScopeProductos)return;if(recuperado.confirmado){pamQuitarTrabajoProducto(trabajo.datos.operacion);pamCatalogoCache=null;pamAplicarProductoConfirmado(recuperado);continue;}}catch(e){}
+    try{const recuperado=await pamRpc('recuperarRegistroProductoPAM',[trabajo.datos.operacion]);if(revision!==pamRevisionPerfil || scope!==pamScopeProductos)return;if(recuperado.confirmado){pamQuitarTrabajoProducto(trabajo.datos.operacion);pamAplicarProductoConfirmado(recuperado);continue;}}catch(e){}
     trabajo.estado='revisar';trabajo.error=error.message;pamPersistirTrabajos();renderizarTablero();pamMostrarPendientes();mostrarToast('Un producto requiere revisión. El envío se conserva.');
    }
   }
@@ -433,7 +460,7 @@ function pamMostrarTrabajosProductos(){
 }
 function pamLimpiarPrecargas(){
  pamColaAcciones=[];pamScopeAcciones='';pamRevisionRemota='';pamLoteAcciones++;pamProcesandoAcciones=false;
- pamClientesCache.clear();pamClientesEnCurso.clear();pamCatalogoCache=null;pamCatalogoPeticion=null;
+ pamClientesCache.clear();pamClientesEnCurso.clear();pamCatalogoCache=null;pamCatalogoPeticion=null;pamLimpiarVisorImagenes();pamImagenesFilas=new WeakMap();document.querySelectorAll('.pam-imagenes-carga').forEach(n=>{n.replaceChildren();n.hidden=true;});document.getElementById('pam-procura-imagenes')?.replaceChildren();
  pamTrabajosProductos=[];pamScopeProductos='';pamEditandoTrabajo='';pamLoteProductos++;pamProcesandoProductos=false;
 }
 
@@ -609,10 +636,83 @@ function pamEsMiSolicitud(p) {
 const pamSeleccionProcura=new Set();let pamPendientesCotizar=[];
 function pamFechaOrden(f){const m=String(f).match(/(\d{2})\/(\d{2})\/(\d{4})(?: (\d{2}):(\d{2}))?/);return m?Date.UTC(+m[3],+m[2]-1,+m[1],+(m[4]||0),+(m[5]||0)):0;}
 function pamTextoIVA(valor){return valor==='SI'?'Con IVA':valor==='NO'?'Sin IVA':'IVA por confirmar';}
+// Referencias de imagen por renglón. El tablero solo recibe metadatos.
+let pamImagenesFilas=new WeakMap(),pamImagenesVisorCache=new Map(),pamImagenesVisorRevision=0,pamImagenesFilaSecuencia=0;
+function pamBotonImagenes(p){return p?.imagenes?.length?'<button type="button" class="btn quiet" data-accion="imagenes" data-id="'+pamEsc(p.id)+'">Ver imágenes ('+p.imagenes.length+')</button>':'';}
+function pamPrepararImagenesFila(fila,referencias=[]){
+ let campo=fila.querySelector('.pam-imagenes-carga');if(!campo){campo=document.createElement('div');campo.className='pam-imagenes-carga';fila.append(campo);}
+ campo.hidden=!pamReal;const uid='pam-imagen-'+(++pamImagenesFilaSecuencia);
+ campo.innerHTML='<label for="'+uid+'">Imágenes de referencia (opcional)</label><input id="'+uid+'" type="file" accept="image/jpeg,image/png,image/webp" multiple><p class="help">Hasta 3 imágenes por producto · JPG, PNG o WebP.</p><div class="pam-imagenes-lista" aria-live="polite"></div>';
+ const entradas=referencias.map(meta=>({meta,estado:'lista',nombre:meta.nombre}));pamImagenesFilas.set(fila,entradas);
+ campo.querySelector('input').onchange=async e=>{
+  const archivos=[...e.target.files];e.target.value='';
+  if(archivos.length+entradas.length>3){mostrarToast('Puedes adjuntar hasta tres imágenes por producto.');return;}
+  for(const archivo of archivos){const entrada={archivo,nombre:archivo.name,estado:'preparando',operacion:crypto.randomUUID().replaceAll('-','')};entradas.push(entrada);pamPintarImagenesFila(fila);await pamSubirImagenFila(fila,entrada);}
+ };pamPintarImagenesFila(fila);
+}
+function pamPintarImagenesFila(fila){
+ const destino=fila.querySelector('.pam-imagenes-lista');if(!destino)return;destino.replaceChildren();
+ const lista=pamImagenesFilas.get(fila)||[];
+ lista.forEach(entrada=>{
+  const item=document.createElement('div');item.className='pam-imagen-mini';
+  if(entrada.preview){const img=document.createElement('img');img.src=entrada.preview;img.alt=entrada.nombre;item.append(img);}
+  const texto=document.createElement('span');texto.textContent=entrada.nombre+' · '+(entrada.estado==='lista'?'Guardada':entrada.estado==='error'?entrada.error:entrada.estado==='preparando'?'Preparando imagen…':'Subiendo a Drive…');item.append(texto);
+  if(entrada.estado==='error'){const reintentar=document.createElement('button');reintentar.type='button';reintentar.className='btn';reintentar.textContent='Reintentar imagen';reintentar.onclick=()=>pamSubirImagenFila(fila,entrada);item.append(reintentar);}
+  const quitar=document.createElement('button');quitar.type='button';quitar.className='btn quiet';quitar.textContent='Quitar';quitar.disabled=['subiendo','preparando'].includes(entrada.estado);quitar.onclick=()=>{lista.splice(lista.indexOf(entrada),1);pamPintarImagenesFila(fila);};item.append(quitar);destino.append(item);
+ });
+}
+async function pamOptimizarImagen(archivo){
+ if(!['image/jpeg','image/png','image/webp'].includes(archivo.type))throw Error('Selecciona una imagen JPG, PNG o WebP.');
+ if(archivo.size>12*1024*1024)throw Error('La imagen original supera 12 MB. Selecciona una más pequeña.');
+ const url=URL.createObjectURL(archivo),img=new Image();
+ try{
+  await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(Error('No se pudo leer la imagen.'));img.src=url;});
+  if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>40000000)throw Error('La imagen tiene dimensiones demasiado grandes.');
+  const factor=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*factor));canvas.height=Math.max(1,Math.round(img.naturalHeight*factor));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  let preview;for(const calidad of [.84,.72,.60,.48]){preview=canvas.toDataURL('image/jpeg',calidad);if((preview.length-preview.indexOf(',')-1)*.75<=800*1024)break;}
+  const base64=preview.split(',')[1];if(base64.length*.75>800*1024)throw Error('La imagen sigue siendo demasiado grande. Selecciona una más pequeña.');
+  return {mime:'image/jpeg',base64,preview};
+ }finally{URL.revokeObjectURL(url);}
+}
+async function pamSubirImagenFila(fila,entrada){
+ const revision=pamRevisionPerfil,form=document.getElementById('form-solicitud'),lead=form.elements.lead_id.value,id=form.elements.id.value;
+ try{
+  if(!form.elements.lead_id.value||pamClientePendiente)throw Error('Selecciona primero un cliente de Kommo.');
+  entrada.estado='preparando';pamPintarImagenesFila(fila);
+  if(!entrada.base64)Object.assign(entrada,await pamOptimizarImagen(entrada.archivo));
+  if(revision!==pamRevisionPerfil)return;
+  if(form.elements.lead_id.value!==lead||form.elements.id.value!==id)throw Error('El cliente cambió. Revisa la imagen antes de reintentar.');
+  entrada.estado='subiendo';pamPintarImagenesFila(fila);
+  const r=await pamRpc('subirImagenSolicitudPAM',[{operacion:entrada.operacion,id,lead_id:lead,nombre:entrada.nombre,mime:entrada.mime,base64:entrada.base64}]);
+  if(revision!==pamRevisionPerfil)return;if(form.elements.lead_id.value!==lead||form.elements.id.value!==id)throw Error('El cliente cambió durante el envío. Quita esta imagen y selecciónala de nuevo.');if(!r?.exito||!r.imagen?.id)throw Error('La imagen no se confirmó. Reintenta su envío.');
+  entrada.meta=r.imagen;entrada.estado='lista';delete entrada.base64;delete entrada.archivo;
+ }catch(error){if(revision!==pamRevisionPerfil)return;entrada.estado='error';entrada.error=error.message;}
+ pamPintarImagenesFila(fila);
+}
+function pamImagenesDatosFila(fila){
+ const entradas=pamImagenesFilas.get(fila)||[];
+ if(entradas.some(e=>e.estado!=='lista'||!e.meta))throw Error('Hay imágenes pendientes. Espera, reintenta o quita la imagen antes de guardar.');
+ return entradas.map(e=>e.meta.id);
+}
+function pamLimpiarVisorImagenes(){pamImagenesVisorRevision++;for(const v of pamImagenesVisorCache.values())URL.revokeObjectURL(v);pamImagenesVisorCache.clear();document.getElementById('pam-imagen-visual').removeAttribute('src');document.getElementById('pam-imagen-opciones').replaceChildren();document.getElementById('modal-imagenes').close();document.getElementById('pam-imagen-estado').textContent='';document.getElementById('pam-imagen-titulo').textContent='Imágenes de referencia';}
+document.getElementById('modal-imagenes').addEventListener('close',()=>{pamImagenesVisorRevision++;document.getElementById('pam-imagen-visual').removeAttribute('src');});
+async function pamMostrarImagen(id,referencia){
+ const revision=++pamImagenesVisorRevision,perfil=pamRevisionPerfil,imagen=document.getElementById('pam-imagen-visual'),estado=document.getElementById('pam-imagen-estado');imagen.removeAttribute('src');imagen.hidden=true;estado.textContent='Cargando imagen…';
+ try{
+  const clave=id+':'+referencia.id;let url=pamImagenesVisorCache.get(clave);
+  if(!url){const r=await pamRpc('obtenerImagenSolicitudPAM',[{id,imagen:referencia.id}]);if(revision!==pamImagenesVisorRevision||perfil!==pamRevisionPerfil)return;if(!r?.exito||!['image/jpeg','image/png','image/webp'].includes(r.imagen?.mime)||typeof r.base64!=='string')throw Error('No se pudo abrir la imagen.');const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0));url=URL.createObjectURL(new Blob([bytes],{type:r.imagen.mime}));if(pamImagenesVisorCache.size>=12){const primero=pamImagenesVisorCache.keys().next().value;URL.revokeObjectURL(pamImagenesVisorCache.get(primero));pamImagenesVisorCache.delete(primero);}pamImagenesVisorCache.set(clave,url);}
+  if(revision!==pamImagenesVisorRevision||perfil!==pamRevisionPerfil)return;imagen.src=url;imagen.alt=referencia.nombre||'Referencia del producto';imagen.hidden=false;estado.textContent=referencia.nombre||'Referencia del producto';
+ }catch(error){if(revision===pamImagenesVisorRevision)estado.textContent=error.message;}
+}
+function pamAbrirImagenes(id){
+ const p=solicitudesPAM.find(x=>x.id===id);if(!p?.imagenes?.length)return;
+ document.getElementById('pam-imagen-titulo').textContent='Referencias · '+p.item;const opciones=document.getElementById('pam-imagen-opciones');opciones.replaceChildren();p.imagenes.forEach((ref,i)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='Imagen '+(i+1);b.onclick=()=>pamMostrarImagen(p.id,ref);opciones.append(b);});const dialog=document.getElementById('modal-imagenes');if(!dialog.open)dialog.showModal();pamMostrarImagen(p.id,p.imagenes[0]);
+}
+
 function pamContarRenglones(){const n=document.querySelectorAll('#pam-renglones-solicitud .pam-renglon').length;document.getElementById('pam-total-renglones').textContent=n+(n===1?' producto':' productos')+' · Una fila por producto';}
 function pamAgregarRenglon(){
  const cont=document.getElementById('pam-renglones-solicitud');if(cont.children.length>=30){mostrarToast('Puedes registrar hasta 30 productos por envío.');return;}
- const r=document.createElement('div');r.className='pam-renglon pam-renglon-extra';r.innerHTML='<label>Producto y especificaciones *<textarea name="item_extra" required rows="2" maxlength="1000"></textarea></label><label>Cantidad *<input name="cant_extra" type="number" min="1" max="1000000000" step="1" value="1" required></label><button type="button" class="btn quiet">Quitar producto</button>';r.querySelector('button').onclick=()=>{r.remove();pamContarRenglones();};cont.append(r);pamContarRenglones();r.querySelector('textarea').focus();
+ const r=document.createElement('div');r.className='pam-renglon pam-renglon-extra';r.innerHTML='<label>Producto y especificaciones *<textarea name="item_extra" required rows="2" maxlength="1000"></textarea></label><label>Cantidad *<input name="cant_extra" type="number" min="1" max="1000000000" step="1" value="1" required></label><button type="button" class="btn quiet">Quitar producto</button>';r.querySelector('button').onclick=()=>{r.remove();pamContarRenglones();};cont.append(r);pamPrepararImagenesFila(r);pamContarRenglones();r.querySelector('textarea').focus();
 }
 function pamRenderPendientesProcura(lista){
  const visible=pamPermisos.interno&&(pamPermisos.procura||pamPermisos.data);document.getElementById('proc-clientes').hidden=!visible;const seccion=document.getElementById('proc-clientes'),vista=document.getElementById('vista-procura'),board=vista.querySelector('.board');if(pamPermisos.procura)vista.insertBefore(seccion,board);else vista.append(seccion);
@@ -620,7 +720,7 @@ function pamRenderPendientesProcura(lista){
  const validos=new Set(solicitudesPAM.filter(p=>p.etapa==='POR_UBICAR').map(p=>p.id));for(const id of pamSeleccionProcura)if(!validos.has(id))pamSeleccionProcura.delete(id);
  document.getElementById('proc-clientes-total').textContent=pamPendientesCotizar.length;
  document.getElementById('pam-tomar-seleccion').hidden=!pamPermisos.procura;
- document.getElementById('proc-clientes-lista').innerHTML=pamPendientesCotizar.length?'<table class="pam-tabla-pendientes"><thead><tr><th><input type="checkbox" aria-label="Seleccionar todos los pendientes visibles" onchange="pamSeleccionarPendientes(this.checked)"></th><th>Fecha</th><th>Producto solicitado</th><th>Cantidad</th><th>Asesora</th><th>Cliente</th><th>Últimos 4</th><th>IVA</th><th>Gestión</th></tr></thead><tbody>'+pamPendientesCotizar.map(p=>'<tr><td><input type="checkbox" aria-label="Seleccionar '+pamEsc(p.item)+'" data-pam-seleccion="'+pamEsc(p.id)+'" '+(pamSeleccionProcura.has(p.id)?'checked':'')+' onchange="pamSeleccionarFila(this.dataset.pamSeleccion,this.checked)"></td><td>'+pamEsc(p.fecha)+'</td><td>'+pamEsc(p.item)+(p.prioridad==='VIP'?' <span class="tag vip">VIP</span>':'')+'</td><td>'+Number(p.cant)+'</td><td>'+pamEsc(p.asesora)+'</td><td>'+pamEsc(p.cliente)+'</td><td>'+pamEsc(p.ultimos_4)+'</td><td>'+pamTextoIVA(p.iva)+'</td><td>'+(pamPermisos.procura?'<button class="btn" data-accion="procura" data-id="'+pamEsc(p.id)+'">Cotizar</button>':'Consulta')+(p.drd_etapa==='PROCESANDO'?'<span class="help">En gestión</span>':'')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No hay productos pendientes de cotización con estos filtros. Los clientes sin piezas registradas permanecen en el D.R.D.</div>';
+ document.getElementById('proc-clientes-lista').innerHTML=pamPendientesCotizar.length?'<table class="pam-tabla-pendientes"><thead><tr><th><input type="checkbox" aria-label="Seleccionar todos los pendientes visibles" onchange="pamSeleccionarPendientes(this.checked)"></th><th>Fecha</th><th>Producto solicitado</th><th>Cantidad</th><th>Asesora</th><th>Cliente</th><th>Últimos 4</th><th>IVA</th><th>Gestión</th></tr></thead><tbody>'+pamPendientesCotizar.map(p=>'<tr><td><input type="checkbox" aria-label="Seleccionar '+pamEsc(p.item)+'" data-pam-seleccion="'+pamEsc(p.id)+'" '+(pamSeleccionProcura.has(p.id)?'checked':'')+' onchange="pamSeleccionarFila(this.dataset.pamSeleccion,this.checked)"></td><td>'+pamEsc(p.fecha)+'</td><td>'+pamEsc(p.item)+(p.prioridad==='VIP'?' <span class="tag vip">VIP</span>':'')+'</td><td>'+Number(p.cant)+'</td><td>'+pamEsc(p.asesora)+'</td><td>'+pamEsc(p.cliente)+'</td><td>'+pamEsc(p.ultimos_4)+'</td><td>'+pamTextoIVA(p.iva)+'</td><td>'+(pamPermisos.procura?'<button class="btn" data-accion="procura" data-id="'+pamEsc(p.id)+'">Cotizar</button>':'Consulta')+(p.drd_etapa==='PROCESANDO'?'<span class="help">En gestión</span>':'')+pamBotonImagenes(p)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No hay productos pendientes de cotización con estos filtros. Los clientes sin piezas registradas permanecen en el D.R.D.</div>';
  pamEstadoSeleccionProcura();
 }
 function pamSeleccionarFila(id,valor){if(valor)pamSeleccionProcura.add(id);else pamSeleccionProcura.delete(id);pamEstadoSeleccionProcura();}
@@ -692,7 +792,7 @@ function pamTarjetaClienteDRD(items, segmento) {
     const editar=p.etapa==='POR_UBICAR' && propio?'<button class="btn" data-accion="editar" data-id="'+pamEsc(p.id)+'">Editar</button>':'';
     const estado=p.drd_etapa==='YA_DISPONIBLE'?'Ya disponible':p.drd_etapa==='PROCESANDO'?'En gestión':'Pendiente de Procura';
     return '<div class="drd-producto"><strong>'+pamEsc(p.item)+'</strong><span class="tag">'+pamTextoIVA(p.iva)+'</span><p class="help">Cantidad: '+Number(p.cant)+(p.codigo_maestro?' · Código: '+pamEsc(p.codigo_maestro):'')+'</p><span class="drd-estado-item">'+estado+'</span>'+
-      ((confirmar || editar)?'<div class="card-bottom">'+confirmar+editar+'</div>':'')+'</div>';
+      ((confirmar || editar)?'<div class="card-bottom">'+confirmar+editar+'</div>':'')+pamBotonImagenes(p)+'</div>';
   }).join('');
   return '<article class="card"><div class="card-top"><span class="card-id">'+(principal.lead_id?'Lead '+pamEsc(principal.lead_id):pamEsc(principal.id))+'</span>'+
     (items.some(p=>p.prioridad==='VIP')?'<span class="tag vip">VIP</span>':'')+'</div><div class="drd-cabecera"><h3 class="drd-cliente">'+pamEsc(principal.cliente)+'</h3>'+
@@ -754,7 +854,7 @@ function pamTarjeta(p) {
     (p.prioridad==='VIP'?'<span class="tag vip">VIP</span>':'')+(p.lead_id?' <span class="tag">Lead '+pamEsc(p.lead_id)+'</span>':'')+
     '</span></div><h3>'+pamEsc(p.item)+'</h3><div class="card-qty">Cantidad: <b>'+Number(p.cant)+'</b> · '+pamTextoIVA(p.iva)+'</div>'+
     '<div class="card-client"><div><strong>'+pamEsc(p.cliente)+'</strong><small>'+(p.ultimos_4?'Terminación '+pamEsc(p.ultimos_4):'Sin teléfono registrado')+
-    '</small></div><span class="tag">'+pamEsc(p.asesora)+'</span></div>'+extra+(accion?'<div class="card-bottom">'+accion+'</div>':'')+
+    '</small></div><span class="tag">'+pamEsc(p.asesora)+'</span></div>'+extra+pamBotonImagenes(p)+(accion?'<div class="card-bottom">'+accion+'</div>':'')+
     '<div class="card-activity"><span>'+pamEsc(p.fecha)+'</span><button class="btn quiet" data-accion="actividad" data-id="'+id+'">Actividad</button></div></article>';
 }
 function pamForm(nombre, registro) {
@@ -769,7 +869,7 @@ function abrirSolicitud(id) {
   const p=id ? solicitudesPAM.find(x=>x.id===id) : null;
   document.querySelectorAll('#pam-renglones-solicitud .pam-renglon-extra').forEach(e=>e.remove());document.getElementById('pam-agregar-renglon').hidden=!!p;pamContarRenglones();
   pamClientePendiente=false;document.getElementById('pam-cliente-estado').textContent='';
-  const form=pamForm('solicitud',p);
+  const form=pamForm('solicitud',p);pamPrepararImagenesFila(document.querySelector('#pam-renglones-solicitud .pam-renglon'),p?.imagenes||[]);
   form.elements.vip.checked=!!(p && p.prioridad==='VIP');
   const embudo=form.elements.embudo_demo;embudo.replaceChildren();
   pamEmbudos.forEach(e=>embudo.add(new Option(e.nombre,e.id)));
@@ -820,6 +920,7 @@ function abrirModalProcura(id) {
   const p=solicitudesPAM.find(x=>x.id===id);if(!p)return;
   pamForm('procura',Object.assign({},p,{costo:p.costo || ''}));
   pamOpcionesProveedor('proc',pamCodigoProveedor(p));
+  let imagenes=document.getElementById('pam-procura-imagenes');if(!imagenes){imagenes=document.createElement('div');imagenes.id='pam-procura-imagenes';document.querySelector('#form-procura .dialog-body').prepend(imagenes);}imagenes.innerHTML=pamBotonImagenes(p);
   document.getElementById('modal-procura').showModal();
 }
 function abrirModalData(id,revisar=false) {
@@ -850,11 +951,11 @@ function abrirFicha(id) {
   ];
   document.getElementById('ficha-contenido').innerHTML='<table class="mapping"><tbody>'+campos.map(([nombre,valor])=>
     '<tr><th scope="row">'+pamEsc(nombre)+'</th><td>'+pamEsc(valor==='' || valor==null?'—':valor)+'</td></tr>'
-  ).join('')+'</tbody></table>';
+  ).join('')+'</tbody></table>'+pamBotonImagenes(p);
   document.getElementById('modal-ficha').showModal();
 }
 function abrirIntegracion() { if(!pamPermisos.interno){mostrarToast(document.getElementById('btn-integracion').title);return;}document.getElementById('modal-kommo').showModal(); }
-function cerrarModal(id) { if(!pamGuardando){document.getElementById(id).close();if(id==='modal-data')pamLimpiarSelectorProducto();} }
+function cerrarModal(id) { if(!pamGuardando){document.getElementById(id).close();if(id==='modal-data')pamLimpiarSelectorProducto();if(id==='modal-imagenes'){pamImagenesVisorRevision++;document.getElementById('pam-imagen-visual').removeAttribute('src');}} }
 function pamDatosForm(nombre) {
   const form=document.getElementById('form-'+nombre);
   if(!form.reportValidity())return null;
@@ -872,9 +973,19 @@ function pamOcupado(valor) {
   document.querySelectorAll('dialog form button').forEach(b=>b.disabled=valor);
   pamMostrarPendientes();pamBotonProducto();
 }
+// Ajustar solo la copia de PAM tras una publicación confirmada por el servidor.
+function pamActualizarCatalogoConfirmado(res){
+ const cache=pamCatalogoCache,producto=res.solicitud,fila=Number(res.fila_productos);
+ if(!cache?.datos?.items||!producto?.codigo_maestro||!Number.isInteger(fila)||fila<2){pamCatalogoCache=null;return;}
+ const items=cache.datos.items,indices=[];items.forEach((p,i)=>{if(p.codigo===producto.codigo_maestro)indices.push(i);});
+ if(indices.length>1||indices.length===1&&indices[0]+2!==fila||!indices.length&&fila>items.length+2){pamCatalogoCache=null;return;}
+ const nuevo={fila,codigo:producto.codigo_maestro,marca:producto.marca||'',descripcion:''};
+ if(indices.length)items[indices[0]]=nuevo;else items.splice(fila-2,0,nuevo);
+ items.forEach((p,i)=>p.fila=i+2);cache.datos={...cache.datos,items,ultima:items.length+2,revision:'COMPARTIDO_V1:'+crypto.randomUUID()};cache.fecha=Date.now();
+}
 function pamAplicarProductoConfirmado(res){
  pamActualizarRevisionRespuesta(res); if(!res || !res.publicado_productos || !res.solicitud)return false;
- pamQuitarTrabajoProducto(res.operacion);pamCatalogoCache=null;
+ pamQuitarTrabajoProducto(res.operacion);pamActualizarCatalogoConfirmado(res);
  const i=solicitudesPAM.findIndex(p=>p.id===res.id),old=i>=0?solicitudesPAM[i]:null;
  if(old&&Number(res.solicitud.version)<Number(old.version)){old.publicado_productos=true;old.producto_registrado=true;return true;}
  const nuevo=Object.assign({},old||{},res.solicitud,{publicado_productos:true,producto_registrado:true});
@@ -932,7 +1043,7 @@ async function pamRevisarAccion(op){const j=pamColaAcciones.find(j=>j.datos.oper
  try{if(j.nombre==='moverLeadDisponibleDemoPAM'){pamReintentarAccion(op);return;}const c=await pamConsultarEnvio(j.nombre,j.datos);if(c.registrada){mostrarToast('El servidor conserva este envío. Usa Reintentar para completarlo sin duplicar.');return;}
   pamColaAcciones=pamColaAcciones.filter(x=>x!==j);pamPersistirAcciones();await cargarDatosPAM();
   if(j.nombre==='guardarProcuraPAM'){abrirModalProcura(j.datos.id);const f=document.getElementById('form-procura');for(const [k,v]of Object.entries(j.datos)){const el=f.elements.namedItem(k);if(el&&k!=='version'&&k!=='id')el.value=v;}}
-  else if(['guardarSolicitudPAM','guardarSolicitudesPAM'].includes(j.nombre)){j.datos.id?abrirSolicitud(j.datos.id):pamAbrirSolicitudLead(j.datos.lead_id);const rows=j.datos.items||[{item:j.datos.item,cant:j.datos.cant}];while(document.querySelectorAll('#pam-renglones-solicitud .pam-renglon').length<rows.length)pamAgregarRenglon();[...document.querySelectorAll('#pam-renglones-solicitud .pam-renglon')].forEach((r,i)=>{r.querySelector('textarea').value=rows[i].item;r.querySelector('input[type=number]').value=rows[i].cant;});}
+  else if(['guardarSolicitudPAM','guardarSolicitudesPAM'].includes(j.nombre)){j.datos.id?abrirSolicitud(j.datos.id):pamAbrirSolicitudLead(j.datos.lead_id);const rows=j.datos.items||[{item:j.datos.item,cant:j.datos.cant}];while(document.querySelectorAll('#pam-renglones-solicitud .pam-renglon').length<rows.length)pamAgregarRenglon();[...document.querySelectorAll('#pam-renglones-solicitud .pam-renglon')].forEach((r,i)=>{r.querySelector('textarea').value=rows[i].item;r.querySelector('input[type=number]').value=rows[i].cant;pamPrepararImagenesFila(r,(rows[i].imagenes||[]).map(v=>typeof v==='string'?{id:v,nombre:'Imagen guardada'}:v));});}
   else mostrarToast('Los datos se actualizaron. Selecciona de nuevo las piezas para continuar.');pamMostrarPendientes();renderizarTablero();
  }catch(e){mostrarToast(e.message);}
 }
@@ -975,7 +1086,17 @@ window.addEventListener('message',evento=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pamPausarSondeo();});window.addEventListener('pagehide',pamPausarSondeo);
 
 
-function guardarSolicitud() { if(pamReal && !document.getElementById('new-lead').value){mostrarToast('Selecciona un cliente de Kommo y espera a que cargue sus datos.');return;} if(pamClientePendiente){mostrarToast('Espera a que se cargue el cliente de Kommo.');return;} const datos=pamDatosForm('solicitud');if(!datos)return;const rows=[...document.querySelectorAll('#pam-renglones-solicitud .pam-renglon')].map(r=>({item:r.querySelector('textarea').value,cant:r.querySelector('input[type=number]').value}));delete datos.item_extra;delete datos.cant_extra;if(rows.length>1){datos.items=rows;delete datos.item;delete datos.cant;pamEnviar('guardarSolicitudesPAM',datos,'solicitud');}else pamEnviar('guardarSolicitudPAM',datos,'solicitud'); }
+function guardarSolicitud(){
+ if(pamReal&&!document.getElementById('new-lead').value){mostrarToast('Selecciona un cliente de Kommo y espera a que cargue sus datos.');return;}
+ if(pamClientePendiente){mostrarToast('Espera a que se cargue el cliente de Kommo.');return;}
+ const datos=pamDatosForm('solicitud');if(!datos)return;
+ try{
+  const rows=[...document.querySelectorAll('#pam-renglones-solicitud .pam-renglon')].map(r=>({item:r.querySelector('textarea').value,cant:r.querySelector('input[type=number]').value,...(pamReal?{imagenes:pamImagenesDatosFila(r)}:{})}));
+  delete datos.item_extra;delete datos.cant_extra;
+  if(rows.length>1){datos.items=rows;delete datos.item;delete datos.cant;pamEnviar('guardarSolicitudesPAM',datos,'solicitud');}
+  else{if(pamReal)datos.imagenes=rows[0].imagenes;pamEnviar('guardarSolicitudPAM',datos,'solicitud');}
+ }catch(error){mostrarToast(error.message);}
+}
 function guardarProcura() { const datos=pamDatosForm('procura');if(datos)pamEnviar('guardarProcuraPAM',datos,'procura'); }
 function publicarEnPrueba() {
  if(pamReal && (!pamOrdenProducto || !pamProductoCodigoValido() || !document.getElementById('pam-producto-confirmar').checked)){mostrarToast('Revisa el código y confirma su ubicación en Productos.');return;}
@@ -1024,7 +1145,7 @@ function mostrarToast(texto) {
 }
 document.querySelector('.shell').addEventListener('click',event=>{
   const boton=event.target.closest('button[data-accion]');if(!boton)return;
-  const acciones={recuperar:pamRecuperarProductoVisible,alojar:pamAbrirSolicitudLead,procura:abrirModalProcura,data:abrirModalData,editar:abrirSolicitud,actividad:abrirActividad,ficha:abrirFicha,confirmar:confirmarAlojamiento,mover:abrirPaseDemo,tomar:tomarPAM};
+  const acciones={imagenes:pamAbrirImagenes,recuperar:pamRecuperarProductoVisible,alojar:pamAbrirSolicitudLead,procura:abrirModalProcura,data:abrirModalData,editar:abrirSolicitud,actividad:abrirActividad,ficha:abrirFicha,confirmar:confirmarAlojamiento,mover:abrirPaseDemo,tomar:tomarPAM};
   if(acciones[boton.dataset.accion])acciones[boton.dataset.accion](boton.dataset.id);
 });
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('cancel',event=>{if(pamGuardando)event.preventDefault();}));
@@ -1091,6 +1212,8 @@ function pamElegirFilaProducto(fila){
  const form=document.getElementById('form-data'),codigo=document.getElementById('data-codigo').value.trim().toUpperCase(),items=pamOrdenProducto.items;
  const existente=items.find(p=>p.codigo===codigo);if(existente)pamFilaProducto=existente.fila;
  form.elements.productos_fila.value=pamFilaProducto;form.elements.productos_revision.value=pamOrdenProducto.revision;form.elements.productos_codigo.value=codigo;
+ let anclas=form.elements.namedItem('productos_anclas');if(!anclas){anclas=document.createElement('input');anclas.type='hidden';anclas.name='productos_anclas';form.append(anclas);}
+ const ref=p=>p?{codigo:p.codigo,marca:p.marca,descripcion:p.codigo?'':p.descripcion}:null;anclas.value=JSON.stringify({anterior:ref(items[pamFilaProducto-3]),siguiente:ref(items[pamFilaProducto-2])});
  const anterior=items[pamFilaProducto-3],siguiente=items[pamFilaProducto-(existente?1:2)];
  function vecino(id,p,limite){const el=document.getElementById(id);el.replaceChildren();const code=document.createElement('strong'),meta=document.createElement('span');code.textContent=p?(p.codigo||p.descripcion||'Fila sin código'):limite;meta.textContent=p?'Fila '+p.fila+(p.marca?' · '+p.marca:''):' ';el.append(code,meta);}
  vecino('pam-producto-anterior',anterior,'Inicio del catálogo');vecino('pam-producto-siguiente',siguiente,'Final del catálogo');

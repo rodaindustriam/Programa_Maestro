@@ -12,6 +12,8 @@ Para conectar la interfaz a leads reales y habilitar el pase controlado de etapa
 
 **Tarjetas actuales del D.R.D.:** consulta [TARJETAS_CONTACTO.md](TARJETAS_CONTACTO.md) para fechas del lead, teléfono, estado geográfico y columnas sin desplazamiento interno.
 
+**Catálogo compartido e imágenes:** consulta [CATALOGO_COMPARTIDO_E_IMAGENES.md](CATALOGO_COMPARTIDO_E_IMAGENES.md) para reutilizar Ventas en la guía y adjuntar referencias privadas en Drive.
+
 ## Instalación
 
 1. Crear un proyecto independiente de Google Apps Script llamado **RIM - Proceso PAM**.

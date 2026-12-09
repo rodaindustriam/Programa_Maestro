@@ -103,6 +103,7 @@ function obtenerInventario(token) {
       var esOriginal = (valOrig === true || String(valOrig).toUpperCase() === 'TRUE' || String(valOrig).toUpperCase() === 'SI' || valOrig === 1);
 
       lista.push({
+        fila: i + 1,
         item: itemCodigo,
         marca: String(f[1] || ""),
         med_interna: f[2] == null || String(f[2]).trim() === '' ? null : n(f[2]),

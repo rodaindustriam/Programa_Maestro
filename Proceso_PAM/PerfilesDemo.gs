@@ -57,6 +57,7 @@ function pamAsignacionDemo_(o, datos) {
 function pamComercial_(p) {
   // Lista explícita de campos. Ni proveedor, ni costo, ni notas internas viajan a Ventas.
   return {
+    imagenes:p.imagenes||[],
     id: p.id, lead_id: p.lead_id, fecha: p.fecha, actualizado: p.actualizado, asesora: p.asesora,
     fecha_creacion_lead:p.fecha_creacion_lead||'',fecha_actualizacion_lead:p.fecha_actualizacion_lead||'',estado_geografico:p.estado_geografico||'',
     iva:p.iva, telefono:p.telefono||'',contacto_nombre:p.contacto_nombre||'',contacto_id:p.contacto_id||'', cliente: p.cliente, ultimos_4: p.ultimos_4, prioridad: p.prioridad, item: p.item, cant: p.cant,

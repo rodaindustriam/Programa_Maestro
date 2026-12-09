@@ -8,7 +8,7 @@ var PAM_COLUMNAS_ = [
   'VERSION','FECHA_ACTUALIZACION','CLAVE_CREACION','ULTIMA_OPERACION','PROVEEDOR','COSTO_BASE',
   'PLAZO_ENTREGA','MARCA','CODIGO_PROVEEDOR','PRECIO_DETAL_BCV','PRECIO_DETAL_DIV','DESCRIPCION',
   'MEDIDA_INTERNA','MEDIDA_EXTERNA','ANCHO','OTRAS_REFERENCIAS','KOMMO_ESTADO','CONTACTO_ID',
-  'RESPONSABLE_KOMMO_ID','ESTADO_KOMMO_ID','ORIGEN','PLAZO_MARACAY','PLAZO_EL_TIGRE','PLAZO_BARQUISIMETO','CONFIRMACION_VENTAS','FECHA_CONFIRMACION','FECHA_TOMA_PROCURA','IVA_COMPRA'
+  'RESPONSABLE_KOMMO_ID','ESTADO_KOMMO_ID','ORIGEN','PLAZO_MARACAY','PLAZO_EL_TIGRE','PLAZO_BARQUISIMETO','CONFIRMACION_VENTAS','FECHA_CONFIRMACION','FECHA_TOMA_PROCURA','IVA_COMPRA','IMAGENES_JSON'
 ];
 var PAM_HOJAS_ = {
   solicitudes: ['PAM_Solicitudes', PAM_COLUMNAS_],
@@ -122,6 +122,13 @@ function pamFilaObjeto_(objeto) {
   return PAM_COLUMNAS_.map(function(c) { return pamCelda_(objeto[c] == null ? '' : objeto[c]); });
 }
 
+function pamImagenesPublicas_(json) {
+  try {
+    var lista = JSON.parse(json || '[]');
+    return Array.isArray(lista) ? lista.slice(0,3).filter(function(i) { return i && /^[a-f0-9]{32,64}$/i.test(i.id); }).map(function(i) { return {id:i.id,nombre:String(i.nombre||'Referencia'),mime:String(i.mime||''),bytes:Number(i.bytes)||0}; }) : [];
+  } catch (e) { return []; }
+}
+
 function pamPublico_(o) {
   function fecha(valor) {
     if (!valor) return '';
@@ -129,6 +136,7 @@ function pamPublico_(o) {
     return isFinite(d.getTime()) ? Utilities.formatDate(d, 'America/Caracas', 'dd/MM/yyyy HH:mm') : String(valor);
   }
   return {
+    imagenes: pamImagenesPublicas_(o.IMAGENES_JSON),
     id: o.ID_PAM, origen: String(o.ORIGEN || ''), lead_id: String(o.ID_LEAD_KOMMO || ''), fecha: fecha(o.FECHA_CREACION),
     actualizado: fecha(o.FECHA_ACTUALIZACION), asesora: o.ASESORA, cliente: o.CLIENTE,
     telefono: String(o.TELEFONO || ''), ultimos_4: String(o.ULTIMOS_4 || ''),
@@ -385,6 +393,7 @@ function pamGuardarDentro_(tipo,datos,perfil,contexto){
       o.ETAPA_PAM = 'POR_UBICAR';
       o.ORIGEN = 'DEMO';
       if (pamModoReal_()) pamKommoCompletarSolicitud_(o, datos, perfil,contexto);
+      if (datos.imagenes !== undefined) o.IMAGENES_JSON = JSON.stringify(pamValidarImagenesSolicitud_(datos.imagenes, o, perfil, contexto));
     } else if (tipo === 'CONFIRMAR_DRD') {
       if (perfil.rol === 'ventas') pamEsMiEmbudoDemo_(o, datos, perfil);
       o.CONFIRMACION_VENTAS = 'CONFIRMADO';
@@ -469,7 +478,7 @@ function pamRenglonesLote_(datos,tipo){
     if(tipo==='SOLICITUD'){
       if(datos.id||item.id)throw new Error('PAM_LOTE: Para editar utiliza la ficha individual.');
       // El cliente y su asignación se comparten; cada renglón sólo define pieza y cantidad.
-      entrada=Object.assign({},datos,{item:item.item,cant:item.cant,operacion:datos.operacion+'_'+i,lote_huella:huella});delete entrada.items;
+      entrada=Object.assign({},datos,{item:item.item,cant:item.cant,imagenes:item.imagenes,operacion:datos.operacion+'_'+i,lote_huella:huella});delete entrada.items;
       pamRequerido_(item.item,'producto solicitado',1000);var n=pamNumero_(item.cant,'cantidad',false);if(!Number.isInteger(n))throw new Error('La cantidad debe ser un número entero.');
     }else{var id=pamRequerido_(item.id,'solicitud',100);if(ids[id])throw new Error('PAM_LOTE: La selección contiene un producto repetido.');ids[id]=true;}
     return entrada;
