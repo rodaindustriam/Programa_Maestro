@@ -1,3 +1,4 @@
+// INICIO DEL ARCHIVO SINCRONIZACION PAM
 // Kommo se sincroniza fuera de las escrituras de PAM. No guardar tokens en esta hoja.
 var PAM_SYNC_HOJA_='PAM_Kommo_Clientes';
 var PAM_SYNC_META_='PAM_KOMMO_SNAPSHOT_V1';
@@ -163,3 +164,4 @@ function pamPrecargarFichasSync_(config,clientes,fichas){
  if(typeof UrlFetchApp.fetchAll!=='function')return;var pedidos=[],vistos={};clientes.forEach(function(c){[['contacto',c._contacto],['empresa',c._empresa]].forEach(function(t){var k=t[0]+':'+t[1];if(!t[1]||fichas[k]||vistos[k])return;vistos[k]=true;pedidos.push({key:k,id:String(t[1]),url:config.base+'/api/v4/'+(t[0]==='contacto'?'contacts':'companies')+'/'+pamKommoId_(t[1])});});});
  for(var i=0;i<pedidos.length;i+=5){var lote=pedidos.slice(i,i+5);Utilities.sleep(1100);var respuestas;try{respuestas=UrlFetchApp.fetchAll(lote.map(function(p){return {url:p.url,method:'get',headers:{Authorization:'Bearer '+config.token,Accept:'application/hal+json'},followRedirects:false,validateHttpsCertificates:true,muteHttpExceptions:true};}));}catch(e){throw pamKommoErrorTransporte_(e);}respuestas.forEach(function(r,j){var code=r.getResponseCode();if([401,403,429].indexOf(code)>=0)throw new Error('KOMMO_'+code+': No se completó la sincronización de contactos.');if(code!==200)return;var d;try{d=JSON.parse(r.getContentText());}catch(e){return;}if(String(d.id)!==lote[j].id||(d.account_id&&String(d.account_id)!==pamKommoMapa_().cuenta_id))throw new Error('KOMMO_CONTACTO: Identidad no coincidente.');fichas[lote[j].key]=d;});}
 }
+// FIN DEL ARCHIVO SINCRONIZACION PAM - COMPLETO
