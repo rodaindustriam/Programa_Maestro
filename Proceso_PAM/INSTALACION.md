@@ -10,6 +10,8 @@ Sin activar el piloto real, no envía solicitudes HTTP a Kommo ni modifica Produ
 
 Para conectar la interfaz a leads reales y habilitar el pase controlado de etapa, consulta [PILOTO_REAL_KOMMO.md](PILOTO_REAL_KOMMO.md). La publicación en Productos sigue fuera de este piloto.
 
+**Tarjetas actuales del D.R.D.:** consulta [TARJETAS_CONTACTO.md](TARJETAS_CONTACTO.md) para fechas del lead, teléfono, estado geográfico y columnas sin desplazamiento interno.
+
 ## Instalación
 
 1. Crear un proyecto independiente de Google Apps Script llamado **RIM - Proceso PAM**.
