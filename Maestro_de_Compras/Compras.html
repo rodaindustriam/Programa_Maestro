@@ -882,6 +882,10 @@
           </div>
         </div>
 
+        <div>
+          <label for="form-prov-direccion-completa" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Dirección completa:</label>
+          <textarea id="form-prov-direccion-completa" rows="3" maxlength="1000" placeholder="Calle o avenida, edificio o local, sector, municipio y punto de referencia" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-emerald-700"></textarea>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Ciudad / Origen / País:</label>
@@ -1414,7 +1418,7 @@
         }
 
         if (q) {
-          var texto = (p.nombre + " " + p.codigo + " " + p.origen + " " + (p.rubros || []).join(" ")).toLowerCase();
+          var texto = (p.nombre + " " + p.codigo + " " + p.origen + " " + (p.direccion_completa || "") + " " + (p.rubros || []).join(" ")).toLowerCase();
           if (texto.indexOf(q) === -1) return false;
         }
 
@@ -1454,6 +1458,7 @@
                   '<div class="flex items-center gap-1.5 mt-0.5 flex-wrap">' +
                     '<span class="text-[10px] font-mono font-bold bg-slate-100 text-[#163628] px-1.5 py-0.2 rounded border border-slate-300">' + comprasHtml(p.codigo) + '</span>' +
                     '<span class="text-[10.5px] text-slate-500 font-medium flex items-center gap-1"><i class="fa-solid fa-location-dot text-[9px] text-emerald-600"></i>' + comprasHtml(p.origen) + '</span>' +
+                    (p.direccion_completa ? '<p class="text-xs text-slate-600 whitespace-pre-wrap break-words mt-2"><strong>Dirección completa:</strong> ' + comprasHtml(p.direccion_completa) + '</p>' : '') +
                   '</div>' +
                 '</div>' +
                 '<div class="flex items-center gap-1 shrink-0">' +
@@ -1524,6 +1529,7 @@
         document.getElementById('form-prov-nombre').value = prov.nombre || "";
         document.getElementById('form-prov-codigo').value = prov.codigo || "";
         document.getElementById('form-prov-origen').value = prov.origen || "";
+        document.getElementById('form-prov-direccion-completa').value = prov.direccion_completa || "";
         document.getElementById('form-prov-contacto').value = prov.contacto || "";
         document.getElementById('form-prov-t-mcy').value = prov.tiempo_maracay || "1 día";
         document.getElementById('form-prov-t-tigre').value = prov.tiempo_el_tigre || "1-2 días";
@@ -1536,6 +1542,7 @@
         document.getElementById('form-prov-nombre').value = "";
         document.getElementById('form-prov-codigo').value = "";
         document.getElementById('form-prov-origen').value = "";
+        document.getElementById('form-prov-direccion-completa').value = "";
         document.getElementById('form-prov-contacto').value = "";
         document.getElementById('form-prov-t-mcy').value = "1 día";
         document.getElementById('form-prov-t-tigre').value = "1-2 días";
@@ -1577,6 +1584,7 @@
         nombre: nombre,
         codigo: codigo,
         origen: origen,
+        direccion_completa: document.getElementById('form-prov-direccion-completa').value.trim(),
         contacto: contacto,
         tiempo_maracay: tMcy || "1 día",
         tiempo_el_tigre: tTigre || "1-2 días",

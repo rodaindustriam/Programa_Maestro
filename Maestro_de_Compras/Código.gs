@@ -36,6 +36,14 @@ function doGet(e) {
 // ========================================================
 // 1.1 LEYENDA DE PROVEEDORES, RUBROS Y TIEMPOS DE ENTREGA
 // ========================================================
+// La dirección detallada se guarda en una columna independiente de ciudad/origen.
+function comprasColDireccionCompleta_(headers) {
+  return headers.findIndex(function(h) {
+    return String(h || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/[_\s]+/g, ' ').trim() === 'direccion completa';
+  });
+}
+
 function obtenerProveedores_() {
   try {
     var libro = obtenerLibroCentral_();
@@ -46,6 +54,7 @@ function obtenerProveedores_() {
 
     var valores = hoja.getDataRange().getValues();
     var proveedores = [];
+    var colDireccion = comprasColDireccionCompleta_(valores[0] || []);
 
     for (var i = 1; i < valores.length; i++) {
       var fila = valores[i];
@@ -61,6 +70,7 @@ function obtenerProveedores_() {
         nombre: nombreReal || codigo,
         codigo: codigo,
         origen: String(fila[2] || "Venezuela"),
+        direccion_completa: colDireccion < 0 ? "" : String(fila[colDireccion] || "").replace(/^'(?=[=+@-])/, ""),
         tiempo_maracay: String(fila[3] || "1 día"),
         tiempo_el_tigre: String(fila[4] || "1-2 días"),
         tiempo_barquisimeto: String(fila[5] || "1-2 días"),
@@ -101,6 +111,8 @@ function guardarDatosProveedorCompleto_(datos) {
     var nombreReal = String(datos.nombre || "").trim();
     var codigo = String(datos.codigo || "").trim().toUpperCase();
     var origen = String(datos.origen || "").trim();
+    var direccion = String(datos.direccion_completa || "").trim();
+    if (direccion.length > 1000) return {exito:false,error:"La dirección completa admite hasta 1000 caracteres."};
     var tMaracay = String(datos.tiempo_maracay || "").trim();
     var tTigre = String(datos.tiempo_el_tigre || "").trim();
     var tBqto = String(datos.tiempo_barquisimeto || "").trim();
@@ -132,12 +144,28 @@ function guardarDatosProveedorCompleto_(datos) {
       hoja.appendRow(filaData);
     }
 
+    var colDireccion = comprasColDireccionCompleta_(headers);
+    if (colDireccion < 0) {
+      colDireccion = Math.max(hoja.getLastColumn(), 8);
+      if (hoja.getMaxColumns() < colDireccion + 1) {
+        hoja.insertColumnsAfter(hoja.getMaxColumns(), colDireccion + 1 - hoja.getMaxColumns());
+      }
+      hoja.getRange(1, colDireccion + 1).setValue("DIRECCION COMPLETA").setFontWeight("bold");
+    }
+    var filaDireccion = filaExistente !== -1 ? filaExistente : hoja.getLastRow();
+    if (datos.direccion_completa !== undefined || filaExistente === -1) {
+      hoja.getRange(filaDireccion, colDireccion + 1).setValue(/^[=+@-]/.test(direccion) ? "'" + direccion : direccion);
+    } else {
+      direccion = String((valores[filaExistente - 1] || [])[colDireccion] || "").replace(/^'(?=[=+@-])/, "");
+    }
+
     return { 
       exito: true, 
       proveedor: {
         nombre: nombreReal,
         codigo: codigo,
         origen: origen,
+        direccion_completa: direccion,
         tiempo_maracay: tMaracay,
         tiempo_el_tigre: tTigre,
         tiempo_barquisimeto: tBqto,
